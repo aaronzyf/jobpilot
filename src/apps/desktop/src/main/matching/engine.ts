@@ -2,6 +2,7 @@ import { BrowserWindow } from 'electron'
 import type { Verdict } from '@core'
 import type { DatabaseHandle } from '../db'
 import { toMatchRunViews } from '../db/mappers'
+import { createTaskQueue } from '../lib/taskQueue'
 import {
   bumpRevision,
   insertJobScore,
@@ -26,6 +27,8 @@ import { emit } from '../ipc'
 
 const INTERVAL_MS = 30_000
 const MODEL = 'heuristic-v1'
+/** 同时打分的档案数上限；将来换成 LLM 打分时也是并发请求数上限 */
+const CONCURRENCY = 4
 
 type Reason = { label: string; weight: number; detail: string }
 type Draft = { score: number; verdict: Verdict; reasons: Reason[]; gaps: string[] }
@@ -139,26 +142,35 @@ async function runOnce(handle: DatabaseHandle): Promise<void> {
     )
     const at = Date.now()
     let addedTotal = 0
+    const queue = createTaskQueue(CONCURRENCY)
 
     for (const candidate of candidates) {
       let added = 0
+      const pending: Promise<void>[] = []
       for (const job of jobs) {
         const key = `${job.id}|${candidate.id}`
         if (existing.has(key)) continue
-        const draft = draftOf(candidate, job)
-        insertJobScore(handle, {
-          jobId: job.id,
-          candidateId: candidate.id,
-          score: draft.score,
-          verdict: draft.verdict,
-          reasons: draft.reasons,
-          gaps: draft.gaps,
-          model: MODEL,
-          scoredAt: new Date(at)
-        })
+        // 提交前同步占位：任务并发执行时，同一对 (岗位, 档案) 不会被重复打分
         existing.add(key)
-        added += 1
+        pending.push(
+          queue.add(async () => {
+            const draft = draftOf(candidate, job)
+            insertJobScore(handle, {
+              jobId: job.id,
+              candidateId: candidate.id,
+              score: draft.score,
+              verdict: draft.verdict,
+              reasons: draft.reasons,
+              gaps: draft.gaps,
+              model: MODEL,
+              scoredAt: new Date(at)
+            })
+            added += 1
+          })
+        )
       }
+      // 等本档案的任务全部落库，再写运行摘要，计数才准确
+      await Promise.all(pending)
       upsertMatchRun(handle, candidate.id, jobs.length, added)
       addedTotal += added
     }
