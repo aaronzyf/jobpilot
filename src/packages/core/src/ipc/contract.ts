@@ -106,6 +106,10 @@ export interface InvokeContract {
 export interface SendContract {
   'theme:set-mode': ThemeMode
   'sql-log:open': void
+  /** 认证窗口：登录 / 注册 / 跳过，三者都会放行主窗口 */
+  'auth:login': { account: string; password: string }
+  'auth:register': { account: string; password: string }
+  'auth:skip': void
 }
 
 /** 主 → 渲染事件通道 */

@@ -41,6 +41,28 @@ export const zh = {
     settings: '设置'
   },
 
+  auth: {
+    loginTitle: '登录 JobPilot',
+    registerTitle: '创建账号',
+    subtitle: '账号用于后续同步与授权；当前数据仍只保存在本机。',
+    tabLogin: '登录',
+    tabRegister: '注册',
+    account: '账号',
+    accountPlaceholder: '邮箱或用户名',
+    password: '密码',
+    passwordPlaceholder: '至少 6 位',
+    confirmPassword: '确认密码',
+    confirmPlaceholder: '再输入一次密码',
+    accountRequired: '请输入账号',
+    passwordShort: '密码至少 6 位',
+    passwordMismatch: '两次输入的密码不一致',
+    loginAction: '登录',
+    registerAction: '创建账号',
+    or: '或',
+    skip: '跳过，直接进入',
+    privacyNote: '可以跳过，不影响使用。简历与投递记录只保存在这台设备。'
+  },
+
   page: {
     dashboardTitle: '概览',
     dashboardHint: '今日概览与待办',

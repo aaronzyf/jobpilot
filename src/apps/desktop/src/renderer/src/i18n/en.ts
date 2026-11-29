@@ -43,6 +43,28 @@ export const en: Dict = {
     settings: 'Settings'
   },
 
+  auth: {
+    loginTitle: 'Sign in to JobPilot',
+    registerTitle: 'Create an account',
+    subtitle: 'An account is for future sync and licensing; your data stays on this machine for now.',
+    tabLogin: 'Sign in',
+    tabRegister: 'Register',
+    account: 'Account',
+    accountPlaceholder: 'Email or username',
+    password: 'Password',
+    passwordPlaceholder: 'At least 6 characters',
+    confirmPassword: 'Confirm password',
+    confirmPlaceholder: 'Enter the password again',
+    accountRequired: 'Enter your account',
+    passwordShort: 'Use at least 6 characters',
+    passwordMismatch: 'The two passwords do not match',
+    loginAction: 'Sign in',
+    registerAction: 'Create account',
+    or: 'or',
+    skip: 'Skip and continue',
+    privacyNote: 'You can skip this. Resumes and application records stay on this device.'
+  },
+
   page: {
     dashboardTitle: 'Overview',
     dashboardHint: 'Today at a glance',
