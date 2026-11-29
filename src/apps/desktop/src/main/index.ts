@@ -25,19 +25,22 @@ const CHROME = {
 const isThemeMode = (v: unknown): v is ThemeMode =>
   v === 'system' || v === 'light' || v === 'dark'
 
+let mainWin: BrowserWindow | null = null
+let authWin: BrowserWindow | null = null
+
 /** 按当前生效的明暗刷新窗口底色与（Windows）标题栏按钮配色 */
 function paintChrome(win: BrowserWindow): void {
   if (win.isDestroyed()) return
   const tone = nativeTheme.shouldUseDarkColors ? 'dark' : 'light'
   const { bg, symbol } = CHROME[tone]
   win.setBackgroundColor(bg)
-  if (!isMac) {
-    // 自绘标题栏的窗口按钮不吃 CSS，只能从主进程改
+  if (!isMac && win !== authWin) {
+    // 自绘标题栏的窗口按钮不吃 CSS，只能从主进程改；无边框认证窗没有这组按钮
     win.setTitleBarOverlay({ color: bg, symbolColor: symbol, height: 44 })
   }
 }
 
-function createWindow(): void {
+function createWindow(): BrowserWindow {
   const tone = nativeTheme.shouldUseDarkColors ? 'dark' : 'light'
 
   const win = new BrowserWindow({
@@ -67,10 +70,7 @@ function createWindow(): void {
     }
   })
 
-  win.on('ready-to-show', () => {
-    if (!captureMode) win.show()
-  })
-
+  // 认证完成前保持隐藏；离屏截图模式也不弹窗，由截图脚本自行 capturePage
   // 外链一律交给系统浏览器，不在应用内开新窗口
   win.webContents.setWindowOpenHandler(({ url }) => {
     void shell.openExternal(url)
@@ -82,6 +82,64 @@ function createWindow(): void {
   } else {
     void win.loadFile(join(__dirname, '../renderer/index.html'))
   }
+  return win
+}
+
+/** 认证结束后才显示主窗口；重复调用不会叠出第二个窗口 */
+function showMainWindow(): void {
+  if (captureMode) return
+  const win = mainWin && !mainWin.isDestroyed() ? mainWin : createWindow()
+  mainWin = win
+  if (!win.isVisible()) win.show()
+  win.focus()
+}
+
+/** 无边框认证窗口：账号密码登录 / 注册 / 跳过 */
+function createAuthWindow(): void {
+  if (authWin && !authWin.isDestroyed()) {
+    authWin.focus()
+    return
+  }
+  const tone = nativeTheme.shouldUseDarkColors ? 'dark' : 'light'
+  const win = new BrowserWindow({
+    width: 420,
+    height: 560,
+    resizable: false,
+    maximizable: false,
+    minimizable: false,
+    frame: false,
+    center: true,
+    show: false,
+    backgroundColor: CHROME[tone].bg,
+    webPreferences: {
+      preload: join(__dirname, '../preload/index.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: false
+    }
+  })
+  authWin = win
+  win.once('closed', () => {
+    if (authWin === win) authWin = null
+    // 兜底：窗口意外关闭时也要进主界面，否则只剩后台进程
+    showMainWindow()
+  })
+  win.on('ready-to-show', () => win.show())
+
+  if (process.env.ELECTRON_RENDERER_URL) {
+    const base = process.env.ELECTRON_RENDERER_URL.replace(/\/$/, '')
+    void win.loadURL(`${base}/login.html`)
+  } else {
+    void win.loadFile(join(__dirname, '../renderer/login.html'))
+  }
+}
+
+/** 登录、注册、跳过共用同一条放行路径 */
+function finishAuth(): void {
+  const win = authWin
+  authWin = null
+  showMainWindow()
+  if (win && !win.isDestroyed()) win.close()
 }
 
 let sqlLogWin: BrowserWindow | null = null
@@ -140,6 +198,11 @@ function createSqlLogWindow(): void {
 function registerIpc(): void {
   registerDbIpc()
 
+  // 账号服务尚未接入：渲染层已完成表单校验，这里只负责放行主窗口
+  registerSend('auth:login', () => finishAuth())
+  registerSend('auth:register', () => finishAuth())
+  registerSend('auth:skip', () => finishAuth())
+
   registerSend('sql-log:open', () => createSqlLogWindow())
   registerInvoke('sql-log:list', () => listEntries())
   registerInvoke('sql-log:status', () => ({ enabled: isEnabled(), count: listEntries().length }))
@@ -182,10 +245,21 @@ void app.whenReady().then(() => {
   registerIpc()
   startMatching(dbHandle)
 
-  createWindow()
+  // 截图脚本用离屏主窗口，不走认证流程；正常启动先出认证窗口，主窗口留在后台
+  if (captureMode) {
+    createWindow()
+  } else {
+    createAuthWindow()
+  }
 
   app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow()
+    if (authWin && !authWin.isDestroyed()) {
+      authWin.focus()
+    } else if (mainWin && !mainWin.isDestroyed()) {
+      showMainWindow()
+    } else if (BrowserWindow.getAllWindows().length === 0) {
+      createAuthWindow()
+    }
   })
 })
 
