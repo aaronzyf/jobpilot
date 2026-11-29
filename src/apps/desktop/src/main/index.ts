@@ -102,7 +102,7 @@ function createAuthWindow(): void {
   }
   const tone = nativeTheme.shouldUseDarkColors ? 'dark' : 'light'
   const win = new BrowserWindow({
-    width: 420,
+    width: 840,
     height: 560,
     resizable: false,
     maximizable: false,

@@ -19,9 +19,9 @@
   --fg-muted: #9a9aa4;
   --fg-subtle: #66666f;
 
-  --accent: #6f8cff;
-  --accent-strong: #8aa0ff;
-  --accent-soft: rgba(111, 140, 255, 0.13);
+  --accent: #a06cff;
+  --accent-strong: #b98cff;
+  --accent-soft: rgba(160, 108, 255, 0.14);
   --success: #45c98a;
   --warning: #e2a33f;
   --danger: #e56462;
@@ -46,7 +46,7 @@
   /* 聊天气泡（对方）：深色下要比页面底亮一档，浅色下要比页面底白一档 */
   --bubble: #15151a;
 
-  --selection-bg: rgba(111, 140, 255, 0.28);
+  --selection-bg: rgba(160, 108, 255, 0.28);
   --selection-fg: #ffffff;
 
   /* 深色界面靠一道内高光把浮层从背景里提起来 */
@@ -70,9 +70,9 @@
   --fg-muted: #5b5b69;
   --fg-subtle: #85858f;
 
-  --accent: #4a63e8;
-  --accent-strong: #3a52d4;
-  --accent-soft: rgba(74, 99, 232, 0.1);
+  --accent: #7c3aed;
+  --accent-strong: #6d28d9;
+  --accent-soft: rgba(124, 58, 237, 0.1);
   --success: #0e9463;
   --warning: #a9680a;
   --danger: #cb3a37;
@@ -95,7 +95,7 @@
 
   --bubble: #ffffff;
 
-  --selection-bg: rgba(74, 99, 232, 0.18);
+  --selection-bg: rgba(124, 58, 237, 0.18);
   --selection-fg: #17171d;
 
   --inset-highlight: rgba(255, 255, 255, 0);
@@ -186,6 +186,38 @@ button {
 }
 ::-webkit-scrollbar-track {
   background: transparent;
+}
+
+/* 认证窗口左侧品牌面板：深紫渐变 + 细网格 + 柔光 */
+.auth-panel {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: linear-gradient(155deg, #2b0e4d 0%, #4a1d86 48%, #1c0b33 100%);
+}
+.auth-panel::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+  background-size: 30px 30px;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 90%);
+  mask-image: linear-gradient(to bottom, #000 0%, transparent 90%);
+}
+.auth-panel::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  width: 260px;
+  height: 260px;
+  right: -90px;
+  bottom: -80px;
+  border-radius: 999px;
+  background: rgba(168, 85, 247, 0.3);
+  filter: blur(60px);
 }
 
 /* 桌面窗口拖动区域 */
