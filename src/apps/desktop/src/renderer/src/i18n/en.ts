@@ -702,10 +702,19 @@ export const en: Dict = {
     checkUpdates: 'Check for updates',
 
     appearanceTitle: 'Appearance',
-    appearanceDesc: 'Follows the system by default; applies immediately',
+    appearanceDesc: 'Theme and text size, applied immediately',
     appearanceEffective: 'Now: {v}',
     appearanceNote:
       'Stored on this device only. With “System”, the UI follows OS light / dark switches automatically; forcing light or dark helps under bright light or for long night sessions.',
+
+    displayFontTitle: 'Text size',
+    displayFontDesc: 'Scale interface text and controls by preset',
+    displayScaleSmall: 'Small',
+    displayScaleNormal: 'Normal',
+    displayScaleLarge: 'Large',
+    displayScaleXLarge: 'Extra large',
+    displayCurrent: 'Current: {v} ({pct}%)',
+    displayNote: 'Saved on this device only and kept after restart.',
 
     llmTitle: 'Model service',
     llmDesc: 'Use the built-in service or configure your own compatible endpoint',

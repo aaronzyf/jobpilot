@@ -10,7 +10,8 @@ import {
   Plug,
   Send,
   ShieldCheck,
-  TriangleAlert
+  TriangleAlert,
+  Type
 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -21,6 +22,7 @@ import { ThemeChoices } from '@/components/layout/ThemeSwitch'
 import { ModelSettings } from '@/components/settings/ModelSettings'
 import { APP_VERSION } from '@/generated/version'
 import { useI18n, type TKey } from '@/i18n'
+import { FONT_SCALES, FONT_SCALE_VALUES, useDisplay, type FontScale } from '@/lib/display'
 import { authMeta, relativeLabel, sourceStateMeta } from '@/lib/meta'
 import { useApp } from '@/lib/store'
 import { useTheme } from '@/lib/theme'
@@ -29,6 +31,11 @@ import { ipc } from '@/services/ipc'
 import type { AppInfo } from '@core'
 
 type Section = 'model' | 'sources' | 'delivery' | 'mail' | 'appearance' | 'data' | 'about'
+
+const scaleLabelKey = (scale: FontScale): TKey =>
+  `settings.displayScale${
+    scale === 'x-large' ? 'XLarge' : scale.charAt(0).toUpperCase() + scale.slice(1)
+  }` as TKey
 
 const nav: { key: Section; labelKey: TKey; icon: typeof Cpu }[] = [
   { key: 'model', labelKey: 'settings.navModel', icon: Cpu },
@@ -88,6 +95,7 @@ function Block({
 export function Settings() {
   const { toast, candidates, sources, jobs, applications, resetData } = useApp()
   const { theme } = useTheme()
+  const { fontScale, setFontScale } = useDisplay()
   const { t, lang } = useI18n()
   const [section, setSection] = useState<Section>('model')
   const [autoSend, setAutoSend] = useState(false)
@@ -426,6 +434,37 @@ export function Settings() {
                       })}
                     </div>
                     <div className="mt-0.5">{t('settings.appearanceNote')}</div>
+                  </div>
+                </div>
+                <div className="border-t border-line px-4 py-3">
+                  <div className="flex items-center gap-2 text-[12px] text-fg">
+                    <Type size={12} className="text-fg-subtle" />
+                    {t('settings.displayFontTitle')}
+                  </div>
+                  <div className="mt-0.5 text-[10.5px] text-fg-subtle">
+                    {t('settings.displayFontDesc')}
+                  </div>
+                  <div className="mt-3 flex gap-2">
+                    {FONT_SCALES.map((scale) => (
+                      <Button
+                        key={scale}
+                        variant={fontScale === scale ? 'primary' : 'outline'}
+                        size="sm"
+                        aria-pressed={fontScale === scale}
+                        onClick={() => setFontScale(scale)}
+                      >
+                        {t(scaleLabelKey(scale))}
+                      </Button>
+                    ))}
+                  </div>
+                  <div className="mt-2.5 text-[10.5px] leading-relaxed text-fg-subtle">
+                    <div className="text-fg-muted">
+                      {t('settings.displayCurrent', {
+                        v: t(scaleLabelKey(fontScale)),
+                        pct: Math.round(FONT_SCALE_VALUES[fontScale] * 100)
+                      })}
+                    </div>
+                    <div className="mt-0.5">{t('settings.displayNote')}</div>
                   </div>
                 </div>
               </Block>

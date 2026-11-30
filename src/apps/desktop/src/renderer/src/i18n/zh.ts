@@ -700,10 +700,19 @@ export const zh = {
     checkUpdates: '检查更新',
 
     appearanceTitle: '外观',
-    appearanceDesc: '默认跟随系统，切换后立即生效',
+    appearanceDesc: '主题与文字大小，修改后立即生效',
     appearanceEffective: '当前生效：{v}',
     appearanceNote:
       '选择只存在本机。跟随系统时，系统切换明暗界面会自动跟着变；强制浅色 / 深色适合白天在强光下或夜间长时间使用。',
+
+    displayFontTitle: '文字大小',
+    displayFontDesc: '按档位缩放界面文字与控件',
+    displayScaleSmall: '小',
+    displayScaleNormal: '标准',
+    displayScaleLarge: '大',
+    displayScaleXLarge: '特大',
+    displayCurrent: '当前：{v}（{pct}%）',
+    displayNote: '设置只保存在本机，重启后仍然生效。',
 
     llmTitle: '模型服务',
     llmDesc: '选择使用内置服务，或配置自己的兼容接口',
