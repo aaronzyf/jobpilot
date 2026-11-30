@@ -39,6 +39,8 @@ const nav = (win, n) =>
 /** 文案相关的定位一律走稳定钩子：主题按钮带 data-theme-switch */
 const clickMail = `(()=>{const b=[...document.querySelectorAll('tbody button')].find(el=>el.querySelector('.lucide-mail'));if(!b)return 'no-mail';b.click();return 'ok'})()`
 const clickThemeSwitch = `(()=>{const b=document.querySelector('[data-theme-switch]');if(!b)return 'no-switch';b.click();return 'ok'})()`
+/** 沟通页：点开左侧第一条会话，否则右侧正文区是空的 */
+const clickConversation = `(()=>{const b=document.querySelector('[data-conversation]');if(!b)return 'no-conv';b.click();return 'ok'})()`
 
 async function setPrefs(win, lang, theme) {
   await js(
@@ -105,6 +107,10 @@ async function runSet(win, { lang, theme, prefix, extras, appearance, themeMenu 
 
   await nav(win, '4')
   await wait(900)
+  // 默认是「选择一个会话」的空态，点开第一条才有正文可看
+  const conv = await js(win, clickConversation)
+  console.log('  conversation:', conv)
+  await wait(900)
   await capture(win, `${prefix}-07-messages.png`)
 
   await nav(win, '5')
@@ -169,12 +175,23 @@ app.whenReady().then(async () => {
   await wait(600)
   console.log(`viewport ${width}x${height}`)
 
+  // 这个窗口用的是真实 userData，下面会改语言与主题；先记下来，跑完写回，
+  // 否则拍一次英文就把用户的客户端留在英文界面。
+  const originalPrefs = await js(
+    win,
+    `JSON.stringify({lang:localStorage.getItem('jobpilot.lang'),theme:localStorage.getItem('jobpilot.theme')})`
+  )
+
   // 中文·深色：完整一套，含详情面板与邮件预览
   await runSet(win, { lang: 'zh', theme: 'dark', prefix: 'zh', extras: true, themeMenu: true })
   // 中文·浅色：主页面 + 外观设置，用于对照两套主题
   await runSet(win, { lang: 'zh', theme: 'light', prefix: 'zh-light', appearance: true, themeMenu: true })
   // 英文·深色：校验英文排版
   await runSet(win, { lang: 'en', theme: 'dark', prefix: 'en' })
+
+  const restore = JSON.parse(originalPrefs || '{}')
+  await setPrefs(win, restore.lang ?? 'zh', restore.theme ?? 'system')
+  console.log(`prefs restored → lang=${restore.lang ?? 'zh'} theme=${restore.theme ?? 'system'}`)
 
   console.log('done → ' + OUT_DIR)
   app.exit(0)

@@ -153,6 +153,7 @@ export function Messages() {
               return (
                 <button
                   key={conv.id}
+                  data-conversation={conv.id}
                   onClick={() => setSelectedId(conv.id)}
                   className={cn(
                     'block w-full border-b border-line/70 px-3 py-2.5 text-left transition-colors',
