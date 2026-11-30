@@ -30,7 +30,31 @@ export const en: Dict = {
     unverified: 'Unverified',
     selectedCount: '{n} selected',
     any: 'Any',
-    none: 'None'
+    none: 'None',
+    later: 'Later'
+  },
+
+  guide: {
+    smtpTitle: 'This candidate cannot send mail yet',
+    smtpReason: 'Sending an application email needs a sender address and SMTP settings, which are missing on this profile.',
+    smtpStep1: 'Open the Candidates page and find this candidate',
+    smtpStep2: 'Click Edit, then switch to the Delivery & mail section',
+    smtpStep3: 'Fill in the sender address, SMTP host and port, then save',
+    smtpNote: 'The app password stays on this device. Jobs and application records are kept.',
+    smtpAction: 'Set up email',
+    sourceTitle: 'No job channels are available yet',
+    sourceReason: 'The job pool currently holds sample data only. Pulling real jobs requires a connected channel.',
+    sourceStep1: 'Open Settings → Channels to review channel status',
+    sourceStep2: 'Once a channel adapter is available, sign in to authorize it here',
+    sourceStep3: 'Then click Sync in the top bar to bring new jobs into the pool',
+    sourceNote: 'Channel adapters are not connected yet; until then you can explore matching and applications with the sample data.',
+    sourceAction: 'Go to channels',
+    syncTitle: 'Job sync is unavailable',
+    syncReason: 'Top-bar sync needs an authorized job channel. There is none right now, so syncing would add no jobs.',
+    syncStep1: 'Open Settings → Channels and check whether any channel is usable',
+    syncStep2: 'Once an adapter is connected and authorized, come back and sync',
+    syncNote: 'This tells you the current state so you do not keep clicking Sync without results.',
+    syncAction: 'Go to channels'
   },
 
   nav: {

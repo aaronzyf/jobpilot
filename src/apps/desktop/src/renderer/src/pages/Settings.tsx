@@ -18,6 +18,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Field, Input, Select } from '@/components/ui/form'
+import { GuideDialog } from '@/components/ui/guide'
 import { Switch } from '@/components/ui/switch'
 import { ThemeChoices } from '@/components/layout/ThemeSwitch'
 import { ModelSettings } from '@/components/settings/ModelSettings'
@@ -94,11 +95,30 @@ function Block({
 }
 
 export function Settings() {
-  const { toast, candidates, sources, jobs, applications, resetData } = useApp()
+  const {
+    toast,
+    candidates,
+    sources,
+    jobs,
+    applications,
+    resetData,
+    focusSettingsSection,
+    clearSettingsSection
+  } = useApp()
   const { theme } = useTheme()
   const { fontScale, setFontScale } = useDisplay()
   const { t, lang, setLang } = useI18n()
   const [section, setSection] = useState<Section>('model')
+  const [sourceGuide, setSourceGuide] = useState(false)
+
+  /** 引导弹窗的直达按钮：切到目标分组后立即消费意图，避免下次进设置又跳过去 */
+  useEffect(() => {
+    if (!focusSettingsSection) return
+    if (nav.some((n) => n.key === focusSettingsSection)) {
+      setSection(focusSettingsSection as Section)
+    }
+    clearSettingsSection()
+  }, [focusSettingsSection, clearSettingsSection])
   const [autoSend, setAutoSend] = useState(false)
   const [auto, setAuto] = useState(85)
   const [reject, setReject] = useState(40)
@@ -157,7 +177,7 @@ export function Settings() {
                   variant="outline"
                   size="sm"
                   className="gap-1.5"
-                  onClick={() => toast(t('settings.toastAddSource'), 'default')}
+                  onClick={() => setSourceGuide(true)}
                 >
                   <Plug size={11} />
                   {t('settings.addSource')}
@@ -637,6 +657,18 @@ export function Settings() {
           ) : null}
         </div>
       </div>
+
+      <GuideDialog
+        open={sourceGuide}
+        onClose={() => setSourceGuide(false)}
+        icon={Plug}
+        title={t('guide.sourceTitle')}
+        reason={t('guide.sourceReason')}
+        steps={[t('guide.sourceStep1'), t('guide.sourceStep2'), t('guide.sourceStep3')]}
+        note={t('guide.sourceNote')}
+        actionLabel={t('guide.sourceAction')}
+        onAction={() => setSection('sources')}
+      />
     </div>
   )
 }

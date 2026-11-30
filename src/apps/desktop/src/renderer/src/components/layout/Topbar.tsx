@@ -1,13 +1,13 @@
 import { useState } from 'react'
-import { Bell, Database, Languages, RefreshCw, RotateCw, Search } from 'lucide-react'
+import { Bell, Database, Languages, Plug, RefreshCw, RotateCw, Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { GuideDialog } from '@/components/ui/guide'
 import { Kbd } from '@/components/ui/misc'
 import { MenuItem, Popover } from '@/components/ui/overlay'
 import { ThemeSwitch } from '@/components/layout/ThemeSwitch'
 import { LANGS, useI18n } from '@/i18n'
 import { pageInfo } from '@/lib/nav'
 import { useApp } from '@/lib/store'
-import { cn } from '@/lib/utils'
 import { ipc } from '@/services/ipc'
 
 export function LanguageSwitch() {
@@ -43,20 +43,10 @@ export function LanguageSwitch() {
 }
 
 export function Topbar() {
-  const { page, go, setPaletteOpen, toast, refresh } = useApp()
+  const { page, go, setPaletteOpen, toast, refresh, openSettingsSection } = useApp()
   const { t } = useI18n()
-  const [syncing, setSyncing] = useState(false)
+  const [syncGuide, setSyncGuide] = useState(false)
   const info = pageInfo[page]
-
-  const sync = () => {
-    if (syncing) return
-    setSyncing(true)
-    toast(t('topbar.toastSyncStart'), 'default')
-    setTimeout(() => {
-      setSyncing(false)
-      toast(t('topbar.toastSyncDone'), 'success')
-    }, 1800)
-  }
 
   return (
     <header className="drag win-inset flex h-11 shrink-0 items-center gap-3 border-b border-line px-5">
@@ -84,9 +74,14 @@ export function Topbar() {
           <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-warning ring-2 ring-bg" />
         </button>
 
-        <Button variant="outline" size="sm" className="gap-1.5" onClick={sync}>
-          <RefreshCw size={12.5} strokeWidth={1.8} className={cn(syncing && 'animate-spin')} />
-          {syncing ? t('topbar.syncing') : t('topbar.sync')}
+        <Button
+          variant="outline"
+          size="sm"
+          className="gap-1.5"
+          onClick={() => setSyncGuide(true)}
+        >
+          <RefreshCw size={12.5} strokeWidth={1.8} />
+          {t('topbar.sync')}
         </Button>
 
         <button
@@ -119,6 +114,18 @@ export function Topbar() {
         <ThemeSwitch />
         <LanguageSwitch />
       </div>
+
+      <GuideDialog
+        open={syncGuide}
+        onClose={() => setSyncGuide(false)}
+        icon={Plug}
+        title={t('guide.syncTitle')}
+        reason={t('guide.syncReason')}
+        steps={[t('guide.syncStep1'), t('guide.syncStep2')]}
+        note={t('guide.syncNote')}
+        actionLabel={t('guide.syncAction')}
+        onAction={() => openSettingsSection('sources')}
+      />
     </header>
   )
 }

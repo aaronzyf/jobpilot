@@ -28,7 +28,31 @@ export const zh = {
     unverified: '未验证',
     selectedCount: '已选 {n} 项',
     any: '不限',
-    none: '无'
+    none: '无',
+    later: '稍后再说'
+  },
+
+  guide: {
+    smtpTitle: '这位求职者还不能发信',
+    smtpReason: '发求职信需要先配置发件邮箱和 SMTP，当前档案里还没有。',
+    smtpStep1: '打开「求职者」页面，找到这位求职者',
+    smtpStep2: '点「编辑」，切到「投递与邮件」分组',
+    smtpStep3: '填好发件邮箱、SMTP 主机与端口后保存',
+    smtpNote: '授权码只保存在这台设备；岗位与投递记录不会丢失。',
+    smtpAction: '去配置邮箱',
+    sourceTitle: '还没有可用的招聘渠道',
+    sourceReason: '岗位池目前只有示例数据。要拉取真实岗位，需要先接入招聘渠道。',
+    sourceStep1: '打开「设置 → 渠道」，查看当前渠道状态',
+    sourceStep2: '渠道适配器接入后，在这里完成登录授权',
+    sourceStep3: '再回到顶栏点「同步」，新岗位会进入岗位池',
+    sourceNote: '渠道适配器尚未接入；在此之前可以先用示例数据体验匹配与投递流程。',
+    sourceAction: '去设置渠道',
+    syncTitle: '暂时无法同步岗位',
+    syncReason: '顶栏同步需要已授权的招聘渠道，当前一个都没有，点了也不会有新岗位。',
+    syncStep1: '打开「设置 → 渠道」，确认渠道是否可用',
+    syncStep2: '适配器接入并完成授权后，再回来同步',
+    syncNote: '这一步先告诉你现状，避免一直点同步却看不到变化。',
+    syncAction: '去设置渠道'
   },
 
   nav: {

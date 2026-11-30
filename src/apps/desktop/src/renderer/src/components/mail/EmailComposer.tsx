@@ -1,8 +1,11 @@
-import { Check, FileText, Paperclip, ShieldCheck, TriangleAlert } from 'lucide-react'
+import { useState } from 'react'
+import { Check, FileText, Mail, Paperclip, ShieldCheck, TriangleAlert } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { GuideDialog } from '@/components/ui/guide'
 import { Dialog } from '@/components/ui/overlay'
 import { useT } from '@/i18n'
+import { useApp } from '@/lib/store'
 import type { Candidate, Job } from '@/lib/types'
 import { buildEmail } from '@/lib/draft'
 import { cn } from '@/lib/utils'
@@ -21,9 +24,21 @@ export function EmailComposer({
   onSend: () => void
 }) {
   const t = useT()
+  const { go, openCandidateConfig } = useApp()
+  const [guideOpen, setGuideOpen] = useState(false)
   if (!job) return null
   const draft = buildEmail(job, candidate)
   const smtpReady = candidate.smtp?.verified === true
+
+  /** 未配 SMTP 时不再让按钮灰着无下文，点击给出可执行的配置路径 */
+  const send = () => {
+    if (!smtpReady) {
+      setGuideOpen(true)
+      return
+    }
+    onSend()
+    onClose()
+  }
 
   return (
     <Dialog
@@ -41,15 +56,7 @@ export function EmailComposer({
           <Button variant="ghost" size="sm" onClick={onClose}>
             {t('mail.saveDraft')}
           </Button>
-          <Button
-            variant="primary"
-            size="sm"
-            disabled={!smtpReady}
-            onClick={() => {
-              onSend()
-              onClose()
-            }}
-          >
+          <Button variant="primary" size="sm" onClick={send}>
             {smtpReady ? t('mail.send') : t('mail.mailNotConfigured')}
           </Button>
         </>
@@ -153,6 +160,26 @@ export function EmailComposer({
           </div>
         </div>
       </div>
+
+      <GuideDialog
+        open={guideOpen}
+        onClose={() => setGuideOpen(false)}
+        icon={Mail}
+        title={t('guide.smtpTitle')}
+        reason={t('guide.smtpReason')}
+        steps={[
+          t('guide.smtpStep1'),
+          t('guide.smtpStep2'),
+          t('guide.smtpStep3')
+        ]}
+        note={t('guide.smtpNote')}
+        actionLabel={t('guide.smtpAction')}
+        onAction={() => {
+          onClose()
+          go('candidates')
+          openCandidateConfig(candidate.id, 'delivery')
+        }}
+      />
     </Dialog>
   )
 }
