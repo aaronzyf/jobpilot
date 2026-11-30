@@ -179,7 +179,78 @@ export function SourceSettings({ onAddSource }: { onAddSource: () => void }) {
     () => (schema?.groups ?? []).flatMap((g) => g.fields.map((f) => toFormField(f, lang))),
     [schema, lang]
   )
-  const allFields = useMemo(() => [...commonFields, ...customFields], [commonFields, customFields])
+
+  /**
+   * 出网方式。
+   *
+   * 渠道只要在声明里标了「需要代理」，这里就长出同一套代理字段：
+   * 开关、协议、地址、端口与可选认证。字段是全渠道通用的，不写进各自的 groups，
+   * 否则每个海外渠道都要重复声明一遍。
+   */
+  const networkFields = useMemo<FormField[]>(() => {
+    const policy = schema?.network
+    if (!policy) return []
+    const whenOn = { key: 'network.proxyEnabled', equals: true }
+    return [
+      {
+        key: 'network.proxyEnabled',
+        label: t('settings.networkProxy'),
+        type: 'switch',
+        fallback: policy.proxyRecommended,
+        hint: t('settings.networkProxyHint')
+      },
+      {
+        key: 'network.proxyType',
+        label: t('settings.networkType'),
+        type: 'select',
+        fallback: 'http',
+        options: [
+          { value: 'http', label: 'HTTP / HTTPS' },
+          { value: 'socks5', label: 'SOCKS5' }
+        ],
+        showWhen: whenOn
+      },
+      {
+        key: 'network.proxyHost',
+        label: t('settings.networkHost'),
+        type: 'text',
+        placeholder: t('settings.networkHostPlaceholder'),
+        required: true,
+        fallback: '',
+        showWhen: whenOn
+      },
+      {
+        key: 'network.proxyPort',
+        label: t('settings.networkPort'),
+        type: 'number',
+        min: 1,
+        max: 65535,
+        fallback: 7890,
+        showWhen: whenOn
+      },
+      {
+        key: 'network.proxyUser',
+        label: t('settings.networkUser'),
+        type: 'text',
+        placeholder: t('settings.networkUserPlaceholder'),
+        fallback: '',
+        showWhen: whenOn
+      },
+      {
+        key: 'network.proxyPassword',
+        label: t('settings.networkPassword'),
+        type: 'password',
+        placeholder: t('settings.networkPasswordPlaceholder'),
+        fallback: '',
+        showWhen: whenOn
+      }
+    ]
+  }, [schema, t])
+
+  const allFields = useMemo(
+    () => [...commonFields, ...customFields, ...networkFields],
+    [commonFields, customFields, networkFields]
+  )
 
   const valueOf = (key: string): string | number | boolean =>
     values[key] ?? allFields.find((f) => f.key === key)?.fallback ?? ''
@@ -188,12 +259,16 @@ export function SourceSettings({ onAddSource }: { onAddSource: () => void }) {
   const collect = useCallback((): SourceConfigValues => {
     const out: SourceConfigValues = {}
     for (const field of allFields) {
-      if (!isVisible(field, valueOf)) continue
+      if (!isVisible(field, valueOf)) {
+        // 被条件隐藏的字段沿用上次保存的值，免得关掉开关再打开发现填过的代理没了
+        if (stored[field.key] !== undefined) out[field.key] = stored[field.key]
+        continue
+      }
       const raw = valueOf(field.key)
       out[field.key] = field.type === 'number' ? Number(raw) || 0 : raw
     }
     return out
-  }, [allFields, values])
+  }, [allFields, values, stored])
 
   const dirty = useMemo(() => {
     const now = collect()
@@ -352,6 +427,24 @@ export function SourceSettings({ onAddSource }: { onAddSource: () => void }) {
                   )
                 )}
               </Section>
+
+              {schema?.network ? (
+                <Section
+                  title={t('settings.networkTitle')}
+                  desc={pick(schema.network.hint, lang)}
+                >
+                  {networkFields.map((f) =>
+                    isVisible(f, valueOf) ? (
+                      <FieldRow
+                        key={f.key}
+                        field={f}
+                        value={valueOf(f.key)}
+                        onChange={(v) => setValues((prev) => ({ ...prev, [f.key]: v }))}
+                      />
+                    ) : null
+                  )}
+                </Section>
+              ) : null}
 
               {/* 表单比窗口高时保存按钮会滚出视野，贴底常驻 */}
               <div className="sticky bottom-0 z-10 flex items-center justify-between gap-3 rounded-b-lg border-t border-line bg-surface px-4 py-3">

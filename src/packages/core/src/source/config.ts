@@ -54,12 +54,28 @@ export interface SourceConfigGroup {
   fields: SourceConfigField[]
 }
 
+/**
+ * 渠道的出网要求。
+ *
+ * 海外平台在国内多数网络环境下无法直连，需要经由代理访问。这里由渠道自己声明
+ * 「是否需要代理」以及原因，设置页据此渲染统一的代理配置区（开关 + 地址 + 认证），
+ * 不必每个渠道重复声明一遍代理字段。
+ */
+export interface SourceNetworkPolicy {
+  /** 是否建议默认走代理；用户仍可在表单里关掉（本机已有全局代理时） */
+  proxyRecommended: boolean
+  /** 说明为什么需要代理，写在配置区标题下方 */
+  hint?: SourceText
+}
+
 /** 渠道专属的配置声明 */
 export interface SourceConfigSchema {
   /** 渠道名之后的分组标题，例如「BOSS 直聘专属配置」 */
   title: SourceText
   desc?: SourceText
   groups: SourceConfigGroup[]
+  /** 出网要求：声明了就在表单里多一块「网络访问」 */
+  network?: SourceNetworkPolicy
 }
 
 /** 配置值的集合。只允许标量，便于存成 JSON 与跨 IPC */
@@ -199,7 +215,14 @@ export const SOURCE_CONFIG_SCHEMAS: Record<string, SourceConfigSchema> = {
           }
         ]
       }
-    ]
+    ],
+    network: {
+      proxyRecommended: true,
+      hint: {
+        zh: 'LinkedIn 在国内多数网络环境下无法直连，需要经由代理访问。',
+        en: 'LinkedIn is not reachable from most networks in mainland China without a proxy.'
+      }
+    }
   },
 
   greenhouse: {
@@ -244,7 +267,14 @@ export const SOURCE_CONFIG_SCHEMAS: Record<string, SourceConfigSchema> = {
           }
         ]
       }
-    ]
+    ],
+    network: {
+      proxyRecommended: true,
+      hint: {
+        zh: 'Greenhouse 的职位接口在部分网络环境下连接不稳定，建议经由代理访问。',
+        en: 'The Greenhouse job API is unreliable on some networks; a proxy is recommended.'
+      }
+    }
   },
 
   ashby: {
@@ -288,7 +318,14 @@ export const SOURCE_CONFIG_SCHEMAS: Record<string, SourceConfigSchema> = {
           }
         ]
       }
-    ]
+    ],
+    network: {
+      proxyRecommended: true,
+      hint: {
+        zh: 'Ashby 部署在海外，部分网络环境下需要代理才能访问。',
+        en: 'Ashby is hosted overseas; some networks need a proxy to reach it.'
+      }
+    }
   },
 
   liepin: {
