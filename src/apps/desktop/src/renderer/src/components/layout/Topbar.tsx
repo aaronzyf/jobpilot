@@ -79,7 +79,9 @@ function AccountMenu() {
 
   if (!auth.signedIn) return null
 
-  const account = auth.account || t('membership.accountFallback')
+  const account = auth.account
+  // 顶栏放昵称：邮箱太长，也不是用户认自己账号的方式；鼠标悬停仍能看到完整邮箱
+  const nickname = auth.displayName || account || t('membership.accountFallback')
   const total = quota?.includedTokens ?? 0
   const used = quota?.usedTokens ?? 0
   // 用「已用比例」画条：额度条从左往右长，比剩余条更符合直觉
@@ -108,15 +110,15 @@ function AccountMenu() {
           onClick={toggle}
           onMouseEnter={() => void loadQuota()}
           onFocus={() => void loadQuota()}
-          title={t('account.menuTitle')}
+          title={account || t('account.menuTitle')}
           aria-label={t('account.menuTitle')}
           className={cn(
             'flex h-7 max-w-[164px] items-center gap-1.5 rounded-md border bg-surface-2 pl-1 pr-1.5 transition-colors hover:border-accent/40',
             open ? 'border-accent/50 bg-accent/[0.06]' : 'border-line'
           )}
         >
-          <PersonAvatar name={account} hue={262} size={20} />
-          <span className="max-w-[100px] truncate text-[11px] font-medium text-fg">{account}</span>
+          <PersonAvatar name={nickname} hue={262} size={20} />
+          <span className="max-w-[100px] truncate text-[11px] font-medium text-fg">{nickname}</span>
           <ChevronDown
             size={11}
             strokeWidth={1.8}
@@ -129,11 +131,11 @@ function AccountMenu() {
       )}
     >
       <div className="flex items-center gap-2.5 px-2.5 py-2">
-        <PersonAvatar name={account} hue={262} size={30} />
+        <PersonAvatar name={nickname} hue={262} size={30} />
         <div className="min-w-0 flex-1">
-          <div className="truncate text-[11.5px] font-medium text-fg">{account}</div>
+          <div className="truncate text-[11.5px] font-medium text-fg">{nickname}</div>
           <div className="mt-0.5 truncate text-[10px] text-fg-subtle">
-            {t('account.signedInAs')}
+            {account && account !== nickname ? account : t('account.signedInAs')}
           </div>
         </div>
         {quota ? (

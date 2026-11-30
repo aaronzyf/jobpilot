@@ -245,6 +245,8 @@ export type AuthStatus = {
   signedIn: boolean
   /** 邮箱；未登录为空串 */
   account: string
+  /** 界面展示用的昵称，服务端给的 displayName；未登录或旧会话为空串，由界面回退到邮箱 */
+  displayName: string
   userId: string | null
   emailVerified: boolean
   plan: string

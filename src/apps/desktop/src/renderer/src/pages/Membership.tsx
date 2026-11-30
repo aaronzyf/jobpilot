@@ -40,7 +40,8 @@ export function Membership() {
     }
   }, [])
 
-  const account = auth.account || t('membership.accountFallback')
+  const account = auth.account
+  const nickname = auth.displayName || account || t('membership.accountFallback')
   const total = quota?.includedTokens ?? 0
   const used = quota?.usedTokens ?? 0
   const pct = total > 0 ? Math.min(100, Math.max(0, Math.round((used / total) * 100))) : 0
@@ -77,11 +78,11 @@ export function Membership() {
               </Badge>
             </div>
             <div className="flex items-center gap-3 px-4 py-4">
-              <PersonAvatar name={account} hue={262} size={38} />
+              <PersonAvatar name={nickname} hue={262} size={38} />
               <div className="min-w-0 flex-1">
-                <div className="truncate text-[13px] font-medium text-fg">{account}</div>
-                <div className="mt-0.5 text-[10.5px] text-fg-subtle">
-                  {t('membership.method')}
+                <div className="truncate text-[13px] font-medium text-fg">{nickname}</div>
+                <div className="mt-0.5 truncate text-[10.5px] text-fg-subtle">
+                  {account || t('membership.method')}
                 </div>
               </div>
             </div>

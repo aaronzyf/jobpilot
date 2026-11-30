@@ -74,11 +74,20 @@ function devicePayload(): { id: string; name: string; platform: string } {
 export function status(): AuthStatus {
   const session = sessionSnapshot()
   if (!session) {
-    return { signedIn: false, account: '', userId: null, emailVerified: false, plan: 'free' }
+    return {
+      signedIn: false,
+      account: '',
+      displayName: '',
+      userId: null,
+      emailVerified: false,
+      plan: 'free'
+    }
   }
   return {
     signedIn: true,
     account: session.email,
+    // 昵称可能为空（旧会话，或服务端没设），界面自己回退到邮箱
+    displayName: session.displayName,
     userId: session.userId || null,
     emailVerified: session.emailVerified,
     plan: session.plan
@@ -92,6 +101,7 @@ function accept(result: AuthResult): AuthOutcome {
     refreshToken: result.tokens.refreshToken,
     userId: result.user.id,
     email: result.user.email,
+    displayName: result.user.displayName,
     emailVerified: result.user.emailVerified,
     plan: result.user.plan
   })
@@ -155,6 +165,7 @@ async function refreshAccess(): Promise<string | null> {
         refreshToken: tokens.refreshToken,
         userId: snapshot.userId,
         email: snapshot.email,
+        displayName: snapshot.displayName,
         emailVerified: snapshot.emailVerified,
         plan: snapshot.plan
       })

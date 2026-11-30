@@ -27,6 +27,8 @@ type PersistedSession = {
   refreshEnc: string
   userId: string
   email: string
+  /** 服务端给的昵称；旧版本写入的会话没有这一项，读出来是空串 */
+  displayName: string
   emailVerified: boolean
   plan: string
 }
@@ -80,6 +82,7 @@ function read(): PersistedSession | null {
     refreshEnc: raw.refreshEnc,
     userId: typeof raw.userId === 'string' ? raw.userId : '',
     email: typeof raw.email === 'string' ? raw.email : '',
+    displayName: typeof raw.displayName === 'string' ? raw.displayName : '',
     emailVerified: raw.emailVerified === true,
     plan: typeof raw.plan === 'string' ? raw.plan : 'free'
   }
@@ -110,6 +113,7 @@ export function saveSession(input: {
   refreshToken: string
   userId: string
   email: string
+  displayName: string
   emailVerified: boolean
   plan: string
 }): void {
@@ -117,6 +121,7 @@ export function saveSession(input: {
     refreshEnc: encrypt(input.refreshToken),
     userId: input.userId,
     email: input.email,
+    displayName: input.displayName,
     emailVerified: input.emailVerified,
     plan: input.plan
   }
@@ -124,8 +129,10 @@ export function saveSession(input: {
   cached = stored
 }
 
-/** 只更新会话里的可变部分（邮箱验证状态、套餐），不碰 refresh */
-export function patchSession(patch: Partial<Pick<PersistedSession, 'emailVerified' | 'plan'>>): void {
+/** 只更新会话里的可变部分（昵称、邮箱验证状态、套餐），不碰 refresh */
+export function patchSession(
+  patch: Partial<Pick<PersistedSession, 'displayName' | 'emailVerified' | 'plan'>>
+): void {
   const session = read()
   if (!session) return
   const next = { ...session, ...patch }
