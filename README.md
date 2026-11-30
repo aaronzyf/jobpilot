@@ -79,8 +79,18 @@ If this project saves you some time, a tip is welcome — but it is never expect
       <sub>WeChat — scan from inside WeChat;<br>other scanner apps cannot open it</sub>
     </td>
     <td align="center" valign="top">
+      <img src="docs/donate/alipay-qr.jpg" width="230" alt="Alipay code"><br>
+      <sub>Alipay — scan from inside Alipay;<br>other apps cannot open it</sub>
+    </td>
+    <td align="center" valign="top">
       <img src="docs/donate/usdt-trc20.jpg" width="230" alt="USDT on TRON"><br>
-      <sub>USDT · TRON (TRC20)<br><code>TTAKbHrPGPXXab8rUZL1HsGp5noxvs4zb6</code><br>TRC20 only — other networks will be lost</sub>
+      <sub>USDT · TRON (TRC20)</sub>
     </td>
   </tr>
 </table>
+
+USDT address — TRON (TRC20) only, a transfer on any other network cannot be recovered:
+
+```
+TTAKbHrPGPXXab8rUZL1HsGp5noxvs4zb6
+```
