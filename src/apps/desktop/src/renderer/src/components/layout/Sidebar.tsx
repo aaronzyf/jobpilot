@@ -123,6 +123,7 @@ export function Sidebar() {
     candidateId,
     setCandidateId,
     openCandidateConfig,
+    openSettingsSection,
     unreadTotal,
     pendingInterviews,
     candidates,
@@ -325,7 +326,7 @@ export function Sidebar() {
             {t('sidebar.channels')}
           </span>
           <button
-            onClick={() => go('settings')}
+            onClick={() => openSettingsSection('sources')}
             className="text-[10.5px] text-fg-subtle hover:text-fg-muted"
           >
             {t('sidebar.manage')}
@@ -337,7 +338,7 @@ export function Sidebar() {
             return (
             <button
               key={s.id}
-              onClick={() => go('settings')}
+              onClick={() => openSettingsSection('sources')}
               title={s.name}
               className={cn(
                 'group relative flex h-7 w-full items-center overflow-hidden rounded px-1 text-[11px] transition-colors',
