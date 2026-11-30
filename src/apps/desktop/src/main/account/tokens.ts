@@ -10,7 +10,7 @@ import {
 /**
  * 登录令牌的落点。
  *
- * 按接口文档 §3.1：access token 只放内存（15 分钟，丢了就换），
+ * 令牌策略：access token 只放内存（15 分钟，丢了就换），
  * refresh token 用 `safeStorage` 加密后落本地 settings，重启后靠它静默续期。
  *
  * 这一层只管「存」和「取」，不发任何请求：刷新要拼地址、带设备标识、

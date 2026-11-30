@@ -8,7 +8,7 @@
  * 启动：node scripts/mock-api.cjs [port]
  * 客户端指向它：JOBPILOT_API_BASE=http://127.0.0.1:8791/v1
  *
- * 它不是产品后端，接口形状以 docs/04、docs/05 为准；这里只保证形状一致。
+ * 它不是产品后端，只是一个形状一致的桩，用于验证客户端能跑通往返。
  */
 const http = require('node:http')
 
