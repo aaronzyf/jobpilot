@@ -92,10 +92,15 @@ interface AppState {
   focusJobId: string | null
   clearFocusJob: () => void
   focusConvId: string | null
-  /** 从侧栏小按钮进入档案配置时，携带目标档案 id */
+  /** 从侧栏小按钮进入档案配置时，携带目标档案 id 与初始分组 */
   focusCandidateId: string | null
+  focusCandidateSection: string | null
   clearFocusCandidate: () => void
-  openCandidateConfig: (id: string) => void
+  openCandidateConfig: (id: string, section?: string) => void
+  /** 引导弹窗直达设置页某个分组 */
+  focusSettingsSection: string | null
+  clearSettingsSection: () => void
+  openSettingsSection: (section: string) => void
 
   // ---------------------------------------------------------------- 数据
   jobs: JobView[]
@@ -170,6 +175,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [focusJobId, setFocusJobId] = useState<string | null>(null)
   const [focusConvId, setFocusConvId] = useState<string | null>(null)
   const [focusCandidateId, setFocusCandidateId] = useState<string | null>(null)
+  const [focusCandidateSection, setFocusCandidateSection] = useState<string | null>(null)
+  const [focusSettingsSection, setFocusSettingsSection] = useState<string | null>(null)
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [toasts, setToasts] = useState<Toast[]>([])
   const [matchRuns, setMatchRuns] = useState<Record<string, MatchRunView>>({})
@@ -239,9 +246,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const clearFocusJob = useCallback(() => setFocusJobId(null), [])
-  const clearFocusCandidate = useCallback(() => setFocusCandidateId(null), [])
+  const clearFocusCandidate = useCallback(() => {
+    setFocusCandidateId(null)
+    setFocusCandidateSection(null)
+  }, [])
   // 侧栏齿轮只弹配置框，不切换页面；弹窗由 Shell 统一渲染
-  const openCandidateConfig = useCallback((id: string) => setFocusCandidateId(id), [])
+  const openCandidateConfig = useCallback((id: string, section?: string) => {
+    setFocusCandidateId(id)
+    setFocusCandidateSection(section ?? null)
+  }, [])
+  const clearSettingsSection = useCallback(() => setFocusSettingsSection(null), [])
+  const openSettingsSection = useCallback((section: string) => {
+    setFocusSettingsSection(section)
+    setPage('settings')
+  }, [])
 
   const setViewFilter = useCallback((patch: Partial<ViewQuery>) => {
     setQuery((prev) => {
@@ -378,8 +396,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
       clearFocusJob,
       focusConvId,
       focusCandidateId,
+      focusCandidateSection,
       clearFocusCandidate,
       openCandidateConfig,
+      focusSettingsSection,
+      clearSettingsSection,
+      openSettingsSection,
       jobs: snapshotView.jobs,
       candidates: snapshotSidebar.candidates,
       applications: snapshotView.applications,
@@ -427,8 +449,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
     clearFocusJob,
     focusConvId,
     focusCandidateId,
+    focusCandidateSection,
     clearFocusCandidate,
     openCandidateConfig,
+    focusSettingsSection,
+    clearSettingsSection,
+    openSettingsSection,
     snapshotView,
     snapshotSidebar,
     effectiveCandidateId,

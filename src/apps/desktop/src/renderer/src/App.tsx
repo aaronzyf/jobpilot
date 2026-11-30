@@ -20,7 +20,7 @@ import { Settings } from '@/pages/Settings'
 
 /** 侧栏齿轮按钮触发的配置弹窗，与当前页面无关 */
 function CandidateConfigDialog() {
-  const { focusCandidateId, clearFocusCandidate, candidates } = useApp()
+  const { focusCandidateId, focusCandidateSection, clearFocusCandidate, candidates } = useApp()
   const candidate = candidates.find((c) => c.id === focusCandidateId)
   if (!candidate) return null
   return (
@@ -29,6 +29,7 @@ function CandidateConfigDialog() {
       candidate={candidate}
       open
       onClose={clearFocusCandidate}
+      initialSection={(focusCandidateSection as 'profile' | 'delivery') ?? undefined}
     />
   )
 }

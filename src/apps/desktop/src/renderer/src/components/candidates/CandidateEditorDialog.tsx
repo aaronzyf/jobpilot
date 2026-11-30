@@ -77,15 +77,17 @@ function SectionHeader({ title, desc }: { title: string; desc: string }) {
 export function CandidateEditorDialog({
   candidate,
   open,
-  onClose
+  onClose,
+  initialSection
 }: {
   candidate: Candidate
   open: boolean
   onClose: () => void
+  initialSection?: SectionKey
 }) {
   const { toast, saveCandidateProfile } = useApp()
   const { t, lang } = useI18n()
-  const [section, setSection] = useState<SectionKey>('profile')
+  const [section, setSection] = useState<SectionKey>(initialSection ?? 'profile')
 
   // 可编辑项统一收进 state，切分类时不会丢掉未保存的修改
   const [name, setName] = useState(candidate.name)
