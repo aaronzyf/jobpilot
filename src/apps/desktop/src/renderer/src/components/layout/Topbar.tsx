@@ -80,7 +80,7 @@ function AccountMenu() {
   if (!auth.signedIn) return null
 
   const account = auth.account
-  // 顶栏放昵称：邮箱太长，也不是用户认自己账号的方式；鼠标悬停仍能看到完整邮箱
+  // 顶栏放昵称；账号与邮箱不是用户认自己的方式，留在面板里
   const nickname = auth.displayName || account || t('membership.accountFallback')
   const total = quota?.includedTokens ?? 0
   const used = quota?.usedTokens ?? 0
@@ -135,7 +135,7 @@ function AccountMenu() {
         <div className="min-w-0 flex-1">
           <div className="truncate text-[11.5px] font-medium text-fg">{nickname}</div>
           <div className="mt-0.5 truncate text-[10px] text-fg-subtle">
-            {account && account !== nickname ? account : t('account.signedInAs')}
+            {account && account !== nickname ? `@${account}` : t('account.signedInAs')}
           </div>
         </div>
         {quota ? (

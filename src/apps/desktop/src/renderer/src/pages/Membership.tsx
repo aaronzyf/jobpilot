@@ -82,7 +82,8 @@ export function Membership() {
               <div className="min-w-0 flex-1">
                 <div className="truncate text-[13px] font-medium text-fg">{nickname}</div>
                 <div className="mt-0.5 truncate text-[10.5px] text-fg-subtle">
-                  {account || t('membership.method')}
+                  {account ? `@${account}` : t('membership.method')}
+                  {auth.email ? ` · ${auth.email}` : ''}
                 </div>
               </div>
             </div>
