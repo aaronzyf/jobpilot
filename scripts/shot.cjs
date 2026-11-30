@@ -3,7 +3,7 @@
  * 用于调试单个状态，批量出图用 shots.cjs。
  *
  * 用法：env -u ELECTRON_RUN_AS_NODE ./node_modules/.bin/electron scripts/shot.cjs \
- *         [名字] ["要执行的JS"] [等待ms] [宽] [高] [lang]
+ *         [名字] ["要执行的JS"] [等待ms] [宽] [高] [lang] [theme]
  * 前提：先 pnpm --filter @jobpilot/desktop build
  */
 const { app, BrowserWindow } = require('electron')
@@ -15,6 +15,7 @@ const wait = Number(process.argv[4] || 1200)
 const width = Number(process.argv[5] || 1440)
 const height = Number(process.argv[6] || 900)
 const langArg = process.argv[7] || ''
+const themeArg = process.argv[8] || ''
 
 process.env.JOBPILOT_CAPTURE = '1'
 app.disableHardwareAcceleration()
@@ -35,9 +36,13 @@ app.whenReady().then(async () => {
 
   win.setContentSize(width, height)
 
-  // 语言通过 localStorage 持久化，切换后重载一次让 Provider 读到新值
-  if (langArg) {
-    await win.webContents.executeJavaScript(`localStorage.setItem('jobpilot.lang','${langArg}')`)
+  // 语言与主题通过 localStorage 持久化，切换后重载一次让 Provider 读到新值
+  if (langArg || themeArg) {
+    await win.webContents.executeJavaScript(
+      `${langArg ? `localStorage.setItem('jobpilot.lang','${langArg}');` : ''}${
+        themeArg ? `localStorage.setItem('jobpilot.theme','${themeArg}');` : ''
+      }'ok'`
+    )
     const loaded = new Promise((res) => win.webContents.once('did-finish-load', res))
     win.webContents.reload()
     await loaded

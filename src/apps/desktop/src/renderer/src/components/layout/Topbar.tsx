@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Bell, Database, Languages, Plug, RefreshCw, RotateCw, Search } from 'lucide-react'
+import { Bell, ChevronDown, ChevronRight, Crown, Database, Languages, Plug, RefreshCw, RotateCw, Search } from 'lucide-react'
+import { PersonAvatar } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { GuideDialog } from '@/components/ui/guide'
 import { Kbd } from '@/components/ui/misc'
@@ -9,6 +10,7 @@ import { LANGS, useI18n } from '@/i18n'
 import { pageInfo } from '@/lib/nav'
 import { useApp } from '@/lib/store'
 import { ipc } from '@/services/ipc'
+import { cn } from '@/lib/utils'
 
 export function LanguageSwitch() {
   const { lang, setLang, t } = useI18n()
@@ -38,6 +40,57 @@ export function LanguageSwitch() {
           {item.label}
         </MenuItem>
       ))}
+    </Popover>
+  )
+}
+
+/** 已登录才出现的账号入口：头像 + 用户名，点开是账号信息与会员中心 */
+function AccountMenu() {
+  const { auth, go } = useApp()
+  const { t } = useI18n()
+  if (!auth.signedIn) return null
+
+  const account = auth.account || t('membership.accountFallback')
+
+  return (
+    <Popover
+      className="w-[232px]"
+      portal
+      closeOnItemClick
+      trigger={({ toggle, open }) => (
+        <button
+          data-account-menu
+          onClick={toggle}
+          title={t('account.menuTitle')}
+          aria-label={t('account.menuTitle')}
+          className={cn(
+            'flex h-7 max-w-[164px] items-center gap-1.5 rounded-md border bg-surface-2 pl-1 pr-1.5 transition-colors hover:border-accent/40',
+            open ? 'border-accent/50 bg-accent/[0.06]' : 'border-line'
+          )}
+        >
+          <PersonAvatar name={account} hue={262} size={20} />
+          <span className="max-w-[100px] truncate text-[11px] font-medium text-fg">{account}</span>
+          <ChevronDown size={11} strokeWidth={1.8} className="shrink-0 text-fg-subtle" />
+        </button>
+      )}
+    >
+      <div className="flex items-center gap-2.5 px-2.5 py-2">
+        <PersonAvatar name={account} hue={262} size={30} />
+        <div className="min-w-0">
+          <div className="truncate text-[11.5px] font-medium text-fg">{account}</div>
+          <div className="mt-0.5 text-[10px] text-fg-subtle">{t('account.signedInAs')}</div>
+        </div>
+      </div>
+      <div className="mx-2.5 h-px bg-line" />
+      <button
+        data-membership-link
+        onClick={() => go('membership')}
+        className="mt-1 flex w-full items-center gap-2 px-2.5 py-1.5 text-left text-[11.5px] text-fg-muted transition-colors hover:bg-surface-3 hover:text-fg"
+      >
+        <Crown size={13.5} strokeWidth={1.8} className="shrink-0 text-accent-strong" />
+        <span className="min-w-0 flex-1 truncate">{t('account.membership')}</span>
+        <ChevronRight size={12} strokeWidth={1.8} className="shrink-0 text-fg-subtle" />
+      </button>
     </Popover>
   )
 }
@@ -113,6 +166,8 @@ export function Topbar() {
         <span className="mx-0.5 h-4 w-px bg-line" />
         <ThemeSwitch />
         <LanguageSwitch />
+        <span className="mx-0.5 h-4 w-px bg-line" />
+        <AccountMenu />
       </div>
 
       <GuideDialog

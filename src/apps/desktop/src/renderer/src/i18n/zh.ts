@@ -95,6 +95,12 @@ export const zh = {
     privacyNote: '不登录也能用自带接口。简历与投递记录只保存在这台设备。'
   },
 
+  account: {
+    menuTitle: '账号与会员',
+    signedInAs: '已登录 · 内置服务',
+    membership: '会员中心'
+  },
+
   onboarding: {
     title: '欢迎使用 JobPilot',
     step: '入门引导',
@@ -107,6 +113,28 @@ export const zh = {
     customDesc: '跳转到设置页，填写你自己的模型接口',
     localNote: '模型配置只保存在本机',
     skip: '稍后再说'
+  },
+
+  membership: {
+    title: '会员中心',
+    desc: '查看当前账号状态与会员权益',
+    accountCard: '当前账号',
+    accountFallback: 'JobPilot 用户',
+    method: '登录方式：内置服务',
+    statusLabel: '登录状态',
+    statusSignedIn: '已登录',
+    planLabel: '当前套餐',
+    planFree: '免费版',
+    noticeTitle: '会员服务尚未开放',
+    noticeDesc: '当前账号可以继续使用本地功能。套餐上线后，开通与订单会集中在这里管理。',
+    benefitsTitle: '权益规划',
+    benefitsHint: '以下能力尚未开放',
+    benefitSync: '跨设备同步',
+    benefitSyncDesc: '岗位、投递与沟通记录在设备之间保持一致。',
+    benefitProfiles: '多档案协作',
+    benefitProfilesDesc: '共用岗位池与匹配结果，每位求职者保留自己的档案。',
+    benefitQuota: '模型额度',
+    benefitQuotaDesc: '为高频匹配与求职信撰写提供独立额度。'
   },
 
   page: {
@@ -123,7 +151,9 @@ export const zh = {
     candidatesTitle: '求职者',
     candidatesHint: '一人一份简历、一套要求、一组阈值',
     settingsTitle: '设置',
-    settingsHint: '渠道、模型与投递策略'
+    settingsHint: '渠道、模型与投递策略',
+    membershipTitle: '会员中心',
+    membershipHint: '账号状态与会员权益'
   },
 
   topbar: {

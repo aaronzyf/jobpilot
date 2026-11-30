@@ -18,6 +18,8 @@ export type NavKey =
   | 'interviews'
   | 'candidates'
   | 'settings'
+  // 会员中心只从顶栏账号菜单进入，不出现在侧栏与快捷键序列里
+  | 'membership'
 
 
 export interface NavItem {
@@ -50,5 +52,6 @@ export const pageInfo: Record<NavKey, { titleKey: TKey; hintKey: TKey }> = {
   messages: { titleKey: 'page.messagesTitle', hintKey: 'page.messagesHint' },
   interviews: { titleKey: 'page.interviewsTitle', hintKey: 'page.interviewsHint' },
   candidates: { titleKey: 'page.candidatesTitle', hintKey: 'page.candidatesHint' },
-  settings: { titleKey: 'page.settingsTitle', hintKey: 'page.settingsHint' }
+  settings: { titleKey: 'page.settingsTitle', hintKey: 'page.settingsHint' },
+  membership: { titleKey: 'page.membershipTitle', hintKey: 'page.membershipHint' }
 }

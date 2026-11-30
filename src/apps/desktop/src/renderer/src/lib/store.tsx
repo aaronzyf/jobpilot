@@ -242,6 +242,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const go = useCallback((next: NavKey, jobId?: string, convId?: string) => {
     setPage(next)
+    setFocusJobId(jobId ?? null)
+    setFocusConvId(convId ?? null)
+    // 会员中心不读业务数据，沿用当前数据切片即可
+    if (next === 'membership') return
     // 进页面就换一套查询条件，切页必然重新读库
     setQuery((prev) => ({
       ...prev,
@@ -254,8 +258,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
     // 清掉上一页的筛选命中集，避免它误伤新页面第一帧
     setView((prev) => (prev ? { ...prev, filterIds: undefined } : prev))
     setReloadKey((k) => k + 1)
-    setFocusJobId(jobId ?? null)
-    setFocusConvId(convId ?? null)
   }, [])
 
   const clearFocusJob = useCallback(() => setFocusJobId(null), [])

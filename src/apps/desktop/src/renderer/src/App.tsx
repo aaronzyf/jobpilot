@@ -15,6 +15,7 @@ import { Candidates } from '@/pages/Candidates'
 import { Dashboard } from '@/pages/Dashboard'
 import { Interviews } from '@/pages/Interviews'
 import { Jobs } from '@/pages/Jobs'
+import { Membership } from '@/pages/Membership'
 import { Messages } from '@/pages/Messages'
 import { Settings } from '@/pages/Settings'
 
@@ -62,7 +63,8 @@ function Shell() {
     messages: Messages,
     interviews: Interviews,
     candidates: Candidates,
-    settings: Settings
+    settings: Settings,
+    membership: Membership
   }[page]
 
   return (

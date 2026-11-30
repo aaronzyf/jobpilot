@@ -97,6 +97,12 @@ export const en: Dict = {
     privacyNote: 'You can use your own model without signing in. Resumes and records stay on this device.'
   },
 
+  account: {
+    menuTitle: 'Account and membership',
+    signedInAs: 'Signed in · built-in service',
+    membership: 'Membership'
+  },
+
   onboarding: {
     title: 'Welcome to JobPilot',
     step: 'Getting started',
@@ -109,6 +115,28 @@ export const en: Dict = {
     customDesc: 'Go to Settings and enter your model API details',
     localNote: 'Model settings stay on this device',
     skip: 'Later'
+  },
+
+  membership: {
+    title: 'Membership',
+    desc: 'Your account status and planned benefits',
+    accountCard: 'Current account',
+    accountFallback: 'JobPilot user',
+    method: 'Sign-in method: built-in service',
+    statusLabel: 'Sign-in status',
+    statusSignedIn: 'Signed in',
+    planLabel: 'Current plan',
+    planFree: 'Free',
+    noticeTitle: 'Membership is not available yet',
+    noticeDesc: 'Your account can keep using the local features. Subscriptions and orders will live here when plans launch.',
+    benefitsTitle: 'Planned benefits',
+    benefitsHint: 'Not available yet',
+    benefitSync: 'Cross-device sync',
+    benefitSyncDesc: 'Jobs, applications and conversations stay consistent across devices.',
+    benefitProfiles: 'Multiple profiles',
+    benefitProfilesDesc: 'Share a job pool and match results while keeping each candidate separate.',
+    benefitQuota: 'Model quota',
+    benefitQuotaDesc: 'A dedicated allowance for frequent matching and cover letters.'
   },
 
   page: {
@@ -125,7 +153,9 @@ export const en: Dict = {
     candidatesTitle: 'Candidates',
     candidatesHint: 'One resume, one set of preferences, one pair of thresholds',
     settingsTitle: 'Settings',
-    settingsHint: 'Sources, models and delivery policy'
+    settingsHint: 'Sources, models and delivery policy',
+    membershipTitle: 'Membership',
+    membershipHint: 'Account status and planned benefits'
   },
 
   topbar: {
