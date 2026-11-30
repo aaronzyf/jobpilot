@@ -2,6 +2,7 @@ import type {
   AppSnapshot,
   ApplicationStatus,
   CandidateProfilePatch,
+  ConversationView,
   InterviewStatus,
   LoadResult,
   ResumeView,
@@ -26,6 +27,10 @@ export const dbService = {
   /** 简历预览：点开某位求职者的简历时才查一次库 */
   loadResume: (candidateId: string): Promise<ResumeView | null> =>
     ipc.call('db:load-resume', { candidateId }),
+
+  /** 单个会话：面试详情切到「沟通记录」时才查一次库 */
+  loadConversation: (conversationId: string): Promise<ConversationView | null> =>
+    ipc.call('db:load-conversation', { conversationId }),
 
   markConversationRead: (query: ViewQuery, id: string): Promise<LoadResult> =>
     ipc.call('db:mark-conversation-read', { query, id }),

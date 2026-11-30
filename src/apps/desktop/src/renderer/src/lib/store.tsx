@@ -17,6 +17,7 @@ import type {
   JobView,
   JobRoleOption,
   CandidateView,
+  ConversationView,
   LoadResult,
   MatchRunView,
   ResumeView,
@@ -138,6 +139,8 @@ interface AppState {
   saveCandidateProfile: (id: string, patch: CandidateProfilePatch) => void
   /** 读简历预览：点开才查库，返回 null 表示这份简历还没解析 */
   loadResume: (candidateId: string) => Promise<ResumeView | null>
+  /** 读单个会话：面试详情切到沟通记录时才查库 */
+  loadConversation: (conversationId: string) => Promise<ConversationView | null>
   /** 渠道配置：表单字段值按渠道声明读取与保存 */
   loadSourceConfig: (sourceId: string) => Promise<SourceConfigValues>
   saveSourceConfig: (sourceId: string, values: SourceConfigValues) => Promise<boolean>
@@ -322,6 +325,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
     []
   )
 
+  /** 单个会话按需读取：只有切到面试详情的「沟通记录」时才走这里 */
+  const loadConversation = useCallback(
+    (conversationId: string) => dbService.loadConversation(conversationId),
+    []
+  )
+
   /** 渠道配置：打开表单才读，保存后回传侧栏与当前页 */
   const loadSourceConfig = useCallback(
     (sourceId: string) => dbService.getSourceConfig(sourceId),
@@ -476,6 +485,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setCandidateEnabled,
       saveCandidateProfile,
       loadResume,
+      loadConversation,
       loadSourceConfig,
       saveSourceConfig,
       setSourceEnabled,
@@ -522,6 +532,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setCandidateEnabled,
     saveCandidateProfile,
     loadResume,
+    loadConversation,
     loadSourceConfig,
     saveSourceConfig,
     setSourceEnabled,

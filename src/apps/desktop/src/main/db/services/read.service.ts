@@ -1,5 +1,6 @@
 import type {
   AppSnapshot,
+  ConversationView,
   JobRole,
   JobRoleOption,
   JobViewFilter,
@@ -38,8 +39,10 @@ import {
   listBookmarks,
   candidateApplicationRows,
   candidateInterviewRows,
+  getConversation,
   getResumeDocument,
   listCandidates,
+  listConversationMessages,
   listConversations,
   listInterviewers,
   listInterviews,
@@ -264,6 +267,22 @@ export function readResume(handle: DatabaseHandle, candidateId: string): ResumeV
       updatedAt: candidate.resumeUpdatedAt
     }
   )
+}
+
+/**
+ * 读单个会话。
+ *
+ * 面试详情切到「沟通记录」时才调用：消息正文只在这时进内存，
+ * 面试页的默认切片因此不必背全部往来邮件。会话不存在返回 null，
+ * 由界面说明「这场面试没有关联的沟通记录」。
+ */
+export function readConversation(
+  handle: DatabaseHandle,
+  conversationId: string
+): ConversationView | null {
+  const row = getConversation(handle, conversationId)
+  if (!row) return null
+  return toConversationViews([row], listConversationMessages(handle, conversationId))[0] ?? null
 }
 
 /** 一次读全。只给脚本 / 旧调用方用，界面已切到 readView */

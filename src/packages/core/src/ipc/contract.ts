@@ -3,7 +3,7 @@ import type {
   CandidateProfilePatch,
   InterviewStatus
 } from '../domain/types'
-import type { AppSnapshot, LoadResult, MatchRunView, ResumeView, ViewQuery } from '../domain/view'
+import type { AppSnapshot, ConversationView, LoadResult, MatchRunView, ResumeView, ViewQuery } from '../domain/view'
 import type { SourceConfigValues } from '../source/config'
 
 /**
@@ -49,6 +49,16 @@ export interface InvokeContract {
   'db:load-resume': {
     req: { candidateId: string }
     res: ResumeView | null
+  }
+  /**
+   * 单个会话与消息。
+   *
+   * 面试详情里切到「沟通记录」时才读：面试页的默认切片不带消息正文，
+   * 否则每次打开面试页都要把全部往来邮件拖一遍。
+   */
+  'db:load-conversation': {
+    req: { conversationId: string }
+    res: ConversationView | null
   }
   'db:mark-conversation-read': {
     req: { query: ViewQuery; id: string }

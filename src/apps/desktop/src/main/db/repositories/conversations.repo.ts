@@ -20,6 +20,24 @@ export function listMessages(handle: DatabaseHandle): MessageRow[] {
   return handle.db.select().from(schema.messages).orderBy(schema.messages.seq).all()
 }
 
+/** 单个会话。详情类页面按 id 取，不必拉全部会话再筛 */
+export function getConversation(handle: DatabaseHandle, id: string): ConversationRow | undefined {
+  return handle.db.select().from(schema.conversations).where(eq(schema.conversations.id, id)).get()
+}
+
+/** 某个会话的消息，按会话内序号升序 */
+export function listConversationMessages(
+  handle: DatabaseHandle,
+  conversationId: string
+): MessageRow[] {
+  return handle.db
+    .select()
+    .from(schema.messages)
+    .where(eq(schema.messages.conversationId, conversationId))
+    .orderBy(schema.messages.seq)
+    .all()
+}
+
 /** 沟通页筛选：未读用消息明细判断，不依赖内存里的 readIds */
 export function queryConversationIds(
   handle: DatabaseHandle,

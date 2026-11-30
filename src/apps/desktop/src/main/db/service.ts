@@ -245,6 +245,11 @@ export function registerDbIpc(): void {
     return service.readResume(requireHandle(), payload.candidateId)
   })
 
+  registerInvoke('db:load-conversation', (_e, payload) => {
+    if (!payload || typeof payload.conversationId !== 'string') return null
+    return service.readConversation(requireHandle(), payload.conversationId)
+  })
+
   registerInvoke('db:mark-conversation-read', (_e, payload) => {
     const h = requireHandle()
     const query = queryOf(payload?.query)
