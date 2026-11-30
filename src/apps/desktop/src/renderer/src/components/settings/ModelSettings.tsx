@@ -164,7 +164,7 @@ export function ModelSettings() {
     notify(t('settings.llmCheckOk'), 'success')
   }
 
-  /** 卡片头部：圆圈是状态指示，切换靠右侧文字按钮，折叠靠展开/收起按钮 */
+  /** 卡片头部整块可点选；圆圈是单选按钮，右侧按钮各自处理折叠与切换 */
   const cardHead = (
     mode: LlmMode,
     title: string,
@@ -173,14 +173,26 @@ export function ModelSettings() {
     open: boolean,
     onToggle: () => void
   ) => (
-    <div className="flex items-center gap-2.5 px-4 py-3">
-      <span
-        className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${
-          active ? 'border-accent bg-accent text-white' : 'border-line-strong bg-surface-2'
+    <div
+      onClick={() => chooseMode(mode)}
+      className={`flex cursor-pointer items-center gap-2.5 px-4 py-3 transition-colors ${
+        active ? 'bg-accent/[0.045]' : 'hover:bg-surface-2'
+      }`}
+    >
+      <button
+        type="button"
+        aria-label={active ? t('settings.llmInUse') : t('settings.llmUseThis')}
+        aria-pressed={active}
+        onClick={(e) => {
+          e.stopPropagation()
+          chooseMode(mode)
+        }}
+        className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border transition-colors ${
+          active ? 'border-accent bg-accent text-white' : 'border-line-strong bg-surface-2 hover:border-accent'
         }`}
       >
         {active ? <Check size={10} strokeWidth={3} /> : null}
-      </span>
+      </button>
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
           <span className="truncate text-[12.5px] font-medium text-fg">{title}</span>
@@ -193,7 +205,14 @@ export function ModelSettings() {
         <div className="mt-0.5 truncate text-[10.5px] text-fg-subtle">{subtitle}</div>
       </div>
       {!active ? (
-        <Button variant="outline" size="xs" onClick={() => chooseMode(mode)}>
+        <Button
+          variant="outline"
+          size="xs"
+          onClick={(e) => {
+            e.stopPropagation()
+            chooseMode(mode)
+          }}
+        >
           {t('settings.llmUseThis')}
         </Button>
       ) : null}
@@ -201,7 +220,10 @@ export function ModelSettings() {
         variant="ghost"
         size="xs"
         aria-expanded={open}
-        onClick={onToggle}
+        onClick={(e) => {
+          e.stopPropagation()
+          onToggle()
+        }}
         className="gap-1"
       >
         {open ? t('settings.llmCollapse') : t('settings.llmExpand')}
@@ -220,7 +242,14 @@ export function ModelSettings() {
 
   return (
     <div className="space-y-2.5">
-      <Card data-llm-mode="built-in">
+      <Card
+        data-llm-mode="built-in"
+        className={
+          builtInActive
+            ? 'border-accent/60 bg-accent/[0.035]'
+            : 'border-line-strong hover:border-accent/40'
+        }
+      >
         {cardHead(
           'built-in',
           t('settings.llmBuiltInName'),
@@ -260,7 +289,14 @@ export function ModelSettings() {
         </div>
       </Card>
 
-      <Card data-llm-mode="custom">
+      <Card
+        data-llm-mode="custom"
+        className={
+          customActive
+            ? 'border-accent/60 bg-accent/[0.035]'
+            : 'border-line-strong hover:border-accent/40'
+        }
+      >
         {cardHead(
           'custom',
           t('settings.llmCustomName'),
