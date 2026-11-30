@@ -8,7 +8,7 @@ import '@/index.css'
 
 type Mode = 'login' | 'register'
 
-/** 认证窗口：左侧产品介绍，右侧账号密码登录 / 注册 / 跳过 */
+/** 认证窗口：左侧产品介绍，右侧账号密码登录 / 注册 / 自己配置 */
 function AuthWindow() {
   const { t, lang, setLang } = useI18n()
   const [mode, setMode] = useState<Mode>('login')
@@ -164,10 +164,10 @@ function AuthWindow() {
 
             <button
               type="button"
-              onClick={() => ipc.emit('auth:skip')}
+              onClick={() => ipc.emit('auth:use-custom')}
               className="h-8 rounded-lg border border-line bg-surface-2 text-[11.5px] text-fg-muted transition-colors hover:border-accent/40 hover:text-fg"
             >
-              {t('auth.skip')}
+              {t('auth.useCustom')}
             </button>
 
             <p className="mt-3.5 text-center text-[10px] leading-relaxed text-fg-subtle">

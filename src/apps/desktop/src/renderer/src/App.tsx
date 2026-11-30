@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { CandidateEditorDialog } from '@/components/candidates/CandidateEditorDialog'
+import { Onboarding } from '@/components/onboarding/Onboarding'
 import { CommandPalette } from '@/components/layout/CommandPalette'
 import { Sidebar } from '@/components/layout/Sidebar'
 import { Toasts } from '@/components/layout/Toasts'
@@ -77,6 +78,7 @@ function Shell() {
       <CommandPalette />
       <Toasts />
       <CandidateConfigDialog />
+      <Onboarding />
     </div>
   )
 }

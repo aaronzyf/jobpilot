@@ -67,8 +67,20 @@ export const zh = {
     loginAction: '登录',
     registerAction: '创建账号',
     or: '或',
-    skip: '跳过，直接进入',
-    privacyNote: '可以跳过，不影响使用。简历与投递记录只保存在这台设备。'
+    useCustom: '不登录，自己配置',
+    privacyNote: '不登录也能用自带接口。简历与投递记录只保存在这台设备。'
+  },
+
+  onboarding: {
+    title: '欢迎使用 JobPilot',
+    step: '入门引导',
+    stepCount: '第 1 步',
+    stepTitle: '先配置大模型',
+    stepDesc: '岗位解析、匹配打分和求职信撰写都依赖模型。选择内置服务并登录，或接入你自己的接口。',
+    hint: '内置服务需要登录后才可使用；自带接口保存后即可进入主界面。',
+    localNote: '模型配置只保存在本机',
+    skip: '稍后再说',
+    done: '配置完成，开始使用'
   },
 
   page: {

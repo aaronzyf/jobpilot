@@ -25,8 +25,17 @@ const BUILT_IN_PRICING = [
 
 type ToastTone = 'default' | 'success' | 'warning'
 
+export interface ModelSettingsProps {
+  /** 引导第一步只展示两种模式卡片，不展示分场景与用量 */
+  compact?: boolean
+  /** 引导里选内置时不直接落库，由调用方打开认证窗 */
+  onBuiltInSelect?: () => void
+  /** 内置登录成功 / 自带配置保存成功后通知调用方推进引导 */
+  onConfigured?: () => void
+}
+
 /** 只保留真正需要文案的地方；占位式说明一律不写进界面 */
-export function ModelSettings() {
+export function ModelSettings({ compact = false, onBuiltInSelect, onConfigured }: ModelSettingsProps) {
   const { toast, llmUsage } = useApp()
   const { t } = useI18n()
   const [settings, setSettings] = useState<LlmSettings>(EMPTY_SETTINGS)
@@ -42,10 +51,42 @@ export function ModelSettings() {
     })
   }, [toast, t])
 
+  /**
+   * 认证窗在主进程独立窗口里，结果靠事件回推。
+   * built-in 只改本地选中态（不落库，账号服务尚未接入）；custom 让引导展开自带配置。
+   */
+  useEffect(
+    () =>
+      ipc.on('auth:done', ({ mode }) => {
+        if (mode === 'built-in') {
+          // 登录成功即启用内置服务；先读最新配置再写，避免旧闭包抹掉刚保存的自带接口
+          void ipc
+            .call('settings:get-llm')
+            .then((current) =>
+              ipc.call('settings:set-llm', {
+                mode: 'built-in',
+                activeCustomId: current.activeCustomId,
+                customConfigs: current.customConfigs.map((c) => ({
+                  id: c.id,
+                  name: c.name,
+                  baseUrl: c.baseUrl
+                }))
+              })
+            )
+            .then(setSettings)
+            .catch(() => toast(t('settings.llmSaveError'), 'warning'))
+          onConfigured?.()
+        } else {
+          setSettings((current) => ({ ...current, mode: 'custom' }))
+        }
+      }),
+    [onConfigured, toast, t]
+  )
+
   const notify = (text: string, tone: ToastTone = 'default') => toast(text, tone)
 
   /** 统一走契约入口：本地先更新，落库失败时提示并回滚到读到的值 */
-  const persist = async (patch: LlmSettingsPatch, okText?: string) => {
+  const persist = async (patch: LlmSettingsPatch, okText?: string): Promise<boolean> => {
     const previous = settings
     const optimistic: LlmSettings = {
       mode: patch.mode,
@@ -62,9 +103,11 @@ export function ModelSettings() {
       const saved = await ipc.call('settings:set-llm', patch)
       setSettings(saved)
       if (okText) notify(okText, 'success')
+      return true
     } catch {
       setSettings(previous)
       notify(t('settings.llmSaveError'), 'warning')
+      return false
     }
   }
 
@@ -80,6 +123,11 @@ export function ModelSettings() {
   })
 
   const chooseMode = (mode: LlmMode) => {
+    // 引导里选内置：先弹认证窗，登录成功后由 auth:done 推进
+    if (mode === 'built-in' && onBuiltInSelect) {
+      onBuiltInSelect()
+      return
+    }
     if (settings.mode === mode) return
     setSettings((current) => ({ ...current, mode }))
     void persist(patchWith({ mode }))
@@ -124,13 +172,16 @@ export function ModelSettings() {
       ...(apiKey.trim() ? { apiKey: apiKey.trim() } : {})
     })
     setSaving(true)
-    await persist(
+    const saved = await persist(
       { mode: 'custom', activeCustomId: id, customConfigs: configs },
       t('settings.llmSaved')
     )
     setSaving(false)
+    if (!saved) return
     setEditingId(id)
     setApiKey('')
+    // 引导里保存自带配置即完成第一步
+    onConfigured?.()
   }
 
   const remove = (id: string) => {
@@ -386,6 +437,8 @@ export function ModelSettings() {
         </div>
       </Card>
 
+      {compact ? null : (
+        <>
       <Card>
         <div className="px-4 pb-2.5 pt-3 text-[12.5px] font-medium">{t('settings.sceneTitle')}</div>
         <div className="divide-y divide-line border-t border-line">
@@ -432,6 +485,8 @@ export function ModelSettings() {
           ))}
         </div>
       </Card>
+        </>
+      )}
     </div>
   )
 }

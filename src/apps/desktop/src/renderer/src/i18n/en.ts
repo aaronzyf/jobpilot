@@ -69,8 +69,20 @@ export const en: Dict = {
     loginAction: 'Sign in',
     registerAction: 'Create account',
     or: 'or',
-    skip: 'Skip and continue',
-    privacyNote: 'You can skip this. Resumes and application records stay on this device.'
+    useCustom: "Don't sign in, configure my own",
+    privacyNote: 'You can use your own model without signing in. Resumes and records stay on this device.'
+  },
+
+  onboarding: {
+    title: 'Welcome to JobPilot',
+    step: 'Getting started',
+    stepCount: 'Step 1',
+    stepTitle: 'Set up a model',
+    stepDesc: 'Parsing, scoring and letter drafting all need a model. Sign in for the built-in service, or connect your own endpoint.',
+    hint: 'The built-in service requires sign-in; a custom endpoint is ready as soon as it is saved.',
+    localNote: 'Model settings stay on this device',
+    skip: 'Later',
+    done: 'Setup complete — let’s go'
   },
 
   page: {
