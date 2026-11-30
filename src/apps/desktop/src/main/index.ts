@@ -1,4 +1,4 @@
-import { app, BrowserWindow, nativeTheme, shell } from 'electron'
+import { app, BrowserWindow, nativeTheme, screen, shell } from 'electron'
 import { join } from 'node:path'
 import type { AppInfo, LlmMode } from '@core'
 import { closeDatabase, databaseTarget, initDatabase, registerDbIpc } from './db/service'
@@ -102,6 +102,26 @@ function showMainWindow(): void {
   win.focus()
 }
 
+/**
+ * 在目标显示器的可视区里居中。
+ *
+ * BrowserWindow 的 center: true 在多显示器 + 菜单栏的机器上会把窗口推到
+ * 可视区上沿（y 只按整屏算，没扣掉菜单栏与 Dock），所以这里自己按 workArea 算。
+ */
+function centerOnWorkArea(win: BrowserWindow, ref?: BrowserWindow | null): void {
+  if (win.isDestroyed()) return
+  const display =
+    ref && !ref.isDestroyed()
+      ? screen.getDisplayMatching(ref.getBounds())
+      : screen.getDisplayNearestPoint(screen.getCursorScreenPoint())
+  const area = display.workArea
+  const [width, height] = win.getSize()
+  win.setPosition(
+    Math.round(area.x + (area.width - width) / 2),
+    Math.round(area.y + (area.height - height) / 2)
+  )
+}
+
 /** 无边框认证窗口：账号密码登录 / 注册 / 跳过 */
 function createAuthWindow(): void {
   if (authWin && !authWin.isDestroyed()) {
@@ -116,7 +136,6 @@ function createAuthWindow(): void {
     maximizable: false,
     minimizable: false,
     frame: false,
-    center: true,
     show: false,
     backgroundColor: CHROME[tone].bg,
     webPreferences: {
@@ -130,7 +149,11 @@ function createAuthWindow(): void {
   win.once('closed', () => {
     if (authWin === win) authWin = null
   })
-  win.on('ready-to-show', () => win.show())
+  // 先定位再显示，避免出现「先弹在偏上位置再跳到中间」的闪动
+  win.once('ready-to-show', () => {
+    centerOnWorkArea(win, mainWin)
+    win.show()
+  })
 
   if (process.env.ELECTRON_RENDERER_URL) {
     const base = process.env.ELECTRON_RENDERER_URL.replace(/\/$/, '')
