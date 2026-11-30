@@ -182,10 +182,14 @@ export function Popover({
     if (closeTimer.current !== null) window.clearTimeout(closeTimer.current)
     closeTimer.current = null
   }
-  /** 触发器与浮层之间有一小段空隙，延迟关闭才能让鼠标顺利移过去 */
+  /**
+   * 触发器与浮层之间留了 6px 视觉空隙，这段空隙归浮层所有（见下面的 padding），
+   * 鼠标穿过去不会掉在「谁都不属于」的真空里。宽限期只是兜底：
+   * 斜着移出、或者手慢在边角停留一下时，浮层仍要等一会儿才收。
+   */
   const scheduleClose = () => {
     cancelClose()
-    closeTimer.current = window.setTimeout(() => setOpen(false), 120)
+    closeTimer.current = window.setTimeout(() => setOpen(false), 260)
   }
   const changeOpen = (next: boolean) => {
     cancelClose()
@@ -254,35 +258,49 @@ export function Popover({
   useLayoutEffect(() => {
     if (!open || !portal || !ref.current) return
     const rect = ref.current.getBoundingClientRect()
+    // 与触发器的 6px 间隙由外层的 padding 提供（那是命中区），所以这里贴边即可
     setStyle({
       position: 'fixed',
       ...(side === 'top'
-        ? { bottom: window.innerHeight - rect.top + 6 }
-        : { top: rect.bottom + 6 }),
+        ? { bottom: window.innerHeight - rect.top }
+        : { top: rect.bottom }),
       ...(align === 'start'
         ? { left: rect.left }
         : { right: window.innerWidth - rect.right })
     })
   }, [open, portal, side, align])
 
+  /**
+   * 外层只管命中区与定位，内层才是带边框和阴影的那块面板。
+   *
+   * 分开的原因是悬停菜单：如果 6px 空隙是 margin，鼠标从触发器移到菜单项时
+   * 会先离开触发器（触发收起），再落进空气，再进入面板——手慢一点菜单就没了。
+   * 空隙做成外层 padding 后，鼠标一路都在同一个元素里。
+   */
   const panel = open ? (
     <div
       ref={panelRef}
       style={style ?? undefined}
       className={cn(
-        'anim-pop z-30 min-w-[212px] overflow-hidden rounded-lg border border-line-strong bg-surface-2 py-1 shadow-[0_16px_40px_-8px_var(--popover-shadow)]',
-        // fixed 浮层的坐标已由 useLayoutEffect 算好，不能再叠加 absolute 偏移
+        'z-30',
         portal
           ? ''
           : cn(
               'absolute',
-              side === 'top' ? 'bottom-[calc(100%+6px)]' : 'top-[calc(100%+6px)]',
+              side === 'top' ? 'bottom-full pb-1.5' : 'top-full pt-1.5',
               align === 'end' ? 'right-0' : 'left-0'
             ),
-        className
+        portal ? (side === 'top' ? 'pb-1.5' : 'pt-1.5') : null
       )}
     >
-      {children}
+      <div
+        className={cn(
+          'anim-pop min-w-[212px] overflow-hidden rounded-lg border border-line-strong bg-surface-2 py-1 shadow-[0_16px_40px_-8px_var(--popover-shadow)]',
+          className
+        )}
+      >
+        {children}
+      </div>
     </div>
   ) : null
 
