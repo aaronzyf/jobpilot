@@ -57,6 +57,8 @@ Electron + React + TypeScript + Tailwind CSS + SQLite（better-sqlite3）+ Drizz
 
 两版接口契约分别见 `docs/04-接口文档-本地存储版.md` 与 `docs/05-接口文档-云端存储版.md`；本地联调可用 `node scripts/mock-api.cjs`，把客户端指过去：`JOBPILOT_API_BASE=http://127.0.0.1:8791/v1 JOBPILOT_STORAGE_MODE=cloud pnpm dev`。
 
+账号链路要对真实服务端联调时，先在同级目录的 `backend` 里迁移建表并启动（默认 `127.0.0.1:8787`），再把客户端指过去：`JOBPILOT_API_BASE=http://127.0.0.1:8787/v1 pnpm dev`。不想开界面也能验：设 `JOBPILOT_AUTH_PROBE=1` 并提供 `JOBPILOT_AUTH_EMAIL` 与至少 8 位的 `JOBPILOT_AUTH_PASSWORD`，进程启动后会自动走「注册（或登录）→ 读额度 → 登出」并退出；连跑两次，第二次就是靠磁盘上的 refresh 恢复身份，覆盖「重启后仍保持登录」这一条。
+
 需要验证全新用户首次打开的流程时，可用环境变量切换到独立空库，原库不受影响：
 
 ```bash
