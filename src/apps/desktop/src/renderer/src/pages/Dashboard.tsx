@@ -379,31 +379,36 @@ export function Dashboard() {
       <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-3 xl:grid-cols-6">
         {statCards.map((s) => (
           <Card key={s.key} className="group relative overflow-hidden px-3.5 py-3">
-            <div className="flex items-start justify-between gap-2">
-              <span className="min-w-0 truncate text-[11px] text-fg-muted" title={t(s.labelKey)}>
-                {t(s.labelKey)}
-              </span>
-              <Sparkline data={sparkOf(s.key)} color={statColor[s.key]} />
+            {/* 标题独占一行，不再和走势图抢宽度 */}
+            <div className="truncate text-[11px] text-fg-muted" title={t(s.labelKey)}>
+              {t(s.labelKey)}
             </div>
-            <div className="mt-1 flex items-baseline gap-2">
-              <span className="tnum text-[26px] font-medium leading-none tracking-[-0.02em]">
-                {s.value}
-              </span>
-              {s.delta ? (
-                <span
-                  className={cn(
-                    'truncate text-[10.5px]',
-                    s.deltaTone === 'up'
-                      ? 'text-success'
-                      : s.deltaTone === 'warn'
-                        ? 'text-warning'
-                        : 'text-fg-subtle'
-                  )}
-                >
-                  {s.delta}
+            {/* 数值区左右分栏：左数字，右走势 */}
+            <div className="mt-1 flex items-end justify-between gap-2">
+              <div className="flex min-w-0 items-baseline gap-2">
+                <span className="tnum shrink-0 text-[26px] font-medium leading-none tracking-[-0.02em]">
+                  {s.value}
                 </span>
-              ) : null}
+                {s.delta ? (
+                  <span
+                    className={cn(
+                      'truncate text-[10.5px]',
+                      s.deltaTone === 'up'
+                        ? 'text-success'
+                        : s.deltaTone === 'warn'
+                          ? 'text-warning'
+                          : 'text-fg-subtle'
+                    )}
+                  >
+                    {s.delta}
+                  </span>
+                ) : null}
+              </div>
+              <div className="shrink-0 pb-0.5">
+                <Sparkline data={sparkOf(s.key)} color={statColor[s.key]} />
+              </div>
             </div>
+            {/* 脚注也独占一行 */}
             <div
               className="mt-1.5 truncate text-[10.5px] text-fg-subtle"
               title={t(s.hintKey, s.hintParams)}
