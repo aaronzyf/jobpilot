@@ -3,6 +3,7 @@ import { CandidateEditorDialog } from '@/components/candidates/CandidateEditorDi
 import { Onboarding } from '@/components/onboarding/Onboarding'
 import { CommandPalette } from '@/components/layout/CommandPalette'
 import { Sidebar } from '@/components/layout/Sidebar'
+import { StatusBar } from '@/components/layout/StatusBar'
 import { Toasts } from '@/components/layout/Toasts'
 import { Topbar } from '@/components/layout/Topbar'
 import { I18nProvider } from '@/i18n'
@@ -68,16 +69,20 @@ function Shell() {
   }[page]
 
   return (
-    <div className="flex h-full overflow-hidden">
-      <Sidebar />
-      <div className="flex min-w-0 flex-1 flex-col">
-        <Topbar />
-        <main className="min-h-0 flex-1 overflow-hidden">
-          <div key={page} className="anim-fade h-full min-h-0">
-            <Page />
-          </div>
-        </main>
+    <div className="flex h-full flex-col overflow-hidden">
+      <div className="flex min-h-0 flex-1 overflow-hidden">
+        <Sidebar />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <Topbar />
+          <main className="min-h-0 flex-1 overflow-hidden">
+            <div key={page} className="anim-fade h-full min-h-0">
+              <Page />
+            </div>
+          </main>
+        </div>
       </div>
+      {/* 状态栏在内容区之外，滚动区域自然停在它上方，不会压住最后一行 */}
+      <StatusBar />
       <CommandPalette />
       <Toasts />
       <CandidateConfigDialog />

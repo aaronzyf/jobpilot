@@ -195,15 +195,19 @@ export const en: Dict = {
     disabledHint: 'Profile disabled — enable it to resume background matching',
     lastMatch: 'Scanned {n} job{p}',
     notMatched: 'Awaiting first scan',
-    matchPaused: 'Background matching paused',
-    matchStatus: '{n} profile{p} matching in background',
     configureCandidate: 'Configure {name}',
     appliedPending: '{applied} applied · {pending} to review',
     switchCandidate: 'Switch candidate',
     newProfile: 'New candidate profile',
     lastSync: 'Last sync 12 minutes ago',
-    syncingChannel: 'Syncing · 1 source',
     toastSwitched: 'Switched to {name} — pool not re-fetched, matches recalculated'
+  },
+
+  statusBar: {
+    matching: '{n} profile{p} matching in background',
+    matchingPaused: 'Background matching paused',
+    syncing: '{n} source{p} syncing',
+    localData: 'Data stored on this device'
   },
 
   time: {

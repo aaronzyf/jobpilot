@@ -133,7 +133,6 @@ export function Sidebar() {
   const [collapsed, setCollapsed] = useState(
     () => localStorage.getItem(COLLAPSE_KEY) === '1'
   )
-  const running = sources.filter((s) => s.state === 'running').length
   const mac = onMac()
 
   /** 品牌区：标识 + 产品名 + 版本号 */
@@ -538,23 +537,6 @@ export function Sidebar() {
             </span>
           </button>
         )}
-
-        <div
-          className={cn(
-            'flex items-center gap-1 overflow-hidden px-1.5 text-[10px] text-fg-subtle transition-[max-height,opacity]',
-            DUR,
-            collapsed ? 'max-h-0 opacity-0' : 'mt-1 max-h-4 opacity-100'
-          )}
-        >
-          <span
-            className={cn(
-              'h-1 w-1 rounded-full',
-              candidates.some((c) => c.enabled) ? 'animate-pulse bg-success' : 'bg-fg-subtle'
-            )}
-          />
-          {t('sidebar.matchStatus', { n: candidates.filter((c) => c.enabled).length })}
-          {running > 0 ? ` · ${t('sidebar.syncingChannel')}` : ''}
-        </div>
       </div>
     </aside>
   )

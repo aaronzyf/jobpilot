@@ -193,15 +193,19 @@ export const zh = {
     disabledHint: '档案已禁用，启用后才会继续后台匹配',
     lastMatch: '已扫描 {n} 个岗位',
     notMatched: '等待首次扫描',
-    matchPaused: '后台匹配已暂停',
-    matchStatus: '{n} 个档案后台匹配中',
     configureCandidate: '配置 {name}',
     appliedPending: '{applied} 已投 · {pending} 待确认',
     switchCandidate: '切换求职者',
     newProfile: '新建求职者档案',
     lastSync: '上次同步 12 分钟前',
-    syncingChannel: '同步中 · 1 个渠道',
     toastSwitched: '已切换到 {name}，岗位池不重新拉取，仅重算匹配'
+  },
+
+  statusBar: {
+    matching: '{n} 个档案后台匹配中',
+    matchingPaused: '后台匹配已暂停',
+    syncing: '{n} 个渠道同步中',
+    localData: '数据保存在本机'
   },
 
   time: {
