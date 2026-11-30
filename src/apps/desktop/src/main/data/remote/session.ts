@@ -1,0 +1,51 @@
+import { randomUUID } from 'node:crypto'
+import type { DatabaseHandle } from '../local'
+import { getSetting, setSetting } from '../local/repositories'
+
+/**
+ * 云端连接参数。
+ *
+ * 这三样都是「本机怎么连服务端」，不是业务数据，所以存在本地库的 settings 里，
+ * 切到云端存储也不会被搬走。
+ *
+ * 登录态尚未接入（见 TODO）：token 现在是 null，请求会拿到 401，
+ * 界面提示「需要登录」。接入后只改 accessToken 这一处，其余不用动。
+ */
+
+const API_BASE_KEY = 'api_base_url'
+const DEVICE_ID_KEY = 'device_id'
+
+/** 与接口文档 §1 的环境表一致 */
+export const DEFAULT_API_BASE = 'https://api.jobpilot.app/v1'
+
+export function apiBaseUrl(handle: DatabaseHandle): string {
+  const stored = getSetting<string>(handle, API_BASE_KEY)
+  return (stored?.trim() || DEFAULT_API_BASE).replace(/\/+$/, '')
+}
+
+export function setApiBaseUrl(handle: DatabaseHandle, value: string): void {
+  setSetting(handle, API_BASE_KEY, value.trim().replace(/\/+$/, ''))
+}
+
+/** 设备标识：首次用到时生成并落库，之后保持不变，服务端据此做会话审计 */
+export function deviceId(handle: DatabaseHandle): string {
+  const stored = getSetting<string>(handle, DEVICE_ID_KEY)
+  if (stored && stored.length >= 8) return stored
+  const created = randomUUID()
+  setSetting(handle, DEVICE_ID_KEY, created)
+  return created
+}
+
+/** 访问令牌。真实登录接入前恒为 null */
+export function accessToken(): string | null {
+  return null
+}
+
+/**
+ * 请求语言：现在只影响服务端错误文案与邮件语言。
+ * 渲染层的语言是 localStorage 偏好，主进程读不到，接入账号服务时
+ * 由登录响应或 settings 同步过来。
+ */
+export function clientLocale(): string {
+  return 'zh-CN'
+}

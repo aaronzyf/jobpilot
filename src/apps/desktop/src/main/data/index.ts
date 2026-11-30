@@ -4,6 +4,9 @@ import type { StorePort } from '@core'
 import { openDatabase, type DatabaseHandle } from './local'
 import { seedIfEmpty } from './local/seed'
 import { createLocalStore } from './local/store'
+import { createApiClient } from './remote/client'
+import { createRemoteStore } from './remote/store'
+import { accessToken, apiBaseUrl, clientLocale, deviceId } from './remote/session'
 import { readStorageMode } from '../settings/storage'
 
 /**
@@ -60,15 +63,24 @@ export function openLocal(): DatabaseHandle {
 /**
  * 按当前存储模式建端口。
  *
- * 云端实现尚未接入（见 docs/05 与 TODO）：此刻无论设置里是什么，都先给本地
- * 端口，避免一个无效值把应用卡在启动阶段。迁移流程写模式之前会先校验对端可用，
- * 所以这里拿到 cloud 只可能是历史脏数据。
+ * 两种实现产出同一套读模型，上层调用没有分支。云端分支只建客户端，
+ * 不预热数据：首屏由界面按页请求，和本地模式一样。
  */
 export function buildStore(): StorePort {
   const h = localHandle()
   const mode = readStorageMode(h)
   if (mode === 'cloud') {
-    console.warn('[store] 云端存储尚未接入，本次仍使用本地数据库')
+    activeStore = createRemoteStore(
+      createApiClient({
+        baseUrl: apiBaseUrl(h),
+        accessToken: accessToken(),
+        deviceId: deviceId(h),
+        clientVersion: app.getVersion(),
+        locale: clientLocale()
+      })
+    )
+    console.log(`[store] 云端模式 ${apiBaseUrl(h)}`)
+    return activeStore
   }
   activeStore = createLocalStore(h)
   return activeStore
