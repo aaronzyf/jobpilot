@@ -45,6 +45,33 @@ const EMPTY_SIDEBAR: SidebarSnapshot = {
   revision: 0
 }
 
+/**
+ * 全新空库里一个档案都没有。UI 各处只依赖 candidate.id 做比较，
+ * 用一个 id 为空串的占位档案顶上，让空状态也能进入主界面；
+ * 真实档案一旦出现就会立刻替换掉它。
+ */
+const EMPTY_CANDIDATE: CandidateView = {
+  id: '',
+  name: '',
+  headline: '',
+  years: 0,
+  location: '',
+  hue: 0,
+  resumeFile: '',
+  resumeUpdatedAt: '',
+  resumePages: 0,
+  email: '',
+  smtp: null,
+  pop3: null,
+  note: '',
+  languages: [],
+  thresholds: { auto: 0, reject: 0 },
+  dailyCap: 0,
+  enabled: false,
+  stats: { applied: 0, replied: 0, pending: 0, interview: 0 },
+  resumeFacts: { projects: 0, experiences: 0, skills: 0 }
+}
+
 const EMPTY_VIEW: ViewSnapshot = {
   jobs: [],
   applications: [],
@@ -164,9 +191,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setSidebar(result.sidebar)
         setView(result.view)
         setMatchRuns(result.sidebar.matchRuns)
-        setQuery((prev) =>
-          prev.candidateId ? prev : { ...prev, candidateId: result.sidebar.activeCandidateId }
-        )
+        // 空库没有档案时 activeCandidateId 是空串：若照常写回会产生新对象，
+        // 触发 effect 再次读库，形成无限循环而永远停在加载态。
+        const activeId = result.sidebar.activeCandidateId
+        setQuery((prev) => (prev.candidateId || !activeId ? prev : { ...prev, candidateId: activeId }))
       })
       .catch((e: unknown) => {
         if (alive) setError(e instanceof Error ? e.message : String(e))
@@ -317,7 +345,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const candidate =
     snapshotSidebar.candidates.find((c) => c.id === effectiveCandidateId) ??
-    snapshotSidebar.candidates[0]
+    snapshotSidebar.candidates[0] ??
+    EMPTY_CANDIDATE
 
   const readIds = useMemo(
     () => snapshotView.conversations.filter((c) => c.unread === 0).map((c) => c.id),
