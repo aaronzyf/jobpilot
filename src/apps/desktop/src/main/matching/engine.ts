@@ -1,17 +1,13 @@
 import { BrowserWindow } from 'electron'
-import type { Verdict } from '@core'
-import type { DatabaseHandle } from '../data/local'
-import { toMatchRunViews } from '../data/local/mappers'
+import type {
+  MatchCandidate as Candidate,
+  MatchJob as Job,
+  MatchRunDraft,
+  MatchScoreDraft,
+  Verdict
+} from '@core'
+import { store } from '../data'
 import { createTaskQueue } from '../lib/taskQueue'
-import {
-  bumpRevision,
-  insertJobScore,
-  listEnabledCandidates,
-  listJobScores,
-  listMatchRuns,
-  listOpenJobs,
-  upsertMatchRun
-} from '../data/local/repositories'
 import { emit } from '../ipc'
 
 /**
@@ -33,8 +29,6 @@ const CONCURRENCY = 4
 type Reason = { label: string; weight: number; detail: string }
 type Draft = { score: number; verdict: Verdict; reasons: Reason[]; gaps: string[] }
 
-type Candidate = ReturnType<typeof listEnabledCandidates>[number]
-type Job = ReturnType<typeof listOpenJobs>[number]
 
 const clamp = (n: number) => Math.max(15, Math.min(97, n))
 
@@ -128,21 +122,25 @@ function draftOf(candidate: Candidate, job: Job): Draft {
 }
 
 let timer: NodeJS.Timeout | null = null
-let current: DatabaseHandle | null = null
 let running = false
 
-async function runOnce(handle: DatabaseHandle): Promise<void> {
+/**
+ * 跑一轮。
+ *
+ * 读写都经存储端口：云端模式下输入来自接口、结果也写回接口，与本地模式
+ * 只有延迟差别，引擎本身不需要知道数据在哪。
+ */
+async function runOnce(): Promise<void> {
   if (running) return
   running = true
   try {
-    const candidates = listEnabledCandidates(handle)
-    const jobs = listOpenJobs(handle)
-    const existing = new Set(
-      listJobScores(handle).map((score) => `${score.jobId}|${score.candidateId}`)
-    )
+    const { candidates, jobs, scoredKeys } = await store().matchInput()
+    const existing = new Set(scoredKeys)
     const at = Date.now()
-    let addedTotal = 0
     const queue = createTaskQueue(CONCURRENCY)
+    const scores: MatchScoreDraft[] = []
+    const runDrafts: Record<string, MatchRunDraft> = {}
+    let addedTotal = 0
 
     for (const candidate of candidates) {
       let added = 0
@@ -155,28 +153,18 @@ async function runOnce(handle: DatabaseHandle): Promise<void> {
         pending.push(
           queue.add(async () => {
             const draft = draftOf(candidate, job)
-            insertJobScore(handle, {
-              jobId: job.id,
-              candidateId: candidate.id,
-              score: draft.score,
-              verdict: draft.verdict,
-              reasons: draft.reasons,
-              gaps: draft.gaps,
-              model: MODEL,
-              scoredAt: new Date(at)
-            })
+            scores.push({ jobId: job.id, candidateId: candidate.id, ...draft })
             added += 1
           })
         )
       }
-      // 等本档案的任务全部落库，再写运行摘要，计数才准确
+      // 等本档案的任务全部算完再记摘要，计数才准确
       await Promise.all(pending)
-      upsertMatchRun(handle, candidate.id, jobs.length, added)
+      runDrafts[candidate.id] = { scanned: jobs.length, added }
       addedTotal += added
     }
 
-    if (addedTotal > 0) bumpRevision(handle)
-    const runs = toMatchRunViews(listMatchRuns(handle))
+    const runs = await store().saveMatchRun({ at, model: MODEL, scores, runs: runDrafts })
     for (const win of BrowserWindow.getAllWindows()) {
       emit(win.webContents, 'match:run', { at, runs })
     }
@@ -191,23 +179,19 @@ async function runOnce(handle: DatabaseHandle): Promise<void> {
 }
 
 /** 启动调度：立即跑一轮，之后按固定间隔扫描。窗口还没开也能跑 */
-export function startMatching(handle: DatabaseHandle): void {
+export function startMatching(): void {
   stopMatching()
-  current = handle
-  void runOnce(handle)
-  timer = setInterval(() => {
-    if (current) void runOnce(current)
-  }, INTERVAL_MS)
+  void runOnce()
+  timer = setInterval(() => void runOnce(), INTERVAL_MS)
   timer.unref?.()
 }
 
 export function stopMatching(): void {
   if (timer) clearInterval(timer)
   timer = null
-  current = null
 }
 
 /** 写操作（启用/禁用、重置）后立即补一轮，不必等下一个定时器 */
 export function requestMatching(): void {
-  if (current) void runOnce(current)
+  void runOnce()
 }

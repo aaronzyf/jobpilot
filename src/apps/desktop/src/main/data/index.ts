@@ -1,6 +1,6 @@
 import { app } from 'electron'
 import { basename, join } from 'node:path'
-import type { StorePort } from '@core'
+import type { StorageMode, StorePort } from '@core'
 import { openDatabase, type DatabaseHandle } from './local'
 import { seedIfEmpty } from './local/seed'
 import { createLocalStore } from './local/store'
@@ -47,6 +47,18 @@ export function store(): StorePort {
   return activeStore
 }
 
+/**
+ * 当前生效的落点。
+ *
+ * 环境变量优先，给截图脚本与联调留一个不改数据库就能切模式的口子；
+ * 正常运行时只认设置里的值。
+ */
+function effectiveMode(h: DatabaseHandle): StorageMode {
+  const env = process.env.JOBPILOT_STORAGE_MODE?.trim()
+  if (env === 'cloud' || env === 'local') return env
+  return readStorageMode(h)
+}
+
 /** 打开本地库并灌种子。种子只在本地模式且库为空时发生 */
 export function openLocal(): DatabaseHandle {
   const target = resolveDatabaseTarget()
@@ -68,7 +80,7 @@ export function openLocal(): DatabaseHandle {
  */
 export function buildStore(): StorePort {
   const h = localHandle()
-  const mode = readStorageMode(h)
+  const mode = effectiveMode(h)
   if (mode === 'cloud') {
     activeStore = createRemoteStore(
       createApiClient({

@@ -2,13 +2,16 @@ import type {
   AppSnapshot,
   ConversationView,
   LoadResult,
+  MatchRunView,
   ResumeView,
   ViewQuery
 } from '../domain/view'
 import type {
   ApplicationStatus,
   CandidateProfilePatch,
-  InterviewStatus
+  InterviewStatus,
+  RemoteType,
+  Verdict
 } from '../domain/types'
 import type { SourceConfigValues } from '../source/config'
 
@@ -31,6 +34,49 @@ import type { SourceConfigValues } from '../source/config'
 /** 数据落点。切换由迁移流程负责，不在这里改 */
 export type StorageMode = 'local' | 'cloud'
 
+/**
+ * 后台匹配的输入。
+ *
+ * 单独定义窄类型而不是复用 View：算分只看得懂这几个字段，给它整份读模型
+ * 会让「哪些字段参与打分」变得含糊，也不利于远端只传必要列。
+ */
+export interface MatchCandidate {
+  id: string
+  headline: string
+  note: string
+  location: string
+  years: number
+  thresholdAuto: number
+  thresholdReject: number
+}
+
+export interface MatchJob {
+  id: string
+  company: string
+  title: string
+  city: string
+  workMode: RemoteType
+  tags: string[]
+  jdSummary: string
+  companyVisa: boolean
+}
+
+/** 一条待写入的分数。并发算出来的结果先攒着，最后一并落库 */
+export interface MatchScoreDraft {
+  jobId: string
+  candidateId: string
+  score: number
+  verdict: Verdict
+  reasons: { label: string; weight: number; detail: string }[]
+  gaps: string[]
+}
+
+/** 单个档案这一轮的扫描摘要 */
+export interface MatchRunDraft {
+  scanned: number
+  added: number
+}
+
 /** 读侧：页面切片与按需详情 */
 export interface StoreReader {
   /** 整份快照。只给设置页手动刷新与脚本用，界面按页取数 */
@@ -43,6 +89,16 @@ export interface StoreReader {
   conversation(conversationId: string): Promise<ConversationView | null>
   /** 渠道配置值：键由渠道自己的表单声明，端口不认字段含义 */
   sourceConfig(sourceId: string): Promise<SourceConfigValues>
+  /**
+   * 后台匹配的输入：启用中的档案、在架岗位、以及已打过分的主键对。
+   * 分数是本地算的（将来换 LLM 也由客户端发起），所以读输入与写结果都要经端口。
+   */
+  matchInput(): Promise<{
+    candidates: MatchCandidate[]
+    jobs: MatchJob[]
+    /** `jobId|candidateId`，用来跳过已经算过的组合 */
+    scoredKeys: string[]
+  }>
 }
 
 /**
@@ -100,6 +156,19 @@ export interface StoreWriter {
   }): Promise<LoadResult>
   /** 清空业务数据并重灌示例数据。远端实现只在调试环境开放 */
   reset(query: ViewQuery): Promise<LoadResult>
+  /**
+   * 写回一轮匹配结果：分数与运行摘要一起提交。
+   *
+   * 一次提交而不是逐条写：远端模式下每条一个请求会把一轮扫描放大成几百次往返，
+   * 也让「这一轮跑完了」这件事没有明确边界。返回值是最新的运行摘要，
+   * 直接用于推给界面。
+   */
+  saveMatchRun(input: {
+    at: number
+    model: string
+    scores: MatchScoreDraft[]
+    runs: Record<string, MatchRunDraft>
+  }): Promise<Record<string, MatchRunView>>
 }
 
 /** 端口本身：读写合一，外加一个只读的落点标记，供状态栏与设置页展示 */

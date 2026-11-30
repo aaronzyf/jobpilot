@@ -19,6 +19,9 @@ const DEVICE_ID_KEY = 'device_id'
 export const DEFAULT_API_BASE = 'https://api.jobpilot.app/v1'
 
 export function apiBaseUrl(handle: DatabaseHandle): string {
+  // 联调优先：截图脚本用它把地址指到本地 mock，不必改数据库
+  const env = process.env.JOBPILOT_API_BASE?.trim()
+  if (env) return env.replace(/\/+$/, '')
   const stored = getSetting<string>(handle, API_BASE_KEY)
   return (stored?.trim() || DEFAULT_API_BASE).replace(/\/+$/, '')
 }

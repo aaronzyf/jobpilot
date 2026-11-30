@@ -5,6 +5,8 @@ import type {
 } from '../domain/types'
 import type { AppSnapshot, ConversationView, LoadResult, MatchRunView, ResumeView, ViewQuery } from '../domain/view'
 import type { SourceConfigValues } from '../source/config'
+import type { StorageMode } from '../storage/port'
+import type { MigrationProgress, MigrationResult } from '../storage/migration'
 
 /**
  * 跨进程的唯一契约。
@@ -114,6 +116,21 @@ export interface InvokeContract {
     req: { query: ViewQuery; sourceId: string; enabled: boolean }
     res: LoadResult
   }
+  /** 存储模式：本地库还是云端多租户库 */
+  'storage:status': {
+    req: void
+    res: StorageStatus
+  }
+  /** 切换存储落点。耗时较长，进度经 storage:progress 事件推送 */
+  'storage:switch': {
+    req: { target: StorageMode }
+    res: MigrationResult
+  }
+  /** 试连服务端：只发一次轻量读取，判断地址与登录态是否可用 */
+  'storage:probe': {
+    req: void
+    res: StorageProbe
+  }
   'sql-log:list': {
     req: void
     res: SqlLogEntry[]
@@ -154,6 +171,8 @@ export interface EventContract {
   'auth:done': { mode: LlmMode; account: string }
   /** 主进程请渲染层打开登录浮层（引导或设置里选「内置」时） */
   'auth:show': void
+  /** 存储迁移进度：切换期间持续推送，界面据此显示阶段与条数 */
+  'storage:progress': MigrationProgress
 }
 
 export type InvokeChannel = keyof InvokeContract
@@ -217,6 +236,25 @@ export type LlmSettingsPatch = {
 }
 
 /** SQL 日志条目。参数在主进程已转成字符串，可安全跨 IPC */
+/** 存储设置页要展示的状态 */
+export type StorageStatus = {
+  mode: StorageMode
+  /** 云端模式的接口地址；本地模式下仅作展示 */
+  baseUrl: string
+  /** 是否已登录：云端模式必须有令牌，否则每次请求都会 401 */
+  signedIn: boolean
+  migrating: boolean
+  /** 最近一次迁移进度；空闲时为 null */
+  progress: MigrationProgress | null
+}
+
+/** 试连结果：ok 为 false 时 message 直接给用户看 */
+export type StorageProbe = {
+  ok: boolean
+  message: string
+  latencyMs: number
+}
+
 export type SqlLogEntry = {
   seq: number
   at: number

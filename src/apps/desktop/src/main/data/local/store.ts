@@ -1,5 +1,15 @@
 import type { StorePort } from '@core'
 import type { DatabaseHandle } from './index'
+import { toMatchRunViews } from './mappers'
+import {
+  bumpRevision,
+  insertJobScore,
+  listEnabledCandidates,
+  listJobScores,
+  listMatchRuns,
+  listOpenJobs,
+  upsertMatchRun
+} from './repositories'
 import * as read from './services/read.service'
 import * as write from './services/write.service'
 
@@ -42,7 +52,48 @@ export function createLocalStore(handle: DatabaseHandle): StorePort {
       write.setSourceConfig(handle, query, sourceId, values),
     setSourceEnabled: async ({ query, sourceId, enabled }) =>
       write.setSourceEnabled(handle, query, sourceId, enabled),
-    reset: async (query) => write.resetData(handle, query)
+    reset: async (query) => write.resetData(handle, query),
+
+    matchInput: async () => ({
+      candidates: listEnabledCandidates(handle).map((c) => ({
+        id: c.id,
+        headline: c.headline,
+        note: c.note,
+        location: c.location,
+        years: c.years,
+        thresholdAuto: c.thresholdAuto,
+        thresholdReject: c.thresholdReject
+      })),
+      jobs: listOpenJobs(handle).map((j) => ({
+        id: j.id,
+        company: j.company,
+        title: j.title,
+        city: j.city,
+        workMode: j.workMode,
+        tags: j.tags,
+        jdSummary: j.jdSummary,
+        companyVisa: j.companyVisa
+      })),
+      scoredKeys: listJobScores(handle).map((s) => `${s.jobId}|${s.candidateId}`)
+    }),
+
+    saveMatchRun: async ({ at, model, scores, runs }) => {
+      // 一轮扫描的结果整批落库：中途失败宁可整轮不算，也不要留下半轮分数
+      handle.sqlite.transaction(() => {
+        for (const score of scores) {
+          insertJobScore(handle, {
+            ...score,
+            model,
+            scoredAt: new Date(at)
+          })
+        }
+        for (const [candidateId, run] of Object.entries(runs)) {
+          upsertMatchRun(handle, candidateId, run.scanned, run.added)
+        }
+        if (scores.length > 0) bumpRevision(handle)
+      })()
+      return toMatchRunViews(listMatchRuns(handle))
+    }
   }
   return store
 }

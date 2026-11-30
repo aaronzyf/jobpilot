@@ -79,6 +79,12 @@ export function createRemoteStore(client: ApiClient): StorePort {
     setSourceEnabled: ({ query, sourceId, enabled }) =>
       client.request('PATCH', `/sources/${encode(sourceId)}`, { query, enabled }),
 
-    reset: (query) => client.request('POST', '/data/reset', { query })
+    reset: (query) => client.request('POST', '/data/reset', { query }),
+
+    matchInput: () => client.request('GET', '/match/input'),
+
+    // 一轮扫描的结果整批提交：服务端写分数、更新运行摘要，回最新摘要
+    saveMatchRun: ({ at, model, scores, runs }) =>
+      client.request('POST', '/match-runs', { at, model, scores, runs })
   }
 }
