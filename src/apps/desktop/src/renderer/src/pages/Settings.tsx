@@ -5,6 +5,7 @@ import {
   Info,
   RefreshCw,
   KeyRound,
+  Languages,
   Mail,
   Palette,
   Plug,
@@ -21,7 +22,7 @@ import { Switch } from '@/components/ui/switch'
 import { ThemeChoices } from '@/components/layout/ThemeSwitch'
 import { ModelSettings } from '@/components/settings/ModelSettings'
 import { APP_VERSION } from '@/generated/version'
-import { useI18n, type TKey } from '@/i18n'
+import { LANGS, useI18n, type TKey } from '@/i18n'
 import { FONT_SCALES, FONT_SCALE_VALUES, useDisplay, type FontScale } from '@/lib/display'
 import { authMeta, relativeLabel, sourceStateMeta } from '@/lib/meta'
 import { useApp } from '@/lib/store'
@@ -96,7 +97,7 @@ export function Settings() {
   const { toast, candidates, sources, jobs, applications, resetData } = useApp()
   const { theme } = useTheme()
   const { fontScale, setFontScale } = useDisplay()
-  const { t, lang } = useI18n()
+  const { t, lang, setLang } = useI18n()
   const [section, setSection] = useState<Section>('model')
   const [autoSend, setAutoSend] = useState(false)
   const [auto, setAuto] = useState(85)
@@ -434,6 +435,36 @@ export function Settings() {
                       })}
                     </div>
                     <div className="mt-0.5">{t('settings.appearanceNote')}</div>
+                  </div>
+                </div>
+                <div className="border-t border-line px-4 py-3">
+                  <div className="flex items-center gap-2 text-[12px] text-fg">
+                    <Languages size={12} className="text-fg-subtle" />
+                    {t('settings.displayLangTitle')}
+                  </div>
+                  <div className="mt-0.5 text-[10.5px] text-fg-subtle">
+                    {t('settings.displayLangDesc')}
+                  </div>
+                  <div className="mt-3 flex gap-2">
+                    {LANGS.map((item) => (
+                      <Button
+                        key={item.value}
+                        variant={lang === item.value ? 'primary' : 'outline'}
+                        size="sm"
+                        aria-pressed={lang === item.value}
+                        onClick={() => setLang(item.value)}
+                      >
+                        {item.label}
+                      </Button>
+                    ))}
+                  </div>
+                  <div className="mt-2.5 text-[10.5px] leading-relaxed text-fg-subtle">
+                    <div className="text-fg-muted">
+                      {t('settings.displayLangCurrent', {
+                        v: LANGS.find((item) => item.value === lang)?.label ?? ''
+                      })}
+                    </div>
+                    <div className="mt-0.5">{t('settings.displayNote')}</div>
                   </div>
                 </div>
                 <div className="border-t border-line px-4 py-3">
