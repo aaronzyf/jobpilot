@@ -133,7 +133,6 @@ export function Sidebar() {
   const [collapsed, setCollapsed] = useState(
     () => localStorage.getItem(COLLAPSE_KEY) === '1'
   )
-  const needLogin = sources.filter((s) => s.state === 'error').length
   const running = sources.filter((s) => s.state === 'running').length
   const mac = onMac()
 
@@ -334,12 +333,19 @@ export function Sidebar() {
           </button>
         </div>
         <div className="space-y-px">
-          {sources.slice(0, 4).map((s) => (
+          {sources.map((s) => {
+            const needsLogin = s.state === 'error'
+            return (
             <button
               key={s.id}
               onClick={() => go('settings')}
               title={s.name}
-              className="group relative flex h-7 w-full items-center overflow-hidden rounded px-1 text-[11px] text-fg-subtle transition-colors hover:bg-surface-2"
+              className={cn(
+                'group relative flex h-7 w-full items-center overflow-hidden rounded px-1 text-[11px] transition-colors',
+                needsLogin
+                  ? 'bg-danger/8 text-danger hover:bg-danger/12'
+                  : 'text-fg-subtle hover:bg-surface-2'
+              )}
             >
               {/*
                 色块折叠后要居中到窄栏中央：它平时贴着行首，
@@ -386,24 +392,8 @@ export function Sidebar() {
                 {s.found || '—'}
               </span>
             </button>
-          ))}
-        </div>
-        <div
-          className={cn(
-            'overflow-hidden transition-[max-height,opacity]',
-            DUR,
-            collapsed ? 'max-h-0 opacity-0' : 'max-h-12 opacity-100'
-          )}
-        >
-          {needLogin > 0 ? (
-            <button
-              onClick={() => go('settings')}
-              className="mt-1 flex w-full items-center gap-1.5 rounded border border-danger/25 bg-danger/8 px-1.5 py-1 text-[10.5px] text-danger/90 hover:bg-danger/12"
-            >
-              <span className="h-1 w-1 rounded-full bg-danger" />
-              {t('sidebar.needLogin', { n: needLogin })}
-            </button>
-          ) : null}
+            )
+          })}
         </div>
       </div>
 

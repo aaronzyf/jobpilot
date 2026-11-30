@@ -155,7 +155,6 @@ export const zh = {
     manage: '管理',
     collapse: '折叠侧栏',
     expand: '展开侧栏',
-    needLogin: '{n} 个渠道需重新登录',
     currentCandidate: '当前求职者',
     profiles: '求职档案',
     disabled: '已禁用',
