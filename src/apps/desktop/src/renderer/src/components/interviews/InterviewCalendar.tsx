@@ -290,7 +290,7 @@ export function InterviewCalendar({
                               dotTone[meta.tone] ?? 'bg-fg-subtle'
                             )}
                           />
-                          <span className="tnum shrink-0 text-[9px] leading-4 text-fg-muted">
+                          <span className="tnum shrink-0 whitespace-nowrap text-[9px] leading-4 text-fg-muted">
                             {clockLabel(lang, i.startsAt)}
                           </span>
                           <span className="min-w-0 flex-1 truncate text-[9.5px] leading-4 text-fg">
