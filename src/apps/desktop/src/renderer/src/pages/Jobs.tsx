@@ -219,8 +219,8 @@ export function Jobs() {
   return (
     <div className="relative flex h-full min-h-0">
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* 工具栏 */}
-        <div className="flex shrink-0 items-center gap-2 border-b border-line px-5 py-2">
+        {/* 工具栏：窄窗口下一行放不下就折成两行，搜索框始终保留 */}
+        <div className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1.5 border-b border-line px-5 py-2">
           <Segmented<Tab>
             value={tab}
             onChange={setTab}
@@ -233,7 +233,7 @@ export function Jobs() {
           />
 
           <div className="ml-auto flex items-center gap-1.5">
-            <div className="relative hidden min-[1140px]:block">
+            <div className="relative">
               <Search
                 size={12}
                 className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-fg-subtle"
@@ -242,7 +242,7 @@ export function Jobs() {
                 value={filters.keyword}
                 onChange={(e) => setFilters((f) => ({ ...f, keyword: e.target.value }))}
                 placeholder={t('jobs.searchPlaceholder')}
-                className="h-7 w-[144px] pl-7 text-[11.5px]"
+                className="h-7 w-[128px] pl-7 text-[11.5px] min-[1140px]:w-[144px]"
               />
             </div>
 
