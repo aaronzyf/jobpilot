@@ -8,6 +8,7 @@ import type {
 } from '@core'
 import { requestMatching } from '../matching/engine'
 import { getLlmSettings, setLlmSettings } from '../settings/llm'
+import { probeLlm } from '../settings/llmProbe'
 import { store } from '../data'
 import { registerInvoke } from './registry'
 
@@ -134,6 +135,17 @@ export function registerDataChannels(): void {
       return getLlmSettings()
     if (!Array.isArray(payload.customConfigs)) return getLlmSettings()
     return setLlmSettings(payload)
+  })
+
+  registerInvoke('settings:test-llm', (_e, payload) => {
+    if (!payload || typeof payload.baseUrl !== 'string') {
+      return { ok: false, code: 'error', status: 0, latencyMs: 0, endpoint: '', message: '参数缺失' }
+    }
+    return probeLlm({
+      baseUrl: payload.baseUrl,
+      apiKey: typeof payload.apiKey === 'string' ? payload.apiKey : undefined,
+      configId: typeof payload.configId === 'string' ? payload.configId : undefined
+    })
   })
 
   registerInvoke('db:snapshot', () => store().snapshot())

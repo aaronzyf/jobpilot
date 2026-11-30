@@ -106,6 +106,16 @@ export interface InvokeContract {
     req: LlmSettingsPatch
     res: LlmSettings
   }
+  /**
+   * 试连模型接口：主进程真的发一个最小请求。
+   *
+   * 必须在主进程发——Key 只在这一侧解密，渲染层拿不到明文；
+   * 也顺便绕开渲染进程的跨域限制。
+   */
+  'settings:test-llm': {
+    req: { baseUrl: string; apiKey?: string; configId?: string }
+    res: LlmProbeResult
+  }
   'app:info': {
     req: void
     res: AppInfo
@@ -447,6 +457,26 @@ export type LlmSettingsPatch = {
     baseUrl: string
     apiKey?: string
   }>
+}
+
+/**
+ * 试连结果。
+ *
+ * 真的发一次最小请求，而不是只校验 URL 写法——写错域名、Key 过期、
+ * 接口不是 OpenAI 协议，这些都只有发出去才知道。
+ * 失败按原因分档，界面据此给出能照着改的提示。
+ */
+export type LlmProbeResult = {
+  ok: boolean
+  /** auth = Key 被拒，not_found = 地址对但路径不对，network = 连不上 */
+  code: 'ok' | 'auth' | 'not_found' | 'network' | 'error'
+  /** HTTP 状态码；连不上时为 0 */
+  status: number
+  latencyMs: number
+  /** 命中的接口路径，便于用户确认打到了哪里 */
+  endpoint: string
+  /** 失败时的原始说明，截断到一行 */
+  message?: string
 }
 
 /** SQL 日志条目。参数在主进程已转成字符串，可安全跨 IPC */

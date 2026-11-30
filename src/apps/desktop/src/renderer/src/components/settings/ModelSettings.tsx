@@ -41,6 +41,7 @@ export function ModelSettings({ initialMode }: ModelSettingsProps) {
   const [baseUrl, setBaseUrl] = useState('')
   const [apiKey, setApiKey] = useState('')
   const [saving, setSaving] = useState(false)
+  const [testing, setTesting] = useState(false)
 
   useEffect(() => {
     void ipc
@@ -209,7 +210,11 @@ export function ModelSettings({ initialMode }: ModelSettingsProps) {
     if (editingId === id) startNew()
   }
 
-  const checkConnection = () => {
+  /**
+   * 试连：真的发一次请求（主进程执行），按失败原因分别给提示。
+   * 这里只做「填没填」的前置检查，地址是否可用交给请求本身回答。
+   */
+  const checkConnection = async () => {
     const url = baseUrl.trim()
     if (!name.trim() || !url) {
       notify(t('settings.llmRequired'), 'warning')
@@ -224,7 +229,33 @@ export function ModelSettings({ initialMode }: ModelSettingsProps) {
       notify(t('settings.llmRequired'), 'warning')
       return
     }
-    notify(t('settings.llmCheckOk'), 'success')
+
+    setTesting(true)
+    try {
+      const result = await ipc.call('settings:test-llm', {
+        baseUrl: url,
+        apiKey: apiKey.trim() || undefined,
+        configId: editingId ?? undefined
+      })
+      if (result.ok) {
+        notify(t('settings.llmCheckOk', { ms: result.latencyMs }), 'success')
+        return
+      }
+      if (result.code === 'auth') {
+        notify(t('settings.llmCheckAuth', { msg: result.message ?? '' }), 'warning')
+      } else if (result.code === 'not_found') {
+        notify(t('settings.llmCheckNotFound'), 'warning')
+      } else if (result.code === 'network') {
+        notify(t('settings.llmCheckNetwork', { msg: result.message ?? '' }), 'warning')
+      } else {
+        notify(
+          t('settings.llmCheckError', { status: result.status, msg: result.message ?? '' }),
+          'warning'
+        )
+      }
+    } finally {
+      setTesting(false)
+    }
   }
 
   /** 卡片头部整块可点选；圆圈是单选按钮，展开状态完全由选中与否决定 */
@@ -440,8 +471,8 @@ export function ModelSettings({ initialMode }: ModelSettingsProps) {
                       {t('common.cancel')}
                     </Button>
                   ) : null}
-                  <Button variant="outline" size="sm" onClick={checkConnection}>
-                    {t('settings.llmTest')}
+                  <Button variant="outline" size="sm" disabled={testing} onClick={() => void checkConnection()}>
+                    {t(testing ? 'settings.llmTesting' : 'settings.llmTest')}
                   </Button>
                   <Button size="sm" disabled={saving} onClick={() => void save()}>
                     {t('common.save')}
