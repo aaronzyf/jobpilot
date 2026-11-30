@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Check, Plus, Trash2 } from 'lucide-react'
+import { Check, ChevronDown, Plus, Trash2 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -15,6 +15,14 @@ const EMPTY_SETTINGS: LlmSettings = {
   customConfigs: []
 }
 
+/** 内置服务的展示费率：界面数据，随真实网关接入后再接服务端报价 */
+const BUILT_IN_PRICING = [
+  { model: 'deepseek-chat', input: '1', output: '2' },
+  { model: 'deepseek-reasoner', input: '4', output: '16' },
+  { model: 'claude-sonnet-4.6', input: '21', output: '84' },
+  { model: 'gpt-5.2', input: '10', output: '30' }
+]
+
 type ToastTone = 'default' | 'success' | 'warning'
 
 /** 只保留真正需要文案的地方；占位式说明一律不写进界面 */
@@ -22,6 +30,8 @@ export function ModelSettings() {
   const { toast, llmUsage } = useApp()
   const { t } = useI18n()
   const [settings, setSettings] = useState<LlmSettings>(EMPTY_SETTINGS)
+  const [builtInOpen, setBuiltInOpen] = useState(true)
+  const [customOpen, setCustomOpen] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [name, setName] = useState('')
   const [baseUrl, setBaseUrl] = useState('')
@@ -74,6 +84,8 @@ export function ModelSettings() {
   const chooseMode = (mode: LlmMode) => {
     if (settings.mode === mode) return
     setSettings((current) => ({ ...current, mode }))
+    if (mode === 'built-in') setBuiltInOpen(true)
+    else setCustomOpen(true)
     void persist(patchWith({ mode }))
   }
 
@@ -152,38 +164,114 @@ export function ModelSettings() {
     notify(t('settings.llmCheckOk'), 'success')
   }
 
-  const modeCard = (mode: LlmMode, label: string) => {
-    const active = settings.mode === mode
-    return (
-      <button
-        key={mode}
-        data-llm-mode={mode}
-        aria-pressed={active}
-        onClick={() => chooseMode(mode)}
-        className={`flex items-center justify-between rounded-md border px-3 py-2.5 text-left transition-colors ${
-          active
-            ? 'border-accent/50 bg-accent/[0.06]'
-            : 'border-line bg-surface-2 hover:border-line-strong'
+  /** 卡片头部：圆圈是状态指示，切换靠右侧文字按钮，折叠靠展开/收起按钮 */
+  const cardHead = (
+    mode: LlmMode,
+    title: string,
+    subtitle: string,
+    active: boolean,
+    open: boolean,
+    onToggle: () => void
+  ) => (
+    <div className="flex items-center gap-2.5 px-4 py-3">
+      <span
+        className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${
+          active ? 'border-accent bg-accent text-white' : 'border-line-strong bg-surface-2'
         }`}
       >
-        <span className="text-[12px] text-fg">{label}</span>
-        {active ? <Check size={13} className="text-accent" /> : null}
-      </button>
-    )
-  }
+        {active ? <Check size={10} strokeWidth={3} /> : null}
+      </span>
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-2">
+          <span className="truncate text-[12.5px] font-medium text-fg">{title}</span>
+          {active ? (
+            <Badge tone="accent">{t('settings.llmInUse')}</Badge>
+          ) : mode === 'built-in' ? (
+            <Badge>{t('settings.llmRecommended')}</Badge>
+          ) : null}
+        </div>
+        <div className="mt-0.5 truncate text-[10.5px] text-fg-subtle">{subtitle}</div>
+      </div>
+      {!active ? (
+        <Button variant="outline" size="xs" onClick={() => chooseMode(mode)}>
+          {t('settings.llmUseThis')}
+        </Button>
+      ) : null}
+      <Button
+        variant="ghost"
+        size="xs"
+        aria-expanded={open}
+        onClick={onToggle}
+        className="gap-1"
+      >
+        {open ? t('settings.llmCollapse') : t('settings.llmExpand')}
+        <ChevronDown size={12} className={`transition-transform ${open ? 'rotate-180' : ''}`} />
+      </Button>
+    </div>
+  )
+
+  const reveal = (open: boolean) =>
+    `grid transition-[grid-template-rows] duration-200 ease-out ${
+      open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
+    }`
+
+  const builtInActive = settings.mode === 'built-in'
+  const customActive = settings.mode === 'custom'
 
   return (
     <div className="space-y-2.5">
-      <Card>
-        <div className="px-4 pb-2.5 pt-3 text-[12.5px] font-medium">{t('settings.llmTitle')}</div>
-        <div className="space-y-2 border-t border-line px-4 py-3">
-          <div className="grid grid-cols-2 gap-2">
-            {modeCard('built-in', t('settings.llmBuiltIn'))}
-            {modeCard('custom', t('settings.llmCustom'))}
+      <Card data-llm-mode="built-in">
+        {cardHead(
+          'built-in',
+          t('settings.llmBuiltInName'),
+          t('settings.llmBuiltInSubtitle'),
+          builtInActive,
+          builtInOpen,
+          () => setBuiltInOpen((v) => !v)
+        )}
+        <div className={reveal(builtInOpen)}>
+          <div className="min-h-0 overflow-hidden">
+            <div className="border-t border-line px-4 py-3">
+              <p className="mb-2.5 text-[11px] leading-relaxed text-fg-muted">
+                {t('settings.llmBuiltInIntro')}
+              </p>
+              <div className="overflow-hidden rounded-md border border-line">
+                <div className="grid grid-cols-[1fr_82px_82px] bg-surface-2 px-3 py-1.5 text-[10px] text-fg-subtle">
+                  <span>{t('settings.llmPricingModel')}</span>
+                  <span className="text-right">{t('settings.llmPricingInput')}</span>
+                  <span className="text-right">{t('settings.llmPricingOutput')}</span>
+                </div>
+                {BUILT_IN_PRICING.map((row) => (
+                  <div
+                    key={row.model}
+                    className="grid grid-cols-[1fr_82px_82px] items-center border-t border-line px-3 py-1.5"
+                  >
+                    <span className="truncate font-mono text-[10.5px] text-fg">{row.model}</span>
+                    <span className="tnum text-right text-[10.5px] text-fg-muted">¥{row.input}</span>
+                    <span className="tnum text-right text-[10.5px] text-fg-muted">¥{row.output}</span>
+                  </div>
+                ))}
+              </div>
+              <p className="mt-2 text-[10px] leading-relaxed text-fg-subtle">
+                {t('settings.llmPricingUnit')} · {t('settings.llmPricingNote')}
+              </p>
+            </div>
           </div>
+        </div>
+      </Card>
 
-          {settings.mode === 'custom' ? (
-            <div className="pt-1">
+      <Card data-llm-mode="custom">
+        {cardHead(
+          'custom',
+          t('settings.llmCustomName'),
+          t('settings.llmCustomSubtitle'),
+          customActive,
+          customOpen,
+          () => setCustomOpen((v) => !v)
+        )}
+        <div className={reveal(customOpen)}>
+          <div className="min-h-0 overflow-hidden">
+            <div className="border-t border-line px-4 py-3">
               <div className="mb-2.5 flex items-center justify-between">
                 <span className="text-[11px] text-fg-muted">{t('settings.llmConfigs')}</span>
                 <Button variant="outline" size="sm" onClick={startNew} className="gap-1.5">
@@ -281,7 +369,7 @@ export function ModelSettings() {
                 </div>
               </div>
             </div>
-          ) : null}
+          </div>
         </div>
       </Card>
 
