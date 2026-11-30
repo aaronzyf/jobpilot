@@ -79,7 +79,7 @@ If this project saves you some time, a tip is welcome — but it is never expect
       <sub>WeChat — scan from inside WeChat;<br>other scanner apps cannot open it</sub>
     </td>
     <td align="center" valign="top">
-      <img src="docs/donate/usdt-trc20.jpg" width="200" alt="USDT on TRON"><br>
+      <img src="docs/donate/usdt-trc20.jpg" width="230" alt="USDT on TRON"><br>
       <sub>USDT · TRON (TRC20)<br><code>TTAKbHrPGPXXab8rUZL1HsGp5noxvs4zb6</code><br>TRC20 only — other networks will be lost</sub>
     </td>
   </tr>

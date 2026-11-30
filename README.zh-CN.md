@@ -79,7 +79,7 @@ Electron + React + TypeScript + Tailwind CSS + SQLite（better-sqlite3）+ Drizz
       <sub>微信赞赏码 —— 需用微信「扫一扫」，<br>其他扫码工具无法识别</sub>
     </td>
     <td align="center" valign="top">
-      <img src="docs/donate/usdt-trc20.jpg" width="200" alt="USDT TRC20"><br>
+      <img src="docs/donate/usdt-trc20.jpg" width="230" alt="USDT TRC20"><br>
       <sub>USDT · TRON（TRC20）<br><code>TTAKbHrPGPXXab8rUZL1HsGp5noxvs4zb6</code><br>仅限 TRC20，选错网络会丢失</sub>
     </td>
   </tr>
