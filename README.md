@@ -100,7 +100,8 @@ JOBPILOT_DB_FILE=jobpilot-empty.db JOBPILOT_NO_SEED=1 pnpm dev
 
 - 暂无自动化测试；`packages/core` 已按可脱离 Electron 单测的方式组织，但尚未编写用例。
 - 已手工产出 Windows x64 绿色版压缩包，但暂无打包配置、一键打包脚本、代码签名与自动更新；macOS 正式构建尚未验证。
-- 技术选型文档中的 Zod / TanStack Query / Zustand / shadcn/ui 尚未采用，当前为手写参数校验、Context store 与手写 UI 组件。
+- 技术选型文档中的 TanStack Query / Zustand / shadcn/ui 尚未采用，当前为自研 Context store 与手写 UI 组件。
+- 运行时校验尚未引入：接口响应、SQLite 行、IPC 入参与迁移包在进入内部前都不校验形状，`as` 断言直接放行，`noUncheckedIndexedAccess` 也未开启。方向是在 `packages/contract` 用 Zod 定义 wire 形状、由 `z.infer` 推出类型，暂缓到主链路跑通后再做。
 - `llm_usage` 是汇总表，缺少 `llm_calls` 明细表。
 - `docs/01-需求与架构方案.md` 顶部仍标记为草案，未反映已落地部分。
 
