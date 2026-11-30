@@ -750,7 +750,16 @@ export const zh = {
     statusNoteRescheduled: '已改期，新的时间以这条为准',
     statusNoteDeclined: '已婉拒，不会出现在待办里',
     statusNoteDone: '这场已经结束',
-    statusNoteCancelled: '面试已取消'
+    statusNoteCancelled: '面试已取消',
+    viewList: '列表',
+    viewCalendar: '日历',
+    calToday: '今天',
+    calPrev: '上个月',
+    calNext: '下个月',
+    calMore: '还有 {n} 场',
+    calEmpty: '这个月没有面试',
+    calEmptyHint: '换个筛选条件，或翻到其它月份',
+    calWeekLabel: '第 {n} 周'
   },
 
   settings: {

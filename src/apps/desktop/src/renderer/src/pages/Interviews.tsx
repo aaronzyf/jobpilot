@@ -18,6 +18,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/form'
 import { Empty, KeyValue } from '@/components/ui/misc'
 import { Checkbox, Segmented } from '@/components/ui/switch'
+import { InterviewCalendar } from '@/components/interviews/InterviewCalendar'
 import { useI18n, type TKey } from '@/i18n'
 import {
   clockLabel,
@@ -87,6 +88,8 @@ export function Interviews() {
   }
 
   const [tab, setTab] = useState<Tab>('all')
+  /** 列表 / 日历两种看法，筛选条件与右侧详情在两种视图下共用 */
+  const [view, setView] = useState<'list' | 'calendar'>('list')
   const [q, setQ] = useState('')
   const [prep, setPrep] = useState<Record<string, boolean>>({})
   const [selectedId, setSelectedId] = useState(
@@ -219,6 +222,13 @@ export function Interviews() {
 
   const FormatIcon = selected ? formatIcon[selected.format] : Video
 
+  /** 切到日历时落在当前选中那场所在的月份；没有选中就看本月 */
+  const calendarMonth = useMemo(() => {
+    const anchor = interviews.find((i) => i.id === selectedId)
+    const d = anchor ? new Date(anchor.startsAt) : new Date()
+    return new Date(d.getFullYear(), d.getMonth(), 1)
+  }, [interviews, selectedId])
+
   return (
     <div className="flex h-full min-h-0 flex-col">
       {/* 工具条 */}
@@ -251,10 +261,29 @@ export function Interviews() {
             placeholder={t('interviews.searchPlaceholder')}
             className="h-7 w-[212px] text-[11.5px]"
           />
+          <Segmented<'list' | 'calendar'>
+            value={view}
+            onChange={setView}
+            options={[
+              { value: 'list', label: t('interviews.viewList') },
+              { value: 'calendar', label: t('interviews.viewCalendar') }
+            ]}
+          />
         </div>
       </div>
 
       <div className="flex min-h-0 flex-1">
+        {view === 'calendar' ? (
+          <InterviewCalendar
+            rows={rows}
+            selectedId={selectedId}
+            onSelect={setSelectedId}
+            statusOf={statusOf}
+            initialMonth={calendarMonth}
+            conflictOf={conflictOf}
+          />
+        ) : (
+          <>
         {/* 左：按天分组的邀约 */}
         <div className="flex w-[300px] shrink-0 flex-col border-r border-line">
           <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
@@ -344,9 +373,16 @@ export function Interviews() {
             ) : null}
           </div>
         </div>
+          </>
+        )}
 
         {/* 右：单场详情 */}
-        <div className="flex min-w-0 flex-1 flex-col">
+        <div
+          className={cn(
+            'flex min-w-0 flex-col',
+            view === 'list' ? 'flex-1' : 'w-[340px] shrink-0 border-l border-line'
+          )}
+        >
           {selected && selectedJob && selectedCand && selectedStatus ? (
             <>
               <div className="flex shrink-0 items-start gap-2.5 border-b border-line px-4 py-2.5">
@@ -395,16 +431,19 @@ export function Interviews() {
                           </span>
                         ) : null}
                       </div>
-                      <div className="mt-1 flex items-baseline gap-1.5">
-                        <span className="tnum text-[21px] font-medium leading-none tracking-tight">
+                      <div className="mt-1 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+                        <span className="tnum whitespace-nowrap text-[21px] font-medium leading-none tracking-tight">
                           {clockLabel(lang, selected.startsAt)}
                         </span>
-                        <span className="text-[12px] text-fg-subtle">–</span>
-                        <span className="tnum text-[12.5px] text-fg-muted">
-                          {clockLabel(lang, new Date(endOf(selected)).toISOString())}
-                        </span>
-                        <span className="text-[10.5px] text-fg-subtle">
-                          · {t('interviews.durationValue', { n: selected.durationMin })}
+                        {/* 结束时间与时长绑在一起换行，别让连接符孤零零留在上一行 */}
+                        <span className="flex items-baseline gap-1.5 whitespace-nowrap">
+                          <span className="text-[12px] text-fg-subtle">–</span>
+                          <span className="tnum text-[12.5px] text-fg-muted">
+                            {clockLabel(lang, new Date(endOf(selected)).toISOString())}
+                          </span>
+                          <span className="text-[10.5px] text-fg-subtle">
+                            · {t('interviews.durationValue', { n: selected.durationMin })}
+                          </span>
                         </span>
                       </div>
                     </div>

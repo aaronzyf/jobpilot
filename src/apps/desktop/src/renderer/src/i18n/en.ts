@@ -752,7 +752,16 @@ export const en: Dict = {
     statusNoteRescheduled: 'Moved; this entry carries the new time',
     statusNoteDeclined: 'Declined, so it is off your to-do list',
     statusNoteDone: 'This one is over',
-    statusNoteCancelled: 'Cancelled by the company'
+    statusNoteCancelled: 'Cancelled by the company',
+    viewList: 'List',
+    viewCalendar: 'Calendar',
+    calToday: 'Today',
+    calPrev: 'Previous month',
+    calNext: 'Next month',
+    calMore: '{n} more',
+    calEmpty: 'No interviews this month',
+    calEmptyHint: 'Adjust the filters or browse another month',
+    calWeekLabel: 'Week {n}'
   },
 
   settings: {
