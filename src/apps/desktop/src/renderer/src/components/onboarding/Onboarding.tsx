@@ -24,11 +24,17 @@ export function Onboarding() {
     setOpen(false)
   }
 
-  const choose = (mode: 'built-in' | 'custom') => {
+  const choose = async (mode: 'built-in' | 'custom') => {
+    if (mode === 'built-in') {
+      // 已登录就直接切到内置模式；未登录才弹认证窗，避免重复登录
+      const signedIn = await ipc.call('auth:status').catch(() => false)
+      close()
+      openSettingsSection(signedIn ? 'model:built-in' : 'model')
+      if (!signedIn) ipc.emit('auth:open')
+      return
+    }
     close()
-    // 两种选择都落到设置页的模型分组；自带接口直接展开配置卡片
-    openSettingsSection(mode === 'custom' ? 'model:custom' : 'model')
-    if (mode === 'built-in') ipc.emit('auth:open')
+    openSettingsSection('model:custom')
   }
 
   if (!open) return null

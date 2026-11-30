@@ -19,6 +19,11 @@ import type { AppSnapshot, LoadResult, MatchRunView, ResumeView, ViewQuery } fro
 
 /** 请求-响应通道 */
 export interface InvokeContract {
+  /** 内置服务是否已登录：选择内置模式前由主进程判定 */
+  'auth:status': {
+    req: void
+    res: boolean
+  }
   'settings:get-llm': {
     req: void
     res: LlmSettings

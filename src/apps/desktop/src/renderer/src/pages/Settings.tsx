@@ -110,16 +110,14 @@ export function Settings() {
   const { t, lang, setLang } = useI18n()
   const [section, setSection] = useState<Section>('model')
   const [sourceGuide, setSourceGuide] = useState(false)
-  const [customIntent, setCustomIntent] = useState(false)
+  const [llmIntent, setLlmIntent] = useState<'built-in' | 'custom' | null>(null)
 
   /** 引导弹窗的直达按钮：切到目标分组后立即消费意图，避免下次进设置又跳过去 */
   useEffect(() => {
     if (!focusSettingsSection) return
-    const target = focusSettingsSection.startsWith('model:')
-      ? 'model'
-      : focusSettingsSection
+    const [target, mode] = focusSettingsSection.split(':')
     if (nav.some((n) => n.key === target)) setSection(target as Section)
-    if (focusSettingsSection === 'model:custom') setCustomIntent(true)
+    if (target === 'model' && (mode === 'built-in' || mode === 'custom')) setLlmIntent(mode)
     clearSettingsSection()
   }, [focusSettingsSection, clearSettingsSection])
   const [autoSend, setAutoSend] = useState(false)
@@ -168,7 +166,7 @@ export function Settings() {
       <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
         <div className="mx-auto w-full max-w-[760px] px-5 py-4">
           {section === 'model' ? (
-            <ModelSettings initialMode={customIntent ? 'custom' : undefined} />
+            <ModelSettings initialMode={llmIntent ?? undefined} />
           ) : null}
 
           {section === 'sources' ? (

@@ -27,6 +27,8 @@ const isThemeMode = (v: unknown): v is ThemeMode =>
 
 let mainWin: BrowserWindow | null = null
 let authWin: BrowserWindow | null = null
+/** 内置服务的本地登录态：认证窗给出结果后由主进程维护 */
+let builtInSignedIn = false
 
 /** 按当前生效的明暗刷新窗口底色与（Windows）标题栏按钮配色 */
 function paintChrome(win: BrowserWindow): void {
@@ -139,6 +141,7 @@ function createAuthWindow(): void {
 
 /** 登录、注册、不登录自己配置共用同一条结束路径：关窗并把选择推给主界面引导 */
 function finishAuth(mode: LlmMode): void {
+  builtInSignedIn = mode === 'built-in'
   const win = authWin
   authWin = null
   if (win && !win.isDestroyed()) win.close()
@@ -203,6 +206,7 @@ function createSqlLogWindow(): void {
 function registerIpc(): void {
   registerDbIpc()
 
+  registerInvoke('auth:status', () => builtInSignedIn)
   registerSend('auth:open', () => createAuthWindow())
   // 账号服务尚未接入：渲染层已完成表单校验，这里只负责关窗并回推用户选择
   registerSend('auth:login', () => finishAuth('built-in'))
