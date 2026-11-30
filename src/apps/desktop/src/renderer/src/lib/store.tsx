@@ -170,6 +170,15 @@ interface AppState {
 
 const Ctx = createContext<AppState | null>(null)
 
+/** 未登录的初值：首帧就能渲染，不必等 auth:status 回来 */
+const EMPTY_AUTH: AuthStatus = {
+  signedIn: false,
+  account: '',
+  userId: null,
+  emailVerified: false,
+  plan: 'free'
+}
+
 /** 筛选条件没变就不重复发 IPC，避免输入框每次渲染都触发查询 */
 const sameQuery = (a: ViewQuery, b: ViewQuery): boolean =>
   a.page === b.page &&
@@ -184,7 +193,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [sidebar, setSidebar] = useState<SidebarSnapshot | null>(null)
   const [view, setView] = useState<ViewSnapshot | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [auth, setAuth] = useState<AuthStatus>({ signedIn: false, account: '' })
+  const [auth, setAuth] = useState<AuthStatus>(EMPTY_AUTH)
   const [page, setPage] = useState<NavKey>('dashboard')
   const [query, setQuery] = useState<ViewQuery>({ page: 'dashboard' })
   /** 同页重复进入或手动刷新时，靠它强制再读一次 */
@@ -204,12 +213,23 @@ export function AppProvider({ children }: { children: ReactNode }) {
   /** 后台匹配不受页面读影响：主进程推一轮就更新一轮摘要 */
   useEffect(() => subscribeMatchRuns((runs) => setMatchRuns((prev) => ({ ...prev, ...runs }))), [])
 
-  /** 账号信息只由主进程维护：启动时读一次，登录浮层结束后靠事件更新 */
+  /** 账号信息只由主进程维护：启动时读一次，登录或登出后重新读一次 */
   useEffect(() => {
-    void ipc.call('auth:status').then(setAuth).catch(() => setAuth({ signedIn: false, account: '' }))
-    return ipc.on('auth:done', ({ mode, account }) => {
-      setAuth({ signedIn: mode === 'built-in', account })
-    })
+    const reload = () => {
+      void ipc
+        .call('auth:status')
+        .then(setAuth)
+        .catch(() => setAuth(EMPTY_AUTH))
+    }
+    reload()
+    // auth:done 是「用户做完了选择」，auth:changed 是「身份变了」：
+    // 两者都只需重读一次本地快照，具体是什么状态由主进程说了算
+    const offDone = ipc.on('auth:done', reload)
+    const offChanged = ipc.on('auth:changed', setAuth)
+    return () => {
+      offDone()
+      offChanged()
+    }
   }, [])
 
   // ------------------------------------------------------------ 按页读

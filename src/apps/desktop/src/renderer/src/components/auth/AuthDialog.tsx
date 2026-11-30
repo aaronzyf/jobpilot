@@ -1,12 +1,31 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import type { AuthErrorCode } from '@core'
 import { BrandMark } from '@/components/layout/BrandMark'
 import { Field, Input } from '@/components/ui/form'
 import { Portal } from '@/components/ui/overlay'
-import { useI18n } from '@/i18n'
+import { useI18n, type TKey } from '@/i18n'
 import { ipc } from '@/services/ipc'
 import { cn } from '@/lib/utils'
 
 type Mode = 'login' | 'register'
+
+/** 服务端错误码 → 文案。新增码时这里会编译报错，不会静默落到兜底 */
+const ERROR_TEXT = {
+  invalid_email: 'auth.errInvalidEmail',
+  weak_password: 'auth.errWeakPassword',
+  email_taken: 'auth.errEmailTaken',
+  invalid_credentials: 'auth.errInvalidCredentials',
+  too_many_attempts: 'auth.errTooManyAttempts',
+  rate_limited: 'auth.errRateLimited',
+  invalid_body: 'auth.errInvalidBody',
+  offline: 'auth.errOffline',
+  server: 'auth.errServer',
+  version_too_low: 'auth.errVersionTooLow'
+} as const satisfies Record<AuthErrorCode, TKey>
+
+/** 与后端同一条规则：一个 @、有点号、无空格。放行交给服务端做最终裁决 */
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const MIN_PASSWORD = 8
 
 /**
  * 登录浮层。
@@ -14,27 +33,36 @@ type Mode = 'login' | 'register'
  * 默认启动就进主界面，登录不再另开原生窗口：这里是主界面层级里的一个
  * 整屏浮层（840×560，左产品介绍 / 右表单），视觉与原认证窗一致。
  * 打开与关闭都由主进程驱动 —— auth:show 打开，auth:done 关闭。
+ *
+ * 表单提交走请求-响应：主进程真打服务端，失败带回稳定错误码，
+ * 界面按码取文案。本地只做「明显不合法」的前置拦截，不做与服务端
+ * 不一致的二次判定（比如密码强度细则）。
  */
 export function AuthDialog() {
   const { t, lang, setLang } = useI18n()
   const [open, setOpen] = useState(false)
   const [mode, setMode] = useState<Mode>('login')
-  const [account, setAccount] = useState('')
+  const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
   const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
 
   useEffect(() => {
     const offShow = ipc.on('auth:show', () => {
       // 每次打开都回到干净状态，避免上次输入残留
       setMode('login')
-      setAccount('')
+      setEmail('')
       setPassword('')
       setConfirm('')
       setError('')
+      setBusy(false)
       setOpen(true)
     })
-    const offDone = ipc.on('auth:done', () => setOpen(false))
+    const offDone = ipc.on('auth:done', () => {
+      setBusy(false)
+      setOpen(false)
+    })
     return () => {
       offShow()
       offDone()
@@ -48,14 +76,20 @@ export function AuthDialog() {
     setError('')
   }
 
-  const submit = (e: FormEvent<HTMLFormElement>) => {
+  const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
-    const name = account.trim()
+    if (busy) return
+
+    const name = email.trim()
     if (!name) {
       setError(t('auth.accountRequired'))
       return
     }
-    if (password.length < 6) {
+    if (!EMAIL_RE.test(name)) {
+      setError(t('auth.emailInvalid'))
+      return
+    }
+    if (password.length < MIN_PASSWORD) {
       setError(t('auth.passwordShort'))
       return
     }
@@ -63,11 +97,24 @@ export function AuthDialog() {
       setError(t('auth.passwordMismatch'))
       return
     }
+
     setError('')
-    if (mode === 'login') {
-      ipc.emit('auth:login', { account: name, password })
-    } else {
-      ipc.emit('auth:register', { account: name, password })
+    setBusy(true)
+    try {
+      const payload = { email: name, password }
+      const outcome =
+        mode === 'login'
+          ? await ipc.call('auth:login', payload)
+          : await ipc.call('auth:register', payload)
+      if (outcome.ok) {
+        // 主进程会推 auth:done，由上面的监听关掉浮层
+        return
+      }
+      setError(t(ERROR_TEXT[outcome.code]))
+    } catch {
+      setError(t('auth.errServer'))
+    } finally {
+      setBusy(false)
     }
   }
 
@@ -155,10 +202,12 @@ export function AuthDialog() {
                 <form onSubmit={submit} className="flex flex-col gap-2.5">
                   <Field label={t('auth.account')}>
                     <Input
-                      value={account}
-                      onChange={(e) => setAccount(e.target.value)}
+                      type="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
                       placeholder={t('auth.accountPlaceholder')}
-                      autoComplete="username"
+                      autoComplete="email"
+                      disabled={busy}
                     />
                   </Field>
                   <Field label={t('auth.password')}>
@@ -168,6 +217,7 @@ export function AuthDialog() {
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder={t('auth.passwordPlaceholder')}
                       autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                      disabled={busy}
                     />
                   </Field>
                   {mode === 'register' && (
@@ -178,15 +228,24 @@ export function AuthDialog() {
                         onChange={(e) => setConfirm(e.target.value)}
                         placeholder={t('auth.confirmPlaceholder')}
                         autoComplete="new-password"
+                        disabled={busy}
                       />
                     </Field>
                   )}
                   <div className="min-h-[15px] text-[10.5px] text-danger">{error}</div>
                   <button
                     type="submit"
-                    className="h-9 rounded-lg bg-accent text-[12px] font-medium text-white transition-colors hover:bg-accent-strong"
+                    disabled={busy}
+                    className={cn(
+                      'h-9 rounded-lg bg-accent text-[12px] font-medium text-white transition-colors',
+                      busy ? 'cursor-wait opacity-70' : 'hover:bg-accent-strong'
+                    )}
                   >
-                    {mode === 'login' ? t('auth.loginAction') : t('auth.registerAction')}
+                    {busy
+                      ? t('auth.signingIn')
+                      : mode === 'login'
+                        ? t('auth.loginAction')
+                        : t('auth.registerAction')}
                   </button>
                 </form>
 
@@ -198,8 +257,9 @@ export function AuthDialog() {
 
                 <button
                   type="button"
+                  disabled={busy}
                   onClick={() => ipc.emit('auth:use-custom')}
-                  className="h-8 rounded-lg border border-line bg-surface-2 text-[11.5px] text-fg-muted transition-colors hover:border-accent/40 hover:text-fg"
+                  className="h-8 rounded-lg border border-line bg-surface-2 text-[11.5px] text-fg-muted transition-colors hover:border-accent/40 hover:text-fg disabled:opacity-60"
                 >
                   {t('auth.useCustom')}
                 </button>

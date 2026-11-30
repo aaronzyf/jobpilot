@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import type { DatabaseHandle } from '../local'
 import { getSetting, setSetting } from '../local/repositories'
+import { currentAccessToken } from '../../account/tokens'
 
 /**
  * 云端连接参数。
@@ -39,9 +40,18 @@ export function deviceId(handle: DatabaseHandle): string {
   return created
 }
 
-/** 访问令牌。真实登录接入前恒为 null */
+/**
+ * 访问令牌。
+ *
+ * 真正的令牌在 account/tokens：登录后写入内存，过期由它续期。
+ * 这里只是位置沿用的转发，避免所有调用点都去认账号模块。
+ *
+ * 注意存在模块环：tokens 反过来要 localHandle 才能读写会话。
+ * 两边都只在函数体里使用对方的导出，不在模块顶层解引用，CJS/ESM 都能拿到
+ * 已完成初始化的绑定，不会读到 undefined。
+ */
 export function accessToken(): string | null {
-  return null
+  return currentAccessToken()
 }
 
 /**

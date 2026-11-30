@@ -6,7 +6,8 @@ import type {
 } from '@core'
 import { localHandle, store } from '../data'
 import { isMigrating, switchStorage } from '../data/migration'
-import { apiBaseUrl, accessToken } from '../data/remote/session'
+import { apiBaseUrl } from '../data/remote/session'
+import { hasSession } from '../account/tokens'
 import { emit, registerInvoke } from './registry'
 
 /**
@@ -32,7 +33,8 @@ function statusOf(): StorageStatus {
   return {
     mode: store().mode,
     baseUrl: apiBaseUrl(handle),
-    signedIn: Boolean(accessToken()),
+    // 有 refresh token 就算已登录：access 过期会自动续期，不代表身份没了
+    signedIn: hasSession(),
     migrating: isMigrating(),
     progress: lastProgress
   }

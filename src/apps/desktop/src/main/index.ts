@@ -1,6 +1,7 @@
 import { app, BrowserWindow, nativeTheme, shell } from 'electron'
 import { join } from 'node:path'
 import type { AppInfo, LlmMode } from '@core'
+import * as account from './account/service'
 import { closeStore, databaseTarget, initStore } from './data'
 import { registerDataChannels } from './ipc/data-channels'
 import { registerStorageChannels } from './ipc/storage-channels'
@@ -28,9 +29,6 @@ const isThemeMode = (v: unknown): v is ThemeMode =>
   v === 'system' || v === 'light' || v === 'dark'
 
 let mainWin: BrowserWindow | null = null
-/** 内置服务的本地登录态：登录浮层给出结果后由主进程维护 */
-let builtInSignedIn = false
-let signedInAccount = ''
 
 /** 按当前生效的明暗刷新窗口底色与（Windows）标题栏按钮配色 */
 function paintChrome(win: BrowserWindow): void {
@@ -119,12 +117,15 @@ function showAuthDialog(): void {
   emit(win.webContents, 'auth:show')
 }
 
-/** 登录、注册、不登录自己配置共用同一条结束路径：关掉浮层并把选择推给主界面 */
+/**
+ * 登录结束：把选择推给主界面，由它关掉浮层并推进引导 / 设置页。
+ *
+ * 登录态本身不在这里存——它归 account 模块管（令牌在 safeStorage、
+ * 账号快照在本地 settings），主进程不再维护一份内存副本。
+ */
 function finishAuth(mode: LlmMode, account = ''): void {
-  builtInSignedIn = mode === 'built-in'
-  signedInAccount = builtInSignedIn ? account : ''
   if (mainWin && !mainWin.isDestroyed()) {
-    emit(mainWin.webContents, 'auth:done', { mode, account: signedInAccount })
+    emit(mainWin.webContents, 'auth:done', { mode, account })
   }
 }
 
@@ -185,14 +186,33 @@ function registerIpc(): void {
   registerDataChannels()
   registerStorageChannels()
 
-  registerInvoke('auth:status', () => ({
-    signedIn: builtInSignedIn,
-    account: signedInAccount
-  }))
+  registerInvoke('auth:status', () => account.status())
   registerSend('auth:open', () => showAuthDialog())
-  // 账号服务尚未接入：渲染层已完成表单校验，这里只负责关窗并回推用户选择
-  registerSend('auth:login', (_e, { account }) => finishAuth('built-in', account))
-  registerSend('auth:register', (_e, { account }) => finishAuth('built-in', account))
+
+  /**
+   * 登录与注册现在真打服务端。
+   *
+   * 失败按 `AuthOutcome` 回给浮层由它定位到字段，不再走事件——
+   * 同一次提交只有一个等待方，请求-响应比事件回推简单得多。
+   */
+  registerInvoke('auth:login', async (_e, payload) => {
+    const outcome = await account.login(payload.email, payload.password)
+    if (outcome.ok) finishAuth('built-in', outcome.status.account)
+    return outcome
+  })
+  registerInvoke('auth:register', async (_e, payload) => {
+    const outcome = await account.register(payload.email, payload.password)
+    if (outcome.ok) finishAuth('built-in', outcome.status.account)
+    return outcome
+  })
+  registerInvoke('auth:logout', async () => {
+    const status = await account.logout()
+    // 登出要单独广播：顶栏头像、设置页「已登录」都得跟着变，但不该推进引导
+    if (mainWin && !mainWin.isDestroyed()) emit(mainWin.webContents, 'auth:changed', status)
+    return status
+  })
+  registerInvoke('auth:quota', () => account.quota())
+
   registerSend('auth:use-custom', () => finishAuth('custom'))
 
   registerSend('sql-log:open', () => createSqlLogWindow())
@@ -235,11 +255,21 @@ nativeTheme.on('updated', () => {
 void app.whenReady().then(() => {
   // 数据库先就绪：窗口一打开就要渲染数据，晚于 createWindow 会闪一帧空列表
   initStore()
+  // 账号模块要读写会话（在本地库里），必须等库就绪；续期回调也在这里挂上
+  account.initAccount()
   registerIpc()
   startMatching()
 
   // 默认直接进主界面，登录浮层只在引导 / 设置里选「内置」时按需打开
   mainWin = createWindow()
+
+  // 静默续期不阻塞首屏：界面先用本地快照渲染「已登录」，令牌在后台换新
+  const restored = account.restore()
+
+  // 开发期自检：跑完注册/静默续期/额度/登出就退出，不创建常驻窗口
+  if (process.env.JOBPILOT_AUTH_PROBE === '1') {
+    void import('./account/probe').then((m) => m.runAuthProbe(restored))
+  }
 
   app.on('activate', () => {
     if (mainWin && !mainWin.isDestroyed()) showMainWindow()

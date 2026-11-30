@@ -70,7 +70,7 @@ export const en: Dict = {
   auth: {
     loginTitle: 'Sign in to JobPilot',
     registerTitle: 'Create an account',
-    subtitle: 'An account is for future sync and licensing; your data stays on this machine for now.',
+    subtitle: 'An account is needed for built-in models and cloud features. You can also use your own API without signing in.',
     feature1: 'Multi-channel',
     feature2: 'AI scoring',
     feature3: 'Full audit trail',
@@ -81,26 +81,40 @@ export const en: Dict = {
     point3: 'Application snapshots and messages kept locally',
     tabLogin: 'Sign in',
     tabRegister: 'Register',
-    account: 'Account',
-    accountPlaceholder: 'Email or username',
+    account: 'Email',
+    accountPlaceholder: 'you@example.com',
     password: 'Password',
-    passwordPlaceholder: 'At least 6 characters',
+    passwordPlaceholder: 'At least 8 characters',
     confirmPassword: 'Confirm password',
     confirmPlaceholder: 'Enter the password again',
-    accountRequired: 'Enter your account',
-    passwordShort: 'Use at least 6 characters',
+    accountRequired: 'Enter your email',
+    emailInvalid: 'That email address looks invalid',
+    passwordShort: 'Use at least 8 characters',
     passwordMismatch: 'The two passwords do not match',
     loginAction: 'Sign in',
     registerAction: 'Create account',
+    signingIn: 'Connecting…',
     or: 'or',
     useCustom: "Don't sign in, configure my own",
-    privacyNote: 'You can use your own model without signing in. Resumes and records stay on this device.'
+    privacyNote: 'You can use your own model without signing in. Resumes and records stay on this device.',
+    errInvalidEmail: 'That email address looks invalid',
+    errWeakPassword: 'Use at least 8 characters, and not the same as your email',
+    errEmailTaken: 'This email is already registered — try signing in',
+    errInvalidCredentials: 'Wrong email or password',
+    errTooManyAttempts: 'Too many attempts, try again later',
+    errRateLimited: 'Too many requests, try again later',
+    errInvalidBody: 'The request was rejected as invalid',
+    errOffline: 'Cannot reach the server. Check your connection and retry',
+    errServer: 'The server is unavailable right now, try again later',
+    errVersionTooLow: 'This client is too old, please update first'
   },
 
   account: {
     menuTitle: 'Account and membership',
     signedInAs: 'Signed in · built-in service',
-    membership: 'Membership'
+    membership: 'Membership',
+    signOut: 'Sign out',
+    signedOut: 'Signed out'
   },
 
   onboarding: {

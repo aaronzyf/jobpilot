@@ -68,7 +68,7 @@ export const zh = {
   auth: {
     loginTitle: '登录 JobPilot',
     registerTitle: '创建账号',
-    subtitle: '账号用于后续同步与授权；当前数据仍只保存在本机。',
+    subtitle: '账号用于内置模型与云端服务；不登录也能用自带接口。',
     feature1: '多渠道聚合',
     feature2: 'AI 匹配评分',
     feature3: '投递全程留痕',
@@ -79,26 +79,40 @@ export const zh = {
     point3: '投递快照与沟通记录本地留痕',
     tabLogin: '登录',
     tabRegister: '注册',
-    account: '账号',
-    accountPlaceholder: '邮箱或用户名',
+    account: '邮箱',
+    accountPlaceholder: 'you@example.com',
     password: '密码',
-    passwordPlaceholder: '至少 6 位',
+    passwordPlaceholder: '至少 8 位',
     confirmPassword: '确认密码',
     confirmPlaceholder: '再输入一次密码',
-    accountRequired: '请输入账号',
-    passwordShort: '密码至少 6 位',
+    accountRequired: '请输入邮箱',
+    emailInvalid: '邮箱格式不正确',
+    passwordShort: '密码至少 8 位',
     passwordMismatch: '两次输入的密码不一致',
     loginAction: '登录',
     registerAction: '创建账号',
+    signingIn: '正在连接…',
     or: '或',
     useCustom: '不登录，自己配置',
-    privacyNote: '不登录也能用自带接口。简历与投递记录只保存在这台设备。'
+    privacyNote: '不登录也能用自带接口。简历与投递记录只保存在这台设备。',
+    errInvalidEmail: '邮箱格式不正确',
+    errWeakPassword: '密码至少 8 位，且不能与邮箱相同',
+    errEmailTaken: '该邮箱已注册，试试直接登录',
+    errInvalidCredentials: '邮箱或密码错误',
+    errTooManyAttempts: '尝试过于频繁，请稍后再试',
+    errRateLimited: '请求过于频繁，请稍后再试',
+    errInvalidBody: '请求参数不合法',
+    errOffline: '连不上服务器，请检查网络后重试',
+    errServer: '服务器暂时不可用，请稍后再试',
+    errVersionTooLow: '客户端版本过低，请先更新'
   },
 
   account: {
     menuTitle: '账号与会员',
     signedInAs: '已登录 · 内置服务',
-    membership: '会员中心'
+    membership: '会员中心',
+    signOut: '退出登录',
+    signedOut: '已退出登录'
   },
 
   onboarding: {

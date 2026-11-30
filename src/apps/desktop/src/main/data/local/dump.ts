@@ -1,5 +1,5 @@
 import type { DatabaseHandle } from './index'
-import { clearBusinessTables, LLM_SETTINGS_KEY } from './repositories'
+import { AUTH_SESSION_KEY, clearBusinessTables, LLM_SETTINGS_KEY } from './repositories'
 
 /**
  * 整库搬运。
@@ -45,7 +45,9 @@ export const DEVICE_SETTING_KEYS = [
   'storage_mode',
   'api_base_url',
   'device_id',
-  LLM_SETTINGS_KEY
+  LLM_SETTINGS_KEY,
+  // 登录令牌绝不随数据搬迁：它是这台设备的会话凭证，上云等于把密钥交给服务端
+  AUTH_SESSION_KEY
 ] as const
 
 export type Row = Record<string, unknown>

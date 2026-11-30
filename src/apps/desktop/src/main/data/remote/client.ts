@@ -13,8 +13,14 @@ import { StoreError } from '@core'
 export type ApiClientOptions = {
   /** 形如 https://api.example.com，末尾不带斜杠；版本前缀由调用方拼进 path */
   baseUrl: string
-  /** 当前登录态；未登录为 null，服务端会回 401 */
-  accessToken: string | null
+  /**
+   * 每次请求前取令牌，由账号模块提供（过期会静默续期）。
+   *
+   * 不用构造时传入的字符串：令牌 15 分钟一换，一次构造的快照很快就会失效。
+   * `force` 表示服务端已判废本地这一份（改密、全端登出），此时忽略有效期
+   * 直接换新的。
+   */
+  getAccessToken?: (force?: boolean) => Promise<string | null>
   /** 设备标识：服务端用它做会话审计与限流 */
   deviceId: string
   clientVersion: string
@@ -50,7 +56,12 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
   const timeoutMs = options.timeoutMs ?? 15_000
   const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone ?? 'UTC'
 
-  async function request<T>(method: Method, path: string, body?: unknown): Promise<T> {
+  async function send(
+    method: Method,
+    path: string,
+    body: unknown,
+    token: string | null
+  ): Promise<Response> {
     const headers: Record<string, string> = {
       Accept: 'application/json',
       'X-Device-Id': options.deviceId,
@@ -58,12 +69,11 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       'X-Client-Timezone': timeZone,
       'Accept-Language': options.locale
     }
-    if (options.accessToken) headers.Authorization = `Bearer ${options.accessToken}`
+    if (token) headers.Authorization = `Bearer ${token}`
     if (body !== undefined) headers['Content-Type'] = 'application/json'
 
-    let res: Response
     try {
-      res = await fetch(`${base}${path}`, {
+      return await fetch(`${base}${path}`, {
         method,
         headers,
         body: body === undefined ? undefined : JSON.stringify(body),
@@ -74,6 +84,20 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       const reason = err instanceof Error ? err.message : String(err)
       // 网络不可达与超时都归到这里：可重试，界面提示「检查网络后重试」
       throw new StoreError('offline', `无法连接服务端：${reason}`, true)
+    }
+  }
+
+  async function request<T>(method: Method, path: string, body?: unknown): Promise<T> {
+    const firstToken = (await options.getAccessToken?.()) ?? null
+    let res = await send(method, path, body, firstToken)
+
+    // 令牌被服务端判废（改密 / 全端登出 / 族撤销）：换一对新的重试一次。
+    // 只重试一次，避免服务端持续 401 时打成死循环。
+    if (res.status === 401 && options.getAccessToken) {
+      const retried = await options.getAccessToken(true)
+      if (retried && retried !== firstToken) {
+        res = await send(method, path, body, retried)
+      }
     }
 
     // 204 用于「查无此项」与「删除成功」，两者都不带响应体

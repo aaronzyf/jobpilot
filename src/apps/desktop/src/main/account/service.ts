@@ -1,0 +1,223 @@
+import { hostname } from 'node:os'
+import type { AuthOutcome, AuthQuota, AuthStatus } from '@core'
+import { localHandle } from '../data'
+import { deviceId } from '../data/remote/session'
+import { AccountError, request } from './http'
+import {
+  applyTokens,
+  clearSession,
+  ensureAccessToken,
+  hasSession,
+  patchSession,
+  refreshToken,
+  saveSession,
+  sessionSnapshot,
+  setRefresher
+} from './tokens'
+
+/**
+ * 账号业务层。
+ *
+ * 对应接口文档第三节：注册、登录、静默续期、登出，外加第四节的额度快照。
+ * 这一层决定「什么时候存令牌、失败怎么归类」，网络细节在 http，落盘在 tokens。
+ *
+ * 约定：登录/注册失败不抛异常，统一返回 `AuthOutcome`。失败是常规分支，
+ * 抛异常会让渲染层拿到 Electron 包过的错误，原始 code 就丢了。
+ */
+
+type UserView = {
+  id: string
+  email: string
+  emailVerified: boolean
+  displayName: string
+  locale: string
+  timezone: string
+  plan: string
+  createdAt: string
+}
+
+type TokensView = {
+  accessToken: string
+  refreshToken: string
+  tokenType: 'Bearer'
+  expiresIn: number
+}
+
+type QuotaView = {
+  plan: string
+  periodStart: string
+  periodEnd: string
+  includedTokens: number
+  usedTokens: number
+  reservedTokens: number
+  remainingTokens: number
+  dailyRequests: { used: number; limit: number }
+  rates: Array<{ model: string; inputCentsPerMTok: number; outputCentsPerMTok: number }>
+}
+
+type AuthResult = {
+  user: UserView
+  tokens: TokensView
+  quota: QuotaView
+}
+
+/** 服务端要求 device 随请求走，用于会话绑定与按设备限流 */
+function devicePayload(): { id: string; name: string; platform: string } {
+  return {
+    id: deviceId(localHandle()),
+    name: hostname().slice(0, 64),
+    platform: `${process.platform}-${process.arch}`
+  }
+}
+
+/** 组装给界面的登录态：纯本地读，不探网络 */
+export function status(): AuthStatus {
+  const session = sessionSnapshot()
+  if (!session) {
+    return { signedIn: false, account: '', userId: null, emailVerified: false, plan: 'free' }
+  }
+  return {
+    signedIn: true,
+    account: session.email,
+    userId: session.userId || null,
+    emailVerified: session.emailVerified,
+    plan: session.plan
+  }
+}
+
+/** 登录/注册共用的落库与状态收尾 */
+function accept(result: AuthResult): AuthOutcome {
+  applyTokens(result.tokens)
+  saveSession({
+    refreshToken: result.tokens.refreshToken,
+    userId: result.user.id,
+    email: result.user.email,
+    emailVerified: result.user.emailVerified,
+    plan: result.user.plan
+  })
+  return { ok: true, status: status() }
+}
+
+function toFailure(err: unknown): AuthOutcome {
+  if (err instanceof AccountError) {
+    return { ok: false, code: err.code, ...(err.field ? { field: err.field } : {}) }
+  }
+  return { ok: false, code: 'server' }
+}
+
+export async function login(email: string, password: string): Promise<AuthOutcome> {
+  try {
+    const result = await request<AuthResult>('POST', '/auth/login', {
+      email: email.trim(),
+      password,
+      device: devicePayload()
+    })
+    return accept(result)
+  } catch (err) {
+    return toFailure(err)
+  }
+}
+
+export async function register(email: string, password: string): Promise<AuthOutcome> {
+  try {
+    const result = await request<AuthResult>('POST', '/auth/register', {
+      email: email.trim(),
+      password,
+      locale: 'zh-CN',
+      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone ?? 'Asia/Shanghai',
+      device: devicePayload()
+    })
+    return accept(result)
+  } catch (err) {
+    return toFailure(err)
+  }
+}
+
+/**
+ * 用 refresh token 换一对新令牌。refresh 每次使用即轮转，旧值当场作废。
+ *
+ * 失败分两类：网络问题保留会话（下次再试），凭证问题（重新登录 /
+ * 族被撤销）直接清空——留着只会让每个请求都 401 一次。
+ */
+async function refreshAccess(): Promise<string | null> {
+  const refresh = refreshToken()
+  if (!refresh) return null
+  try {
+    const tokens = await request<TokensView>('POST', '/auth/refresh', {
+      refreshToken: refresh,
+      deviceId: deviceId(localHandle())
+    })
+    applyTokens(tokens)
+    // 轮转后的 refresh 必须写回，否则下一条 refresh 会撞上「已作废」触发族撤销
+    const snapshot = sessionSnapshot()
+    if (snapshot) {
+      saveSession({
+        refreshToken: tokens.refreshToken,
+        userId: snapshot.userId,
+        email: snapshot.email,
+        emailVerified: snapshot.emailVerified,
+        plan: snapshot.plan
+      })
+    }
+    return tokens.accessToken
+  } catch (err) {
+    if (err instanceof AccountError && (err.code !== 'offline' && err.code !== 'server')) {
+      clearSession()
+    }
+    return null
+  }
+}
+
+export async function logout(): Promise<AuthStatus> {
+  // 先撤销服务端会话，再清本地；服务端不可达也要让本机退出，否则用户被锁在登录态里
+  const token = await ensureAccessToken().catch(() => null)
+  if (token) {
+    await request('POST', '/auth/logout', undefined, { token }).catch(() => undefined)
+  }
+  clearSession()
+  return status()
+}
+
+/** 额度快照。需要网络，失败返回 null 由界面降级展示 */
+export async function quota(): Promise<AuthQuota | null> {
+  if (!hasSession()) return null
+  const token = await ensureAccessToken()
+  if (!token) return null
+  try {
+    const view = await request<QuotaView>('GET', '/me/quota', undefined, { token })
+    // 套餐可能随周期变化，顺手同步到本地快照，顶栏不必再请求一次
+    patchSession({ plan: view.plan })
+    return {
+      plan: view.plan,
+      includedTokens: view.includedTokens,
+      usedTokens: view.usedTokens,
+      remainingTokens: view.remainingTokens,
+      periodEnd: view.periodEnd,
+      dailyUsed: view.dailyRequests.used,
+      dailyLimit: view.dailyRequests.limit,
+      rates: view.rates
+    }
+  } catch {
+    return null
+  }
+}
+
+/**
+ * 启动时静默恢复登录态。
+ *
+ * access token 只在内存，进程重启就没了，靠 refresh token 换一对新的。
+ * 走 ensureAccessToken 而不是直接调 refreshAccess：它带并发去重，
+ * 否则启动瞬间的首屏请求可能和这次恢复并发用同一个 refresh，
+ * 后到的那个会被服务端判成「已作废的凭证在用」而撤销整个会话族。
+ *
+ * 网络不通时不清会话：离线启动仍显示已登录，等下次请求再判。
+ */
+export async function restore(): Promise<void> {
+  if (!hasSession()) return
+  await ensureAccessToken(true)
+}
+
+/** 挂上续期回调：tokens 层发现令牌过期时调它，避免两边互相依赖 */
+export function initAccount(): void {
+  setRefresher(refreshAccess)
+}

@@ -6,7 +6,8 @@ import { seedIfEmpty } from './local/seed'
 import { createLocalStore } from './local/store'
 import { createApiClient } from './remote/client'
 import { createRemoteStore } from './remote/store'
-import { accessToken, apiBaseUrl, clientLocale, deviceId } from './remote/session'
+import { apiBaseUrl, clientLocale, deviceId } from './remote/session'
+import { ensureAccessToken } from '../account/tokens'
 import { readStorageMode } from '../settings/storage'
 
 /**
@@ -85,7 +86,7 @@ export function buildStore(): StorePort {
     activeStore = createRemoteStore(
       createApiClient({
         baseUrl: apiBaseUrl(h),
-        accessToken: accessToken(),
+        getAccessToken: ensureAccessToken,
         deviceId: deviceId(h),
         clientVersion: app.getVersion(),
         locale: clientLocale()

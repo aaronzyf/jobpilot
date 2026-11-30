@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Bell, ChevronDown, ChevronRight, Crown, Database, Languages, Plug, RefreshCw, RotateCw, Search } from 'lucide-react'
+import { Bell, ChevronDown, ChevronRight, Crown, Database, Languages, LogOut, Plug, RefreshCw, RotateCw, Search } from 'lucide-react'
 import { PersonAvatar } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { GuideDialog } from '@/components/ui/guide'
@@ -46,11 +46,22 @@ export function LanguageSwitch() {
 
 /** 已登录才出现的账号入口：头像 + 用户名，点开是账号信息与会员中心 */
 function AccountMenu() {
-  const { auth, go } = useApp()
+  const { auth, go, toast } = useApp()
   const { t } = useI18n()
   if (!auth.signedIn) return null
 
   const account = auth.account || t('membership.accountFallback')
+
+  /**
+   * 退出登录。
+   *
+   * 主进程会先撤销服务端会话再清本地令牌，即使服务端不可达也保证本机能退出——
+   * 否则用户会卡在一个怎么也退不掉的登录态里。
+   */
+  const signOut = async () => {
+    await ipc.call('auth:logout')
+    toast(t('account.signedOut'))
+  }
 
   return (
     <Popover
@@ -90,6 +101,14 @@ function AccountMenu() {
         <Crown size={13.5} strokeWidth={1.8} className="shrink-0 text-accent-strong" />
         <span className="min-w-0 flex-1 truncate">{t('account.membership')}</span>
         <ChevronRight size={12} strokeWidth={1.8} className="shrink-0 text-fg-subtle" />
+      </button>
+      <button
+        data-sign-out
+        onClick={() => void signOut()}
+        className="mb-1 flex w-full items-center gap-2 px-2.5 py-1.5 text-left text-[11.5px] text-fg-muted transition-colors hover:bg-surface-3 hover:text-fg"
+      >
+        <LogOut size={13.5} strokeWidth={1.8} className="shrink-0" />
+        <span className="min-w-0 flex-1 truncate">{t('account.signOut')}</span>
       </button>
     </Popover>
   )

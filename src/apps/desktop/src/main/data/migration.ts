@@ -12,7 +12,8 @@ import { localHandle, rebuildStore } from './index'
 import { MIGRATION_TABLES, countTable, exportTable, replaceAllTables, type Row, type MigrationTable } from './local/dump'
 import { createApiClient } from './remote/client'
 import { createMigrationApi, type RemoteMigrationApi } from './remote/migration-api'
-import { accessToken, apiBaseUrl, clientLocale, deviceId } from './remote/session'
+import { apiBaseUrl, clientLocale, deviceId } from './remote/session'
+import { ensureAccessToken } from '../account/tokens'
 import { readStorageMode, writeStorageMode } from '../settings/storage'
 
 /**
@@ -38,7 +39,7 @@ function createApi(handle: ReturnType<typeof localHandle>): RemoteMigrationApi {
   return createMigrationApi(
     createApiClient({
       baseUrl: apiBaseUrl(handle),
-      accessToken: accessToken(),
+      getAccessToken: ensureAccessToken,
       deviceId: deviceId(handle),
       clientVersion: app.getVersion(),
       locale: clientLocale(),

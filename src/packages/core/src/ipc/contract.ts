@@ -22,10 +22,34 @@ import type { MigrationProgress, MigrationResult } from '../storage/migration'
 
 /** 请求-响应通道 */
 export interface InvokeContract {
-  /** 内置服务登录态与账号名：顶栏展示和选择内置模式前都从这里取 */
+  /** 内置服务登录态与账号：只读本机，不发网络请求，离线也必须可用 */
   'auth:status': {
     req: void
     res: AuthStatus
+  }
+  /**
+   * 登录 / 注册走请求-响应而不是单向通知。
+   *
+   * 失败是常规分支（邮箱已注册、密码错误、被限流），界面要按 code 定位到字段，
+   * 单向通道只能靠事件回推错误，多一个状态机且容易和并发提交打架。
+   */
+  'auth:login': {
+    req: { email: string; password: string }
+    res: AuthOutcome
+  }
+  'auth:register': {
+    req: { email: string; password: string }
+    res: AuthOutcome
+  }
+  /** 退出当前设备：撤销服务端会话并清掉本机 refresh */
+  'auth:logout': {
+    req: void
+    res: AuthStatus
+  }
+  /** 额度快照：需要登录态，失败时返回 null 由界面降级展示 */
+  'auth:quota': {
+    req: void
+    res: AuthQuota | null
   }
   'settings:get-llm': {
     req: void
@@ -155,9 +179,7 @@ export interface SendContract {
   'sql-log:open': void
   /** 引导或设置里选择内置模型时，请求主进程打开登录浮层 */
   'auth:open': void
-  /** 认证浮层：登录 / 注册 / 不登录自己配置，三者都会关闭浮层 */
-  'auth:login': { account: string; password: string }
-  'auth:register': { account: string; password: string }
+  /** 不登录、改用自带 Key：关掉浮层并切到自定义配置 */
   'auth:use-custom': void
 }
 
@@ -169,6 +191,13 @@ export interface EventContract {
   'match:run': { at: number; runs: Record<string, MatchRunView> }
   /** 认证结束：built-in 表示已登录可完成引导；custom 表示切到自带接口配置 */
   'auth:done': { mode: LlmMode; account: string }
+  /**
+   * 登录态变化（目前只有登出会用）。
+   *
+   * 与 auth:done 分开：那个事件表示「用户做完了选择」，会驱动引导推进或
+   * 模式切换；登出只是身份没了，不该让界面误以为用户改选了自定义接口。
+   */
+  'auth:changed': AuthStatus
   /** 主进程请渲染层打开登录浮层（引导或设置里选「内置」时） */
   'auth:show': void
   /** 存储迁移进度：切换期间持续推送，界面据此显示阶段与条数 */
@@ -205,11 +234,60 @@ export type ThemeMode = 'system' | 'light' | 'dark'
 
 export type LlmMode = 'built-in' | 'custom'
 
-/** 账号展示信息：当前来自登录浮层填写的账号，真实用户接口接入后替换来源 */
+/**
+ * 本机登录态。
+ *
+ * 只读本机持久化的会话快照，不探网络：离线、服务端挂了、令牌过期，
+ * 这一份都应该照常返回，界面据此决定「显示头像」还是「提示登录」。
+ * 令牌是否还有效由第一次真实请求的结果来暴露。
+ */
 export type AuthStatus = {
   signedIn: boolean
+  /** 邮箱；未登录为空串 */
   account: string
+  userId: string | null
+  emailVerified: boolean
+  plan: string
 }
+
+/** 额度与费率快照，来自 `GET /me/quota` */
+export type AuthQuota = {
+  plan: string
+  includedTokens: number
+  usedTokens: number
+  remainingTokens: number
+  /** 本周期结束时间，ISO 8601 */
+  periodEnd: string
+  dailyUsed: number
+  dailyLimit: number
+  rates: Array<{ model: string; inputCentsPerMTok: number; outputCentsPerMTok: number }>
+}
+
+/**
+ * 账号侧失败原因。
+ *
+ * 前半段与服务端错误码逐字对齐（见接口文档第七节），客户端只认这些码，
+ * 不解析 message；后半段是传输层自己产生的，服务端不会返回。
+ */
+export type AuthErrorCode =
+  | 'invalid_email'
+  | 'weak_password'
+  | 'email_taken'
+  | 'invalid_credentials'
+  | 'too_many_attempts'
+  | 'invalid_body'
+  | 'rate_limited'
+  | 'offline'
+  | 'server'
+  | 'version_too_low'
+
+/** 校验失败时对应的表单字段，界面据此把错误标到输入框下 */
+export type AuthField = 'email' | 'password'
+
+/** 登录 / 注册结果：失败不抛异常，走同一个返回类型 */
+export type AuthOutcome =
+  | { ok: true; status: AuthStatus }
+  | { ok: false; code: AuthErrorCode; field?: AuthField }
 
 export type LlmCustomConfig = {
   id: string
