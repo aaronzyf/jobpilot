@@ -30,6 +30,7 @@ import {
   interviewStatusMeta,
   relativeLabel
 } from '@/lib/meta'
+import { interviewFileName, interviewIcs, saveText } from '@/lib/export'
 import { useApp } from '@/lib/store'
 import { cn } from '@/lib/utils'
 import type { Interview, InterviewFormat, InterviewStatus } from '@core'
@@ -221,6 +222,20 @@ export function Interviews() {
       // 剪贴板被拒时也给出反馈，不至于点了没反应
     }
     toast(t('interviews.copyDone'), 'success')
+  }
+
+  /** 把这一场面试存成 .ics：系统日历双击即可导入，时间带 15 分钟提醒 */
+  const addToCalendar = async () => {
+    if (!selected) return
+    const result = await saveText(
+      interviewFileName(selected),
+      interviewIcs(selected, selectedJob ?? undefined, t, {
+        round: t(interviewRoundMeta[selected.round]),
+        format: t(interviewFormatMeta[selected.format])
+      })
+    )
+    if (result.ok) toast(t('export.done', { path: result.path }), 'success')
+    else if (result.code === 'error') toast(t('export.failed', { message: result.message ?? '' }), 'danger')
   }
 
   const counts = {
@@ -735,7 +750,7 @@ export function Interviews() {
                       variant="primary"
                       size="sm"
                       className="gap-1.5"
-                      onClick={() => toast(t('interviews.calendarToast'), 'success')}
+                      onClick={() => void addToCalendar()}
                     >
                       <CalendarPlus size={12} />
                       {t('interviews.addCalendar')}

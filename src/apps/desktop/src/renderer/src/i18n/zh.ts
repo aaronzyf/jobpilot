@@ -183,6 +183,43 @@ export const zh = {
     benefitQuotaDesc: '为高频匹配与求职信撰写提供独立额度。'
   },
 
+  // 导出文件的列名与提示：文件名、CSV 表头、日历事件都在这里
+  export: {
+    jobCompany: '公司',
+    jobTitle: '职位',
+    jobLocation: '地点',
+    jobWorkMode: '工作方式',
+    jobEmployment: '雇佣类型',
+    jobSalary: '薪资',
+    jobSource: '渠道',
+    jobPostedAt: '发布时间',
+    jobScore: '匹配分',
+    jobApplicants: '申请人数',
+    jobSaved: '已收藏',
+    yes: '是',
+    no: '否',
+    appCompany: '公司',
+    appTitle: '职位',
+    appStatus: '状态',
+    appChannel: '投递方式',
+    appSubmittedAt: '投递时间',
+    appScore: '匹配分',
+    appTo: '收件人',
+    appSubject: '主题',
+    appError: '失败原因',
+    icsSummary: '面试 · {company} · {title}',
+    icsRound: '轮次：第 {index} 轮（{round}）',
+    icsFormat: '形式：{format}',
+    icsInterviewers: '面试官：{people}',
+    icsNote: '备注：{note}',
+    icsJobLink: '岗位：{company} · {title}',
+    done: '已导出到 {path}',
+    backupDone: '备份已保存到 {path}',
+    failed: '导出失败：{message}',
+    backupFailed: '备份失败：{message}',
+    openDirFailed: '打不开数据目录'
+  },
+
   userCenter: {
     title: '用户中心',
     desc: '账号资料、邮箱验证与登录设备',
@@ -1088,6 +1125,7 @@ export const zh = {
     authCode: '授权码',
     authCodeHint: '非登录密码',
     sendTest: '发送测试邮件',
+    testNotAvailable: '发信功能尚未接入，SMTP 配置不会被真正使用',
     toastTest: '已向 {email} 发送测试邮件',
     toastSaved: '配置已保存',
 

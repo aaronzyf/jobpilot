@@ -7,6 +7,7 @@ import { registerDataChannels } from './ipc/data-channels'
 import { registerStorageChannels } from './ipc/storage-channels'
 import { clearEntries, isEnabled, listEntries, setEnabled, subscribe } from './data/local/sqlLog'
 import { emit, registerInvoke, registerSend } from './ipc'
+import { backupDatabase, openDataDir, saveText } from './files'
 import { startMatching, stopMatching } from './matching/engine'
 
 const isMac = process.platform === 'darwin'
@@ -277,6 +278,11 @@ function registerIpc(): void {
     dataDir: app.getPath('userData'),
     dbFile: databaseTarget().file
   }))
+
+  // 导出、备份、打开目录都只有主进程能做：渲染层没有绝对路径也没有写盘权限
+  registerInvoke('file:save-text', (_e, payload) => saveText(payload.name, payload.content))
+  registerInvoke('file:backup-db', () => backupDatabase())
+  registerInvoke('shell:open-data-dir', () => openDataDir())
 
   /**
    * 渲染层把「用户选择」而不是「解析结果」送过来：

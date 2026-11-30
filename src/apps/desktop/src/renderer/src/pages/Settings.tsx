@@ -27,6 +27,13 @@ import { Block, Row } from '@/components/settings/layout'
 import { APP_VERSION } from '@/generated/version'
 import { LANGS, useI18n, type TKey } from '@/i18n'
 import { FONT_SCALES, FONT_SCALE_VALUES, useDisplay, type FontScale } from '@/lib/display'
+import {
+  applicationsCsv,
+  applicationsFileName,
+  jobsCsv,
+  jobsFileName,
+  saveText
+} from '@/lib/export'
 import { useApp } from '@/lib/store'
 import { useTheme } from '@/lib/theme'
 import { cn } from '@/lib/utils'
@@ -54,6 +61,7 @@ export function Settings() {
   const {
     toast,
     candidates,
+    candidateId,
     jobs,
     applications,
     resetData,
@@ -88,6 +96,44 @@ export function Settings() {
       setDbPath(`${info.dataDir}/${info.dbFile}`)
     })
   }, [])
+
+  /**
+   * 导出与备份。
+   *
+   * 用户点「取消」是正常操作，只在真出错时提示；成功时把落点路径带出来，
+   * 否则用户点完不知道文件去哪了。
+   */
+  const runExport = async (
+    run: () => ReturnType<typeof saveText>,
+    successKey: TKey,
+    failKey: TKey
+  ) => {
+    const result = await run()
+    if (result.ok) {
+      toast(t(successKey, { path: result.path }), 'success')
+      return
+    }
+    if (result.code === 'canceled') return
+    toast(t(failKey, { message: result.message ?? '' }), 'danger')
+  }
+
+  const exportJobs = () =>
+    void runExport(() => saveText(jobsFileName(), jobsCsv(jobs, candidateId, t)), 'export.done', 'export.failed')
+
+  const exportApplications = () =>
+    void runExport(
+      () => saveText(applicationsFileName(), applicationsCsv(applications, jobs, t)),
+      'export.done',
+      'export.failed'
+    )
+
+  const backupDb = () =>
+    void runExport(() => ipc.call('file:backup-db'), 'export.backupDone', 'export.backupFailed')
+
+  const openDataDir = async () => {
+    const opened = await ipc.call('shell:open-data-dir')
+    if (!opened) toast(t('export.openDirFailed'), 'danger')
+  }
 
   return (
     <div className="flex h-full min-h-0">
@@ -297,7 +343,7 @@ export function Settings() {
                       size="sm"
                       className="gap-1.5"
                       disabled={!c.smtp}
-                      onClick={() => toast(t('settings.toastTest', { email: c.email }), 'success')}
+                      onClick={() => toast(t('settings.testNotAvailable'), 'warning')}
                     >
                       <Send size={11} />
                       {t('settings.sendTest')}
@@ -400,11 +446,7 @@ export function Settings() {
               <StorageSettings />
               <Block title={t('settings.localDbTitle')} desc={t('settings.localDbDesc')}>
                 <Row label={t('settings.filePath')} desc={dbPath}>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => toast(t('settings.toastOpenDir'), 'default')}
-                  >
+                  <Button variant="ghost" size="sm" onClick={() => void openDataDir()}>
                     {t('settings.openDir')}
                   </Button>
                 </Row>
@@ -437,25 +479,13 @@ export function Settings() {
 
               <Block title={t('settings.backupTitle')} desc={t('settings.backupDesc')}>
                 <div className="flex gap-1.5 border-t border-line px-4 py-3">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => toast(t('settings.toastBackup'), 'success')}
-                  >
+                  <Button variant="outline" size="sm" onClick={() => void backupDb()}>
                     {t('settings.backupNow')}
                   </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => toast(t('settings.toastExportApps'), 'success')}
-                  >
+                  <Button variant="ghost" size="sm" onClick={() => void exportApplications()}>
                     {t('settings.exportApps')}
                   </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => toast(t('settings.toastExportJobs'), 'success')}
-                  >
+                  <Button variant="ghost" size="sm" onClick={() => void exportJobs()}>
                     {t('settings.exportJobs')}
                   </Button>
                 </div>
