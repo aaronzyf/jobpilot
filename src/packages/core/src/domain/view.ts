@@ -309,6 +309,15 @@ export interface SidebarSnapshot {
   activeCandidateId: string
   unreadTotal: number
   pendingInterviews: number
+  /**
+   * 侧栏角标：全库统计，与当前页下发什么切片无关。
+   *
+   * 之前角标由界面拿当前页的岗位 / 投递数组现算，切到不下载这两份数据的
+   * 页面（求职者、设置）就变成 0，看上去像「待办清空了」。数字挪到主进程算，
+   * 换页不再影响。
+   */
+  pendingApply: number
+  pendingConfirm: number
   /** 后台匹配最近一轮结果；禁用档案保留旧记录，便于回看 */
   matchRuns: Record<string, MatchRunView>
   revision: number

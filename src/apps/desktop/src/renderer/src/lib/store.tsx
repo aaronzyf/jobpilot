@@ -46,6 +46,8 @@ const EMPTY_SIDEBAR: SidebarSnapshot = {
   activeCandidateId: '',
   unreadTotal: 0,
   pendingInterviews: 0,
+  pendingApply: 0,
+  pendingConfirm: 0,
   matchRuns: {},
   revision: 0
 }
@@ -128,6 +130,8 @@ interface AppState {
   /** 侧栏角标直接取全库统计，不受当前页筛选影响 */
   unreadTotal: number
   pendingInterviews: number
+  pendingApply: number
+  pendingConfirm: number
 
   candidateId: string
   candidate: CandidateView
@@ -500,6 +504,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       filterIds: snapshotView.filterIds ?? null,
       unreadTotal: snapshotSidebar.unreadTotal,
       pendingInterviews: snapshotSidebar.pendingInterviews,
+      pendingApply: snapshotSidebar.pendingApply,
+      pendingConfirm: snapshotSidebar.pendingConfirm,
       candidateId: effectiveCandidateId,
       candidate,
       setCandidateId,

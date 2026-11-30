@@ -30,6 +30,8 @@ import {
   toSourceViews
 } from '../mappers'
 import {
+  countPendingApply,
+  countPendingConfirm,
   countPendingInterviews,
   countUnreadMessages,
   getSetting,
@@ -106,8 +108,8 @@ function metricsOf(handle: DatabaseHandle) {
 }
 
 /**
- * 侧栏常驻数据：未读数和待确认邀约用 COUNT 直接查库，
- * 不依赖当前页列表——岗位页筛选时角标仍是全库真实数字。
+ * 侧栏常驻数据：未读数、待确认邀约、待投与待确认都用 COUNT 直接查库，
+ * 不依赖当前页列表——角标每页都要显示，而列表切片只在对应页面下发。
  */
 export function readSidebar(handle: DatabaseHandle): SidebarSnapshot {
   const stats = candidateStatsOf(
@@ -116,13 +118,16 @@ export function readSidebar(handle: DatabaseHandle): SidebarSnapshot {
   )
   const candidates = toCandidateViews(listCandidates(handle), stats)
   const active = getSetting<string>(handle, 'active_candidate_id')
+  const activeCandidateId =
+    active && candidates.some((c) => c.id === active) ? active : (candidates[0]?.id ?? '')
   return {
     candidates,
     sources: toSourceViews(listSources(handle)),
-    activeCandidateId:
-      active && candidates.some((c) => c.id === active) ? active : (candidates[0]?.id ?? ''),
+    activeCandidateId,
     unreadTotal: countUnreadMessages(handle),
     pendingInterviews: countPendingInterviews(handle),
+    pendingApply: countPendingApply(handle, activeCandidateId),
+    pendingConfirm: countPendingConfirm(handle),
     matchRuns: toMatchRunViews(listMatchRuns(handle)),
     revision: getSetting<number>(handle, 'revision') ?? 0
   }
