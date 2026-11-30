@@ -225,7 +225,7 @@ function AccountMenu() {
 }
 
 export function Topbar() {
-  const { page, go, setPaletteOpen, toast, refresh, openSettingsSection } = useApp()
+  const { page, go, setPaletteOpen, toast, refresh, openSettingsSection, pendingConfirm } = useApp()
   const { t } = useI18n()
   const [syncGuide, setSyncGuide] = useState(false)
   const info = pageInfo[page]
@@ -247,13 +247,28 @@ export function Topbar() {
           <Kbd>⌘K</Kbd>
         </button>
 
+        {/*
+          铃铛只报真实待办：以前红点常亮、提示写死「待确认 3 条」，
+          待办清空后依然亮着，等于把提示变成了装饰。
+        */}
         <button
           onClick={() => go('applications')}
           className="relative flex h-7 w-7 items-center justify-center rounded-md text-fg-muted transition-colors hover:bg-surface-3 hover:text-fg"
-          title={t('topbar.pendingCount', { n: 3 })}
+          title={
+            pendingConfirm > 0
+              ? t('topbar.pendingCount', { n: pendingConfirm })
+              : t('topbar.pendingNone')
+          }
+          aria-label={
+            pendingConfirm > 0
+              ? t('topbar.pendingCount', { n: pendingConfirm })
+              : t('topbar.pendingNone')
+          }
         >
           <Bell size={14} strokeWidth={1.7} />
-          <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-warning ring-2 ring-bg" />
+          {pendingConfirm > 0 ? (
+            <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-warning ring-2 ring-bg" />
+          ) : null}
         </button>
 
         <Button
