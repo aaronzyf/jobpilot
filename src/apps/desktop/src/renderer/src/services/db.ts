@@ -5,6 +5,7 @@ import type {
   InterviewStatus,
   LoadResult,
   ResumeView,
+  SourceConfigValues,
   ViewQuery
 } from '@core'
 import { ipc } from './ipc'
@@ -62,5 +63,21 @@ export const dbService = {
     patch: CandidateProfilePatch
   ): Promise<LoadResult> => ipc.call('db:set-candidate-profile', { query, id, patch }),
 
-  reset: (query: ViewQuery): Promise<LoadResult> => ipc.call('db:reset', query)
+  reset: (query: ViewQuery): Promise<LoadResult> => ipc.call('db:reset', query),
+
+  /** 渠道配置：打开表单时才读，字段键由渠道自己的声明决定 */
+  getSourceConfig: (sourceId: string): Promise<SourceConfigValues> =>
+    ipc.call('db:get-source-config', { sourceId }),
+
+  saveSourceConfig: (
+    query: ViewQuery,
+    sourceId: string,
+    values: SourceConfigValues
+  ): Promise<LoadResult> => ipc.call('db:set-source-config', { query, sourceId, values }),
+
+  setSourceEnabled: (
+    query: ViewQuery,
+    sourceId: string,
+    enabled: boolean
+  ): Promise<LoadResult> => ipc.call('db:set-source-enabled', { query, sourceId, enabled })
 }

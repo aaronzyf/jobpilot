@@ -4,6 +4,7 @@ import type {
   ApplicationStatus,
   CandidateProfilePatch,
   InterviewStatus,
+  SourceConfigValues,
   ViewKey,
   ViewQuery
 } from '@core'
@@ -319,4 +320,43 @@ export function registerDbIpc(): void {
     requestMatching()
     return result
   })
+
+  registerInvoke('db:get-source-config', (_e, payload) => {
+    if (!payload || typeof payload.sourceId !== 'string') return {}
+    return service.readSourceConfig(requireHandle(), payload.sourceId)
+  })
+
+  registerInvoke('db:set-source-config', (_e, payload) => {
+    const h = requireHandle()
+    const query = queryOf(payload?.query)
+    if (!payload || typeof payload.sourceId !== 'string') return service.readAfterWrite(h, query)
+    const values = configValuesOf(payload.values)
+    if (!values) return service.readAfterWrite(h, query)
+    return service.setSourceConfig(h, query, payload.sourceId, values)
+  })
+
+  registerInvoke('db:set-source-enabled', (_e, payload) => {
+    const h = requireHandle()
+    const query = queryOf(payload?.query)
+    if (!payload || typeof payload.sourceId !== 'string' || typeof payload.enabled !== 'boolean')
+      return service.readAfterWrite(h, query)
+    return service.setSourceEnabled(h, query, payload.sourceId, payload.enabled)
+  })
+}
+
+/**
+ * 渠道配置值来自表单，形状不可信：只收标量，键名限长，
+ * 避免半截对象或超长字符串被原样写进键值表。
+ */
+function configValuesOf(value: unknown): SourceConfigValues | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null
+  const out: SourceConfigValues = {}
+  for (const [key, raw] of Object.entries(value as Record<string, unknown>)) {
+    if (!key || key.length > 64) return null
+    if (typeof raw === 'string') out[key] = raw.slice(0, 4000)
+    else if (typeof raw === 'number' && Number.isFinite(raw)) out[key] = raw
+    else if (typeof raw === 'boolean') out[key] = raw
+    else return null
+  }
+  return out
 }

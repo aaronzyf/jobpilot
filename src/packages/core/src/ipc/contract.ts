@@ -4,6 +4,7 @@ import type {
   InterviewStatus
 } from '../domain/types'
 import type { AppSnapshot, LoadResult, MatchRunView, ResumeView, ViewQuery } from '../domain/view'
+import type { SourceConfigValues } from '../source/config'
 
 /**
  * 跨进程的唯一契约。
@@ -87,6 +88,20 @@ export interface InvokeContract {
   }
   'db:reset': {
     req: ViewQuery
+    res: LoadResult
+  }
+  /** 渠道配置：表单里的字段值，键由渠道自己的表单声明决定 */
+  'db:get-source-config': {
+    req: { sourceId: string }
+    res: SourceConfigValues
+  }
+  'db:set-source-config': {
+    req: { query: ViewQuery; sourceId: string; values: SourceConfigValues }
+    res: LoadResult
+  }
+  /** 列表里的启用开关：不打开表单，直接落库 */
+  'db:set-source-enabled': {
+    req: { query: ViewQuery; sourceId: string; enabled: boolean }
     res: LoadResult
   }
   'sql-log:list': {

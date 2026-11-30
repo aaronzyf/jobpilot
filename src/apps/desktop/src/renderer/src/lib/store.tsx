@@ -20,6 +20,7 @@ import type {
   MatchRunView,
   ResumeView,
   SidebarSnapshot,
+  SourceConfigValues,
   ViewQuery,
   ViewSnapshot
 } from '@core'
@@ -133,6 +134,10 @@ interface AppState {
   saveCandidateProfile: (id: string, patch: CandidateProfilePatch) => void
   /** 读简历预览：点开才查库，返回 null 表示这份简历还没解析 */
   loadResume: (candidateId: string) => Promise<ResumeView | null>
+  /** 渠道配置：表单字段值按渠道声明读取与保存 */
+  loadSourceConfig: (sourceId: string) => Promise<SourceConfigValues>
+  saveSourceConfig: (sourceId: string, values: SourceConfigValues) => Promise<boolean>
+  setSourceEnabled: (sourceId: string, enabled: boolean) => void
 
   readIds: string[]
   markRead: (ids: string[]) => void
@@ -313,6 +318,35 @@ export function AppProvider({ children }: { children: ReactNode }) {
     []
   )
 
+  /** 渠道配置：打开表单才读，保存后回传侧栏与当前页 */
+  const loadSourceConfig = useCallback(
+    (sourceId: string) => dbService.getSourceConfig(sourceId),
+    []
+  )
+
+  /** 渠道配置：保存走真实写库，返回是否成功，界面据此提示 */
+  const saveSourceConfig = useCallback(
+    async (sourceId: string, values: SourceConfigValues): Promise<boolean> => {
+      try {
+        const next = await dbService.saveSourceConfig(queryRef.current, sourceId, values)
+        setSidebar(next.sidebar)
+        setView(next.view)
+        return true
+      } catch (e) {
+        console.error('[db]', e)
+        return false
+      }
+    },
+    []
+  )
+
+  const setSourceEnabled = useCallback(
+    (sourceId: string, enabled: boolean) => {
+      void apply((q) => dbService.setSourceEnabled(q, sourceId, enabled))
+    },
+    [apply]
+  )
+
   const markRead = useCallback(
     (ids: string[]) => {
       // 串行发：并发写同一批消息时，后返回的快照可能覆盖前一次的已读结果
@@ -437,6 +471,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setCandidateEnabled,
       saveCandidateProfile,
       loadResume,
+      loadSourceConfig,
+      saveSourceConfig,
+      setSourceEnabled,
       readIds,
       markRead,
       markAllRead,
@@ -480,6 +517,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setCandidateEnabled,
     saveCandidateProfile,
     loadResume,
+    loadSourceConfig,
+    saveSourceConfig,
+    setSourceEnabled,
     readIds,
     markRead,
     markAllRead,

@@ -3,6 +3,7 @@ import type {
   CandidateProfilePatch,
   InterviewStatus,
   LoadResult,
+  SourceConfigValues,
   ViewQuery
 } from '@core'
 import type { DatabaseHandle } from '../index'
@@ -17,6 +18,8 @@ import {
   setBookmark,
   setCandidateEnabled as updateCandidateEnabled,
   setSetting,
+  setSourceRuntime,
+  sourceConfigKey,
   updateApplicationStatus,
   updateCandidateProfile,
   updateInterviewStatus
@@ -118,6 +121,32 @@ export function setCandidateProfile(
   patch: CandidateProfilePatch
 ): LoadResult {
   return after(handle, query, () => updateCandidateProfile(handle, id, patch))
+}
+
+/** 保存渠道配置：字段值存键值表，启用状态与刷新间隔写回渠道表本身 */
+export function setSourceConfig(
+  handle: DatabaseHandle,
+  query: ViewQuery,
+  sourceId: string,
+  values: SourceConfigValues
+): LoadResult {
+  return after(handle, query, () => {
+    setSetting(handle, sourceConfigKey(sourceId), values)
+    const interval = values.intervalMin
+    if (typeof interval === 'number' && interval > 0) {
+      setSourceRuntime(handle, sourceId, { intervalMin: interval })
+    }
+  })
+}
+
+/** 列表里的启用开关：不打开表单，直接落库 */
+export function setSourceEnabled(
+  handle: DatabaseHandle,
+  query: ViewQuery,
+  sourceId: string,
+  enabled: boolean
+): LoadResult {
+  return after(handle, query, () => setSourceRuntime(handle, sourceId, { enabled }))
 }
 
 /** 清空业务表并重新灌种子 */

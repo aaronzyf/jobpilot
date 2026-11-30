@@ -5,6 +5,7 @@ import type {
   RawJobSummary,
   SourceMeta
 } from '../domain/types'
+import type { SourceConfigSchema } from './config'
 
 // ---------------------------------------------------------------- 运行时上下文
 
@@ -133,6 +134,11 @@ export interface JobSource {
   readonly detail?: DetailProvider
   readonly normalizer: JobNormalizer
   readonly apply?: ApplyProvider
+  /**
+   * 渠道自己的配置表单。界面按它渲染「专属配置」分组，
+   * 新增渠道只需在这里声明字段，设置页无需改动。
+   */
+  readonly configSchema?: SourceConfigSchema
 }
 
 // ---------------------------------------------------------------- 启动自检

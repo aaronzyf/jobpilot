@@ -3,6 +3,7 @@ import type {
   LoadResult,
   ResumeView,
   SidebarSnapshot,
+  SourceConfigValues,
   ViewQuery,
   ViewSnapshot
 } from '@core'
@@ -48,6 +49,7 @@ import {
   listSavedViews,
   listSources,
   listSubmissions,
+  sourceConfigKey,
   queryApplicationIds,
   queryConversationIds,
   queryInterviewIds,
@@ -244,4 +246,19 @@ export function readSnapshot(handle: DatabaseHandle): AppSnapshot {
     matchRuns: toMatchRunViews(listMatchRuns(handle)),
     revision: getSetting<number>(handle, 'revision') ?? 0
   }
+}
+
+/**
+ * 渠道配置值：只读键值表，不校验字段是否属于该渠道——
+ * 表单声明在渲染层，主进程不认识具体字段，避免两边各维护一份。
+ */
+export function readSourceConfig(handle: DatabaseHandle, sourceId: string): SourceConfigValues {
+  const stored = getSetting<SourceConfigValues>(handle, sourceConfigKey(sourceId))
+  if (!stored || typeof stored !== 'object') return {}
+  // 只回传标量，挡住历史脏数据把对象或数组带进表单
+  return Object.fromEntries(
+    Object.entries(stored).filter(
+      ([, v]) => typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean'
+    )
+  )
 }
