@@ -4,7 +4,6 @@ import {
   Database,
   Info,
   RefreshCw,
-  KeyRound,
   Languages,
   Mail,
   Palette,
@@ -22,10 +21,10 @@ import { GuideDialog } from '@/components/ui/guide'
 import { Switch } from '@/components/ui/switch'
 import { ThemeChoices } from '@/components/layout/ThemeSwitch'
 import { ModelSettings } from '@/components/settings/ModelSettings'
+import { SourceSettings } from '@/components/settings/SourceSettings'
 import { APP_VERSION } from '@/generated/version'
 import { LANGS, useI18n, type TKey } from '@/i18n'
 import { FONT_SCALES, FONT_SCALE_VALUES, useDisplay, type FontScale } from '@/lib/display'
-import { authMeta, relativeLabel, sourceStateMeta } from '@/lib/meta'
 import { useApp } from '@/lib/store'
 import { useTheme } from '@/lib/theme'
 import { cn } from '@/lib/utils'
@@ -98,7 +97,6 @@ export function Settings() {
   const {
     toast,
     candidates,
-    sources,
     jobs,
     applications,
     resetData,
@@ -164,104 +162,19 @@ export function Settings() {
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
-        <div className="mx-auto w-full max-w-[760px] px-5 py-4">
+        {/* 渠道页是左右两栏，需要比其余分组更宽 */}
+        <div
+          className={cn(
+            'mx-auto w-full px-5 py-4',
+            section === 'sources' ? 'max-w-[1000px]' : 'max-w-[760px]'
+          )}
+        >
           {section === 'model' ? (
             <ModelSettings initialMode={llmIntent ?? undefined} />
           ) : null}
 
           {section === 'sources' ? (
-            <div className="space-y-2.5">
-              <Card className="flex items-center gap-3 px-4 py-2.5">
-                <Plug size={13} className="shrink-0 text-fg-subtle" />
-                <div className="min-w-0 flex-1 text-[10.5px] leading-relaxed text-fg-subtle">
-                  {t('settings.sourcesDesc')}
-                </div>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="gap-1.5"
-                  onClick={() => setSourceGuide(true)}
-                >
-                  <Plug size={11} />
-                  {t('settings.addSource')}
-                </Button>
-              </Card>
-
-              {sources.map((s) => {
-                const meta = sourceStateMeta[s.state]
-                return (
-                  <Card key={s.id} className="px-4 py-3">
-                    <div className="flex items-start gap-2.5">
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-1.5">
-                          <span className="text-[12.5px] font-medium text-fg">{s.name}</span>
-                          <Badge tone={s.region === 'cn' ? 'neutral' : 'accent'}>
-                            {s.region === 'cn' ? t('meta.regionCn') : t('meta.regionGlobal')}
-                          </Badge>
-                          <Badge tone={meta.tone} dot>
-                            {t(meta.labelKey)}
-                          </Badge>
-                        </div>
-                        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[10.5px] text-fg-subtle">
-                          <span>{t('settings.authMethod', { v: t(authMeta[s.auth]) })}</span>
-                          <span>{t('settings.account', { v: s.account })}</span>
-                          <span>{t('settings.detailCap', { v: s.capabilities.join(' / ') })}</span>
-                        </div>
-                      </div>
-                      <Switch
-                        checked={s.state !== 'paused'}
-                        onChange={(v) =>
-                          toast(
-                            v
-                              ? t('settings.toastEnabled', { name: s.name })
-                              : t('settings.toastPaused', { name: s.name }),
-                            'default'
-                          )
-                        }
-                      />
-                    </div>
-
-                    <div className="mt-2.5 flex items-end gap-2">
-                      <Field label={t('settings.refresh')} className="w-[132px]">
-                        <Select defaultValue={String(s.intervalMin)} className="h-7 text-[11px]">
-                          <option value="15">{t('settings.every15')}</option>
-                          <option value="30">{t('settings.every30')}</option>
-                          <option value="60">{t('settings.every1h')}</option>
-                          <option value="120">{t('settings.every2h')}</option>
-                          <option value="360">{t('settings.every6h')}</option>
-                        </Select>
-                      </Field>
-                      <Field label={t('settings.limitLabel')} className="w-[92px]">
-                        <Input defaultValue="100" className="h-7 text-[11px]" />
-                      </Field>
-                      <div className="flex-1 pb-0.5 text-[10px] leading-relaxed text-fg-subtle">
-                        {t('settings.runSummary', {
-                          last: s.lastRunAt ? relativeLabel(lang, s.lastRunAt) : '—',
-                          next: s.nextRunAt ? relativeLabel(lang, s.nextRunAt) : t('settings.relogin'),
-                          n: s.found
-                        })}
-                      </div>
-                      <Button
-                        variant={s.state === 'error' ? 'primary' : 'outline'}
-                        size="sm"
-                        className="gap-1.5"
-                        onClick={() =>
-                          toast(
-                            s.state === 'error'
-                              ? t('settings.toastRelogin', { name: s.name })
-                              : t('settings.toastSavedSource', { name: s.name }),
-                            'success'
-                          )
-                        }
-                      >
-                        {s.state === 'error' ? <KeyRound size={11} /> : null}
-                        {s.state === 'error' ? t('settings.relogin') : t('settings.config')}
-                      </Button>
-                    </div>
-                  </Card>
-                )
-              })}
-            </div>
+            <SourceSettings onAddSource={() => setSourceGuide(true)} />
           ) : null}
 
           {section === 'delivery' ? (
