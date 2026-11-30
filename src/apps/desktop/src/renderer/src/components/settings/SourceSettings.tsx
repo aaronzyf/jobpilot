@@ -1,5 +1,5 @@
-import { useCallback, useMemo, useState } from 'react'
-import type { ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { Plug, RotateCcw } from 'lucide-react'
 import type {
   SourceConfigField,
@@ -70,6 +70,13 @@ const INTERVAL_KEYS: Record<number, TKey> = {
   360: 'settings.every6h'
 }
 
+/** 打开表单后左列收窄到的宽度（不含右侧 16px 间距） */
+const COL_W = 196
+/** 收窄/展开与内容折叠统一的缓动，保持一处可改 */
+const EASE = 'duration-300 ease-[cubic-bezier(.22,.61,.36,1)]'
+/** 关闭时表单淡出的时长，之后才放开左列宽度 */
+const LEAVE_MS = 120
+
 export function SourceSettings({ onAddSource }: { onAddSource: () => void }) {
   const { sources, toast, loadSourceConfig, saveSourceConfig, setSourceEnabled } = useApp()
   const { t, lang } = useI18n()
@@ -81,10 +88,35 @@ export function SourceSettings({ onAddSource }: { onAddSource: () => void }) {
   const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
 
+  /** 容器实际可用宽度：百分比与固定宽之间无法过渡，量成像素才能animate */
+  const wrapRef = useRef<HTMLDivElement>(null)
+  const [fullWidth, setFullWidth] = useState<number | null>(null)
+
+  useEffect(() => {
+    const el = wrapRef.current
+    if (!el) return
+    const ro = new ResizeObserver(([entry]) => setFullWidth(entry.contentRect.width))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+
+  /** 关闭时先让表单淡出，再放开宽度，避免内容被瞬间压扁 */
+  const [leaving, setLeaving] = useState(false)
+  const leaveTimer = useRef<number | null>(null)
+
+  useEffect(
+    () => () => {
+      if (leaveTimer.current) window.clearTimeout(leaveTimer.current)
+    },
+    []
+  )
+
   const active = sources.find((s) => s.id === openId) ?? null
 
   const openForm = useCallback(
     async (id: string) => {
+      if (leaveTimer.current) window.clearTimeout(leaveTimer.current)
+      setLeaving(false)
       setOpenId(id)
       setLoading(true)
       setValues({})
@@ -97,9 +129,14 @@ export function SourceSettings({ onAddSource }: { onAddSource: () => void }) {
   )
 
   const closeForm = useCallback(() => {
-    setOpenId(null)
-    setValues({})
-    setStored({})
+    setLeaving(true)
+    if (leaveTimer.current) window.clearTimeout(leaveTimer.current)
+    leaveTimer.current = window.setTimeout(() => {
+      setOpenId(null)
+      setLeaving(false)
+      setValues({})
+      setStored({})
+    }, LEAVE_MS)
   }, [])
 
   /** 表单字段 = 公共字段 + 该渠道自己声明的字段 */
@@ -187,74 +224,68 @@ export function SourceSettings({ onAddSource }: { onAddSource: () => void }) {
     toast(t('settings.sourceSaved', { name: active.name }), 'success')
   }
 
+  /** 点渠道行：没开表单就是打开，已开着就是换一个；脏数据先拦一道 */
+  const activate = (id: string) => {
+    if (id === openId) return
+    if (openId && dirty) {
+      toast(t('settings.sourceDirtyBlock'), 'warning')
+      return
+    }
+    void openForm(id)
+  }
+
   return (
-    <div className="mx-auto flex w-full max-w-[880px] items-start gap-4">
-      {/* 左：渠道列表。打开表单后收窄成窄栏 */}
-      <div className={cn('min-w-0', openId ? 'w-[196px] shrink-0' : 'w-full')}>
+    <div ref={wrapRef} className="mx-auto flex w-full max-w-[880px] items-start">
+      {/* 左列：整行卡片与窄栏是同一批节点，宽度和内容一起过渡，不换组件 */}
+      <div
+        className={cn('min-w-0 shrink-0 transition-all', EASE)}
+        style={{
+          width: openId ? COL_W + 16 : (fullWidth ?? '100%'),
+          paddingRight: openId ? 16 : 0
+        }}
+      >
         <div className="mb-2 flex items-center justify-between gap-2">
-          <div className="text-[10px] uppercase tracking-wider text-fg-subtle">
+          <div className="truncate text-[10px] uppercase tracking-wider text-fg-subtle">
             {t('settings.sourceListTitle')}
           </div>
-          <Button variant="outline" size="sm" className="gap-1.5" onClick={onAddSource}>
-            <Plug size={11} />
-            {t('settings.addSource')}
-          </Button>
+          {/* 窄栏放不下：收成 0 宽而不是直接消失，跟列宽同步动画 */}
+          <div
+            className={cn('shrink-0 overflow-hidden transition-all', EASE)}
+            style={{ maxWidth: openId ? 0 : 120, opacity: openId ? 0 : 1 }}
+          >
+            <Button variant="outline" size="sm" className="gap-1.5" onClick={onAddSource}>
+              <Plug size={11} />
+              {t('settings.addSource')}
+            </Button>
+          </div>
         </div>
 
-        {openId ? (
-          <div className="space-y-1">
-            {sources.map((s) => (
-              <button
-                key={s.id}
-                onClick={() => {
-                  if (s.id === openId) return
-                  // 未保存就切走会静默丢掉刚填的内容，先提示
-                  if (dirty) {
-                    toast(t('settings.sourceDirtyBlock'), 'warning')
-                    return
-                  }
-                  void openForm(s.id)
-                }}
-                className={cn(
-                  'flex w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-left transition-colors',
-                  s.id === openId ? 'bg-surface-3 text-fg' : 'text-fg-muted hover:bg-surface-2'
-                )}
-              >
-                <span
-                  className={cn(
-                    'h-1.5 w-1.5 shrink-0 rounded-full',
-                    sourceStateMeta[s.state].dot
-                  )}
-                />
-                <span className="min-w-0 flex-1 truncate text-[12px]">{s.name}</span>
-                <Switch
-                  size="sm"
-                  checked={s.enabled}
-                  onChange={(v) => setSourceEnabled(s.id, v)}
-                />
-              </button>
-            ))}
+        <div
+          className={cn('overflow-hidden transition-all', EASE)}
+          style={{ maxHeight: openId ? 0 : 40, opacity: openId ? 0 : 1 }}
+        >
+          <div className="pb-2.5 text-[10.5px] leading-relaxed text-fg-subtle">
+            {t('settings.sourcesDesc')}
           </div>
-        ) : (
-          <div className="space-y-2.5">
-            <div className="text-[10.5px] leading-relaxed text-fg-subtle">
-              {t('settings.sourcesDesc')}
-            </div>
-            {sources.map((s) => (
-              <SourceCard
-                key={s.id}
-                source={s}
-                onConfig={() => void openForm(s.id)}
-                onToggle={(v) => setSourceEnabled(s.id, v)}
-              />
-            ))}
-          </div>
-        )}
+        </div>
+
+        <div className="space-y-2">
+          {sources.map((s) => (
+            <SourceRow
+              key={s.id}
+              source={s}
+              expanded={!openId}
+              selected={s.id === openId}
+              onOpen={() => activate(s.id)}
+              onToggle={(v) => setSourceEnabled(s.id, v)}
+            />
+          ))}
+        </div>
       </div>
 
       {/* 右：表单。没打开时不渲染，列表保持整行 */}
       {openId && active ? (
-        <Card className="min-w-0 flex-1">
+        <Card className={cn('min-w-0 flex-1', leaving ? 'anim-fade-out' : 'anim-slide')}>
           <div className="flex items-start justify-between gap-3 border-b border-line px-4 py-3">
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
@@ -459,31 +490,122 @@ function FieldRow({
   )
 }
 
-function SourceCard({
+/**
+ * 一条渠道：宽态是详情卡片，窄态是单行。
+ * 两态共用同一批节点，靠 padding / 折叠块 / 徽标宽度过渡完成变形，
+ * 这样打开表单时列表是「收缩」而不是换成另一个页面。
+ */
+function SourceRow({
   source,
-  onConfig,
+  expanded,
+  selected,
+  onOpen,
   onToggle
 }: {
   source: SourceView
-  onConfig: () => void
+  expanded: boolean
+  selected: boolean
+  onOpen: () => void
   onToggle: (v: boolean) => void
 }) {
   const { t, lang } = useI18n()
   const meta = source.enabled ? sourceStateMeta[source.state] : sourceStateMeta.paused
+  /** 只在展开态出现的外围元素：宽度收成 0，不参与窄栏排版 */
+  const aside = (max: number): CSSProperties => ({
+    maxWidth: expanded ? max : 0,
+    opacity: expanded ? 1 : 0
+  })
 
   return (
-    <Card className="px-4 py-3">
-      <div className="flex items-start gap-3">
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-1.5">
-            <span className="text-[12.5px] font-medium text-fg">{source.name}</span>
-            <Badge tone={source.region === 'cn' ? 'neutral' : 'accent'}>
-              {source.region === 'cn' ? t('meta.regionCn') : t('meta.regionGlobal')}
-            </Badge>
-            <Badge tone={meta.tone} dot>
-              {t(meta.labelKey)}
-            </Badge>
-          </div>
+    <div
+      role="button"
+      tabIndex={0}
+      onClick={onOpen}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault()
+          onOpen()
+        }
+      }}
+      className={cn(
+        'relative cursor-pointer overflow-hidden rounded-lg border transition-all',
+        'before:absolute before:left-0 before:top-1.5 before:bottom-1.5 before:w-[2px] before:rounded-full before:bg-accent before:transition-opacity',
+        selected && !expanded ? 'before:opacity-100' : 'before:opacity-0',
+        EASE,
+        expanded
+          ? 'border-line bg-surface px-4 py-3 hover:border-line-strong'
+          : selected
+            ? 'border-transparent bg-surface-3 px-2 py-1.5'
+            : 'border-transparent px-2 py-1.5 hover:bg-surface-2'
+      )}
+    >
+      <div className="flex min-w-0 items-center gap-1.5">
+        <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full', meta.dot)} />
+        <span
+          className={cn(
+            'min-w-0 flex-1 truncate transition-colors',
+            EASE,
+            expanded
+              ? 'text-[12.5px] font-medium text-fg'
+              : selected
+                ? 'text-[12px] text-fg'
+                : 'text-[12px] text-fg-muted'
+          )}
+        >
+          {source.name}
+        </span>
+
+        <div
+          className={cn('flex shrink-0 items-center gap-1.5 overflow-hidden transition-all', EASE)}
+          style={aside(220)}
+        >
+          <Badge tone={source.region === 'cn' ? 'neutral' : 'accent'}>
+            {source.region === 'cn' ? t('meta.regionCn') : t('meta.regionGlobal')}
+          </Badge>
+          <Badge tone={meta.tone} dot>
+            {t(meta.labelKey)}
+          </Badge>
+        </div>
+
+        <div
+          className={cn('flex shrink-0 items-center overflow-hidden transition-all', EASE)}
+          style={aside(76)}
+        >
+          <span className="whitespace-nowrap text-[10.5px] text-fg-subtle">
+            {t('settings.sourceEnabledLabel')}
+          </span>
+        </div>
+
+        <span className="shrink-0" onClick={(e) => e.stopPropagation()}>
+          <Switch size="sm" checked={source.enabled} onChange={onToggle} />
+        </span>
+
+        <div
+          className={cn('shrink-0 overflow-hidden transition-all', EASE)}
+          style={aside(72)}
+        >
+          <span onClick={(e) => e.stopPropagation()}>
+            <Button
+              variant={source.state === 'error' ? 'primary' : 'outline'}
+              size="sm"
+              className="whitespace-nowrap"
+              onClick={onOpen}
+            >
+              {t('settings.config')}
+            </Button>
+          </span>
+        </div>
+      </div>
+
+      {/* 详情行：用 grid 行高 1fr → 0fr 折叠，比直接隐藏多一个高度过渡 */}
+      <div
+        className={cn(
+          'grid transition-all',
+          EASE,
+          expanded ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
+        )}
+      >
+        <div className="min-h-0 overflow-hidden">
           <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[10.5px] text-fg-subtle">
             <span>{t('settings.authMethod', { v: t(authMeta[source.auth]) })}</span>
             <span>{t('settings.account', { v: source.account })}</span>
@@ -497,21 +619,7 @@ function SourceCard({
             })}
           </div>
         </div>
-        <div className="flex shrink-0 items-center gap-2.5">
-          <div className="flex items-center gap-1.5">
-            <span className="text-[10.5px] text-fg-subtle">{t('settings.sourceEnabledLabel')}</span>
-            <Switch size="sm" checked={source.enabled} onChange={onToggle} />
-          </div>
-          <Button
-            variant={source.state === 'error' ? 'primary' : 'outline'}
-            size="sm"
-            className="gap-1.5"
-            onClick={onConfig}
-          >
-            {t('settings.config')}
-          </Button>
-        </div>
       </div>
-    </Card>
+    </div>
   )
 }

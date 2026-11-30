@@ -277,6 +277,17 @@ button {
   }
 }
 
+@keyframes fade-out-right {
+  from {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(10px);
+  }
+}
+
 .anim-fade {
   animation: fade-in 140ms ease-out both;
 }
@@ -288,6 +299,11 @@ button {
 }
 .anim-rise {
   animation: rise 220ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+/* 面板收起：先淡出再让位，跟列表展开衔接 */
+.anim-fade-out {
+  animation: fade-out-right 120ms ease-in both;
+  pointer-events: none;
 }
 
 /* 页面切换时的轻微上浮，避免硬切 */
