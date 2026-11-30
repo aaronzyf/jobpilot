@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useId,
   useLayoutEffect,
   useRef,
   useState,
@@ -22,6 +23,65 @@ function useEscape(active: boolean, onClose: () => void) {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [active, onClose])
+}
+
+/** 可聚焦元素：Tab 顺序按 DOM 顺序走，所以这里只负责找出候选 */
+const FOCUSABLE = [
+  'a[href]',
+  'button:not([disabled])',
+  'input:not([disabled])',
+  'select:not([disabled])',
+  'textarea:not([disabled])',
+  '[tabindex]:not([tabindex="-1"])'
+].join(',')
+
+/**
+ * 把键盘焦点锁在浮层里，关闭后还给打开它的那个元素。
+ *
+ * 只挂 Esc 是不够的：浮层是 fixed 定位的兄弟节点，不是 DOM 里的后续元素，
+ * 焦点还留在背后的页面上，Tab 会一路穿到被遮住的按钮里去。
+ * 焦点也必须在关闭时还回去，否则键盘用户会掉回文档开头。
+ */
+function useFocusTrap<T extends HTMLElement>(active: boolean) {
+  const ref = useRef<T>(null)
+
+  useEffect(() => {
+    if (!active) return
+    const panel = ref.current
+    const previous = document.activeElement as HTMLElement | null
+    // 先落在面板本身：直接跳第一个控件会让 Enter 一按就触发它
+    panel?.focus()
+
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Tab' || !panel) return
+      const items = [...panel.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
+        (el) => el.offsetParent !== null || el === document.activeElement
+      )
+      if (items.length === 0) {
+        e.preventDefault()
+        panel.focus()
+        return
+      }
+      const first = items[0]
+      const last = items[items.length - 1]
+      const onPanel = document.activeElement === panel
+      if (e.shiftKey && (onPanel || document.activeElement === first)) {
+        e.preventDefault()
+        last.focus()
+      } else if (!e.shiftKey && (onPanel || document.activeElement === last)) {
+        e.preventDefault()
+        first.focus()
+      }
+    }
+    // 捕获阶段拦，避免面板内的组件先吃掉 Tab
+    window.addEventListener('keydown', onKey, true)
+    return () => {
+      window.removeEventListener('keydown', onKey, true)
+      if (previous && document.contains(previous)) previous.focus()
+    }
+  }, [active])
+
+  return ref
 }
 
 const widths = {
@@ -59,6 +119,8 @@ export function Dialog({
   width?: keyof typeof widths
 }) {
   useEscape(open, onClose)
+  const panelRef = useFocusTrap<HTMLDivElement>(open)
+  const titleId = useId()
   if (!open) return null
 
   return (
@@ -66,16 +128,21 @@ export function Dialog({
       <div className="fixed inset-0 z-50 flex items-start justify-center px-6 pt-[9vh]">
         <div className="anim-fade absolute inset-0 bg-scrim backdrop-blur-[2px]" onClick={onClose} />
         <div
+          ref={panelRef}
           role="dialog"
           aria-modal="true"
+          aria-labelledby={titleId}
+          tabIndex={-1}
           className={cn(
-            'anim-pop relative flex max-h-[82vh] w-full flex-col overflow-hidden rounded-xl border border-line-strong bg-surface shadow-[0_24px_64px_-12px_rgba(0,0,0,0.7)]',
+            'anim-pop relative flex max-h-[82vh] w-full flex-col overflow-hidden rounded-xl border border-line-strong bg-surface shadow-[0_24px_64px_-12px_rgba(0,0,0,0.7)] outline-none',
             widths[width]
           )}
         >
           <div className="flex items-start justify-between gap-4 border-b border-line px-4 py-3">
             <div className="min-w-0">
-              <div className="text-[13px] font-medium text-fg">{title}</div>
+              <div id={titleId} className="text-[13px] font-medium text-fg">
+                {title}
+              </div>
               {desc ? <div className="mt-0.5 text-[11.5px] text-fg-subtle">{desc}</div> : null}
             </div>
             <button
@@ -115,6 +182,8 @@ export function Sheet({
   width?: number
 }) {
   useEscape(open, onClose)
+  const panelRef = useFocusTrap<HTMLElement>(open)
+  const titleId = useId()
   if (!open) return null
 
   return (
@@ -122,12 +191,19 @@ export function Sheet({
       <div className="fixed inset-0 z-40 flex justify-end">
         <div className="anim-fade absolute inset-0 bg-scrim-soft" onClick={onClose} />
         <aside
-          className="anim-slide relative flex h-full flex-col border-l border-line-strong bg-surface shadow-[-16px_0_48px_-16px_rgba(0,0,0,0.6)]"
+          ref={panelRef}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby={titleId}
+          tabIndex={-1}
+          className="anim-slide relative flex h-full flex-col border-l border-line-strong bg-surface shadow-[-16px_0_48px_-16px_rgba(0,0,0,0.6)] outline-none"
           style={{ width }}
         >
           <div className="flex items-start justify-between gap-4 border-b border-line px-4 py-3">
             <div className="min-w-0">
-              <div className="text-[13px] font-medium text-fg">{title}</div>
+              <div id={titleId} className="text-[13px] font-medium text-fg">
+                {title}
+              </div>
               {desc ? <div className="mt-0.5 text-[11.5px] text-fg-subtle">{desc}</div> : null}
             </div>
             <button
