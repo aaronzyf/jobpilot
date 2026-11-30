@@ -327,7 +327,7 @@ export function Jobs() {
                 size="xs"
                 variant="primary"
                 onClick={() => {
-                  toast(t('jobs.toastBatch', { n: checked.length }), 'success')
+                  toast(t('jobs.toastBatch', { n: checked.length }), 'warning')
                   setChecked([])
                 }}
               >

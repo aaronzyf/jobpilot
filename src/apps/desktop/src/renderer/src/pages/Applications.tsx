@@ -133,7 +133,7 @@ export function Applications() {
               size="sm"
               className="gap-1.5"
               onClick={() =>
-                toast(t('applications.toastConfirmAll', { n: count('pending_confirm') }), 'success')
+                toast(t('applications.toastConfirmAll', { n: count('pending_confirm') }), 'warning')
               }
             >
               <CheckCheck size={12} />

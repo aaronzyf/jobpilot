@@ -338,7 +338,11 @@ export function Dashboard() {
   ]
   const funnelMax = Math.max(1, ...funnel.map((f) => f.value))
 
-  const act = (label: string) => toast(label, 'success')
+  /**
+   * 确认发送与忽略都还没有对应的写入通道，点下去只改本地视图。
+   * 这类提示按 warning 走，不报成功——报「已进入发送队列」是假的。
+   */
+  const notWired = (label: string) => toast(label, 'warning')
 
   return (
     <div className="h-full overflow-y-auto [scrollbar-gutter:stable]">
@@ -437,7 +441,7 @@ export function Dashboard() {
                 disabled={queue.length === 0}
                 onClick={() => {
                   setQueue([])
-                  act(t('dashboard.toastConfirmedAll', { n: 3 }))
+                  notWired(t('dashboard.toastConfirmedAll', { n: queue.length }))
                 }}
               >
                 {t('dashboard.queueConfirmAll')}
@@ -478,7 +482,7 @@ export function Dashboard() {
                         variant="primary"
                         onClick={() => {
                           setQueue((q) => q.filter((id) => id !== jobId))
-                          act(t('dashboard.toastConfirmedOne', { company: job.company, title: job.title }))
+                          notWired(t('dashboard.toastConfirmedOne', { company: job.company, title: job.title }))
                         }}
                       >
                         {t('common.confirm')}
@@ -533,7 +537,7 @@ export function Dashboard() {
                     <div className="h-[3px] w-full overflow-hidden rounded-full bg-surface-3">
                       <div
                         className={cn('h-full rounded-full', tier.bar)}
-                        style={{ width: `${(tier.count / total) * 100}%` }}
+                        style={{ width: total > 0 ? `${(tier.count / total) * 100}%` : '0%' }}
                       />
                     </div>
                   </div>

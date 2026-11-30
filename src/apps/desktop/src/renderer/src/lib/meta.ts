@@ -149,12 +149,25 @@ export function todayLabel(lang: Lang): string {
   }).format(new Date())
 }
 
+/**
+ * 日期字段允许为空：新档案还没解析过简历、投递可能还没有时间。
+ * 空串交给 `new Date('')` 会得到 Invalid Date，再进 `Intl.format` 直接抛
+ * RangeError，整个页面白屏——所以统一在出口兜一层。
+ */
+function parseIso(iso: string): Date | null {
+  if (!iso) return null
+  const date = new Date(iso)
+  return Number.isNaN(date.getTime()) ? null : date
+}
+
 /** 09:42 / 9:42 AM。时间一律从 ISO 现算，不把「今天 09:42」写进数据 */
 export function clockLabel(lang: Lang, iso: string): string {
+  const date = parseIso(iso)
+  if (!date) return '—'
   return new Intl.DateTimeFormat(locale(lang), {
     hour: '2-digit',
     minute: '2-digit'
-  }).format(new Date(iso))
+  }).format(date)
 }
 
 /**
@@ -163,8 +176,9 @@ export function clockLabel(lang: Lang, iso: string): string {
  * 一周以上直接给日期：再往后「9 天前」的信息量不如具体日子。
  */
 export function relativeLabel(lang: Lang, iso: string): string {
-  const target = new Date(iso).getTime()
-  const diffMin = Math.round((target - Date.now()) / 60_000)
+  const target = parseIso(iso)
+  if (!target) return '—'
+  const diffMin = Math.round((target.getTime() - Date.now()) / 60_000)
   const rtf = new Intl.RelativeTimeFormat(locale(lang), { numeric: 'auto', style: 'short' })
   // 未来为正、过去为负；至少按 1 个单位算，避免出现「此刻」
   const signed = (n: number) => (diffMin >= 0 ? Math.max(1, n) : -Math.max(1, n))
@@ -174,9 +188,7 @@ export function relativeLabel(lang: Lang, iso: string): string {
   if (hours < 24) return rtf.format(signed(hours), 'hour')
   const days = Math.round(hours / 24)
   if (days <= 6) return rtf.format(signed(days), 'day')
-  return new Intl.DateTimeFormat(locale(lang), { month: 'short', day: 'numeric' }).format(
-    new Date(iso)
-  )
+  return new Intl.DateTimeFormat(locale(lang), { month: 'short', day: 'numeric' }).format(target)
 }
 
 /**
@@ -184,13 +196,15 @@ export function relativeLabel(lang: Lang, iso: string): string {
  * 不把这种组合写进数据，语言切换时同一个时间戳要能重新拼。
  */
 export function atLabel(lang: Lang, iso: string): string {
+  if (!parseIso(iso)) return '—'
   if (dayDiff(iso) === 0) return clockLabel(lang, iso)
   return `${relativeLabel(lang, iso)} ${clockLabel(lang, iso)}`
 }
 
 /** 按本地日历算天数差：0 = 今天，1 = 昨天。用于消息流里的日期分隔 */
 export function dayDiff(iso: string): number {
-  const then = new Date(iso)
+  const then = parseIso(iso)
+  if (!then) return Number.NaN
   then.setHours(0, 0, 0, 0)
   const now = new Date()
   now.setHours(0, 0, 0, 0)
@@ -199,14 +213,16 @@ export function dayDiff(iso: string): number {
 
 /** 分隔条上的短日期：11月25日 / Nov 25 */
 export function dayLabel(lang: Lang, iso: string): string {
-  return new Intl.DateTimeFormat(locale(lang), { month: 'short', day: 'numeric' }).format(
-    new Date(iso)
-  )
+  const date = parseIso(iso)
+  if (!date) return '—'
+  return new Intl.DateTimeFormat(locale(lang), { month: 'short', day: 'numeric' }).format(date)
 }
 
 /** 周六 / Sat */
 export function weekdayLabel(lang: Lang, iso: string): string {
-  return new Intl.DateTimeFormat(locale(lang), { weekday: 'short' }).format(new Date(iso))
+  const date = parseIso(iso)
+  if (!date) return '—'
+  return new Intl.DateTimeFormat(locale(lang), { weekday: 'short' }).format(date)
 }
 
 /**
