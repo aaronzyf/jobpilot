@@ -1,7 +1,7 @@
-import init0000 from '../../../drizzle/0000_smiling_zuras.sql?raw'
-import candidateMatching0001 from '../../../drizzle/0001_candidate_matching.sql?raw'
-import pop3MailConfig0002 from '../../../drizzle/0002_pop3_mail_config.sql?raw'
-import resumeDocuments0003 from '../../../drizzle/0003_resume_documents.sql?raw'
+import init0000 from '../../../../drizzle/0000_smiling_zuras.sql?raw'
+import candidateMatching0001 from '../../../../drizzle/0001_candidate_matching.sql?raw'
+import pop3MailConfig0002 from '../../../../drizzle/0002_pop3_mail_config.sql?raw'
+import resumeDocuments0003 from '../../../../drizzle/0003_resume_documents.sql?raw'
 
 /**
  * 迁移清单。

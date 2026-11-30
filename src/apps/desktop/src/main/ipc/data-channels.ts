@@ -1,0 +1,254 @@
+import type {
+  ApplicationStatus,
+  CandidateProfilePatch,
+  InterviewStatus,
+  SourceConfigValues,
+  ViewKey,
+  ViewQuery
+} from '@core'
+import { requestMatching } from '../matching/engine'
+import { getLlmSettings, setLlmSettings } from '../settings/llm'
+import { store } from '../data'
+import { registerInvoke } from './registry'
+
+/**
+ * 数据通道注册。
+ *
+ * 这一层只做三件事：校验 IPC 传来的未知形状、取当前端口、调端口。
+ * 它不认识 SQLite，也不认识 HTTP——存储实现换了，这个文件不需要改。
+ *
+ * 参数不合法时回读当前视图，界面照常刷新，不返回 null。
+ */
+
+const PAGES: ViewKey[] = [
+  'dashboard',
+  'jobs',
+  'applications',
+  'messages',
+  'interviews',
+  'candidates',
+  'settings'
+]
+
+const INTERVIEW_STATUSES: InterviewStatus[] = [
+  'invited',
+  'accepted',
+  'rescheduled',
+  'declined',
+  'done',
+  'cancelled'
+]
+
+const APPLICATION_STATUSES: ApplicationStatus[] = [
+  'draft',
+  'pending_confirm',
+  'queued',
+  'sent',
+  'failed',
+  'replied',
+  'rejected'
+]
+
+/** IPC 传来的都是未知形状：这里只做校验，不碰业务与存储 */
+function queryOf(value: unknown): ViewQuery {
+  if (!value || typeof value !== 'object') return { page: 'dashboard' }
+  const q = value as Partial<ViewQuery>
+  return {
+    ...q,
+    page: q.page && PAGES.includes(q.page) ? q.page : 'dashboard'
+  }
+}
+
+/**
+ * 档案配置补丁的校验。IPC 传来的是未知形状：
+ * 这里只做类型与范围检查，缺字段就整份拒绝，避免写进半截数据。
+ */
+function patchOf(value: unknown): CandidateProfilePatch | null {
+  if (!value || typeof value !== 'object') return null
+  const p = value as Partial<CandidateProfilePatch>
+  if (typeof p.name !== 'string' || !p.name.trim()) return null
+  if (typeof p.headline !== 'string' || typeof p.location !== 'string') return null
+  if (!Array.isArray(p.languages) || p.languages.some((l) => typeof l !== 'string')) return null
+  if (typeof p.note !== 'string' || typeof p.email !== 'string') return null
+  if (typeof p.dailyCap !== 'number' || !Number.isInteger(p.dailyCap) || p.dailyCap <= 0)
+    return null
+  const t = p.thresholds
+  if (!t || typeof t !== 'object') return null
+  const auto = (t as { auto?: unknown }).auto
+  const reject = (t as { reject?: unknown }).reject
+  if (typeof auto !== 'number' || typeof reject !== 'number') return null
+  if (auto < 0 || auto > 100 || reject < 0 || reject > 100) return null
+  const smtp = endpointOf(p.smtp)
+  const pop3 = endpointOf(p.pop3)
+  if (p.smtp != null && !smtp) return null
+  if (p.pop3 != null && !pop3) return null
+  if (pop3 && typeof (p.pop3 as { enabled?: unknown }).enabled !== 'boolean') return null
+  return {
+    name: p.name.trim(),
+    headline: p.headline,
+    location: p.location,
+    languages: p.languages,
+    note: p.note,
+    thresholds: { auto, reject },
+    dailyCap: p.dailyCap,
+    email: p.email,
+    smtp,
+    pop3: pop3 ? { ...pop3, enabled: (p.pop3 as { enabled: boolean }).enabled } : null
+  }
+}
+
+/** 邮件端点：host 为空即视为未配置 */
+function endpointOf(value: unknown): { host: string; port: number } | null {
+  if (!value || typeof value !== 'object') return null
+  const v = value as { host?: unknown; port?: unknown }
+  if (typeof v.host !== 'string') return null
+  if (typeof v.port !== 'number' || !Number.isInteger(v.port)) return null
+  if (v.port < 1 || v.port > 65535) return null
+  const host = v.host.trim()
+  if (!host) return null
+  return { host, port: v.port }
+}
+
+/**
+ * 渠道配置值来自表单，形状不可信：只收标量，键名限长，
+ * 避免半截对象或超长字符串被原样写进键值表。
+ */
+function configValuesOf(value: unknown): SourceConfigValues | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null
+  const out: SourceConfigValues = {}
+  for (const [key, raw] of Object.entries(value as Record<string, unknown>)) {
+    if (!key || key.length > 64) return null
+    if (typeof raw === 'string') out[key] = raw.slice(0, 4000)
+    else if (typeof raw === 'number' && Number.isFinite(raw)) out[key] = raw
+    else if (typeof raw === 'boolean') out[key] = raw
+    else return null
+  }
+  return out
+}
+
+export function registerDataChannels(): void {
+  registerInvoke('settings:get-llm', () => getLlmSettings())
+
+  registerInvoke('settings:set-llm', (_e, payload) => {
+    if (!payload || (payload.mode !== 'built-in' && payload.mode !== 'custom'))
+      return getLlmSettings()
+    if (!Array.isArray(payload.customConfigs)) return getLlmSettings()
+    return setLlmSettings(payload)
+  })
+
+  registerInvoke('db:snapshot', () => store().snapshot())
+
+  registerInvoke('db:load', (_e, payload) => store().load(queryOf(payload)))
+
+  registerInvoke('db:load-resume', (_e, payload) => {
+    if (!payload || typeof payload.candidateId !== 'string') return null
+    return store().resume(payload.candidateId)
+  })
+
+  registerInvoke('db:load-conversation', (_e, payload) => {
+    if (!payload || typeof payload.conversationId !== 'string') return null
+    return store().conversation(payload.conversationId)
+  })
+
+  registerInvoke('db:mark-conversation-read', (_e, payload) => {
+    const query = queryOf(payload?.query)
+    if (typeof payload?.id !== 'string') return store().load(query)
+    return store().markConversationRead({ query, conversationId: payload.id })
+  })
+
+  registerInvoke('db:mark-all-read', (_e, payload) => store().markAllRead(queryOf(payload)))
+
+  registerInvoke('db:send-message', (_e, payload) => {
+    const query = queryOf(payload?.query)
+    if (
+      !payload ||
+      typeof payload.conversationId !== 'string' ||
+      typeof payload.text !== 'string' ||
+      !payload.text.trim()
+    )
+      return store().load(query)
+    return store().sendMessage({
+      query,
+      conversationId: payload.conversationId,
+      text: payload.text.trim()
+    })
+  })
+
+  registerInvoke('db:set-interview-status', (_e, payload) => {
+    const query = queryOf(payload?.query)
+    if (!payload || typeof payload.id !== 'string' || !INTERVIEW_STATUSES.includes(payload.status))
+      return store().load(query)
+    return store().setInterviewStatus({ query, id: payload.id, status: payload.status })
+  })
+
+  registerInvoke('db:set-job-saved', (_e, payload) => {
+    const query = queryOf(payload?.query)
+    if (!payload || typeof payload.jobId !== 'string' || typeof payload.saved !== 'boolean')
+      return store().load(query)
+    return store().setJobSaved({ query, jobId: payload.jobId, saved: payload.saved })
+  })
+
+  registerInvoke('db:set-application-status', (_e, payload) => {
+    const query = queryOf(payload?.query)
+    if (!payload || typeof payload.id !== 'string' || !APPLICATION_STATUSES.includes(payload.status))
+      return store().load(query)
+    return store().setApplicationStatus({ query, id: payload.id, status: payload.status })
+  })
+
+  registerInvoke('db:set-active-candidate', (_e, payload) => {
+    const query = queryOf(payload?.query)
+    if (!payload || typeof payload.id !== 'string') return store().load(query)
+    return store().setActiveCandidate({ query, id: payload.id })
+  })
+
+  registerInvoke('db:set-candidate-enabled', async (_e, payload) => {
+    const query = queryOf(payload?.query)
+    if (!payload || typeof payload.id !== 'string' || typeof payload.enabled !== 'boolean')
+      return store().load(query)
+    const result = await store().setCandidateEnabled({
+      query,
+      id: payload.id,
+      enabled: payload.enabled
+    })
+    requestMatching()
+    return result
+  })
+
+  registerInvoke('db:set-candidate-profile', (_e, payload) => {
+    const query = queryOf(payload?.query)
+    if (!payload || typeof payload.id !== 'string') return store().load(query)
+    const patch = patchOf(payload.patch)
+    if (!patch) return store().load(query)
+    return store().setCandidateProfile({ query, id: payload.id, patch })
+  })
+
+  registerInvoke('db:reset', async (_e, payload) => {
+    const result = await store().reset(queryOf(payload))
+    requestMatching()
+    return result
+  })
+
+  registerInvoke('db:get-source-config', (_e, payload) => {
+    if (!payload || typeof payload.sourceId !== 'string') return {}
+    return store().sourceConfig(payload.sourceId)
+  })
+
+  registerInvoke('db:set-source-config', (_e, payload) => {
+    const query = queryOf(payload?.query)
+    if (!payload || typeof payload.sourceId !== 'string') return store().load(query)
+    const values = configValuesOf(payload.values)
+    if (!values) return store().load(query)
+    return store().setSourceConfig({ query, sourceId: payload.sourceId, values })
+  })
+
+  registerInvoke('db:set-source-enabled', (_e, payload) => {
+    const query = queryOf(payload?.query)
+    if (!payload || typeof payload.sourceId !== 'string' || typeof payload.enabled !== 'boolean')
+      return store().load(query)
+    return store().setSourceEnabled({
+      query,
+      sourceId: payload.sourceId,
+      enabled: payload.enabled
+    })
+  })
+}

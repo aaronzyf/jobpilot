@@ -1,5 +1,5 @@
 import type { WebContents } from 'electron'
-import { emit } from '../ipc'
+import { emit } from '../../ipc'
 
 /**
  * SQL 日志的采集端。

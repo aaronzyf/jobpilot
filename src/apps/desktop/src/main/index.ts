@@ -1,8 +1,9 @@
 import { app, BrowserWindow, nativeTheme, shell } from 'electron'
 import { join } from 'node:path'
 import type { AppInfo, LlmMode } from '@core'
-import { closeDatabase, databaseTarget, initDatabase, registerDbIpc } from './db/service'
-import { clearEntries, isEnabled, listEntries, setEnabled, subscribe } from './db/sqlLog'
+import { closeStore, databaseTarget, initStore, localHandle } from './data'
+import { registerDataChannels } from './ipc/data-channels'
+import { clearEntries, isEnabled, listEntries, setEnabled, subscribe } from './data/local/sqlLog'
 import { emit, registerInvoke, registerSend } from './ipc'
 import { startMatching, stopMatching } from './matching/engine'
 
@@ -180,7 +181,7 @@ function createSqlLogWindow(): void {
 
 /** 所有 IPC 通道都在这里注册，渲染层只认 main/ipc 暴露的契约 */
 function registerIpc(): void {
-  registerDbIpc()
+  registerDataChannels()
 
   registerInvoke('auth:status', () => ({
     signedIn: builtInSignedIn,
@@ -231,9 +232,9 @@ nativeTheme.on('updated', () => {
 
 void app.whenReady().then(() => {
   // 数据库先就绪：窗口一打开就要渲染数据，晚于 createWindow 会闪一帧空列表
-  const dbHandle = initDatabase()
+  initStore()
   registerIpc()
-  startMatching(dbHandle)
+  startMatching(localHandle())
 
   // 默认直接进主界面，登录浮层只在引导 / 设置里选「内置」时按需打开
   mainWin = createWindow()
@@ -250,5 +251,5 @@ app.on('window-all-closed', () => {
 
 app.on('will-quit', () => {
   stopMatching()
-  closeDatabase()
+  closeStore()
 })

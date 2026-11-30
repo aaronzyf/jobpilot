@@ -1,7 +1,7 @@
 import { BrowserWindow } from 'electron'
 import type { Verdict } from '@core'
-import type { DatabaseHandle } from '../db'
-import { toMatchRunViews } from '../db/mappers'
+import type { DatabaseHandle } from '../data/local'
+import { toMatchRunViews } from '../data/local/mappers'
 import { createTaskQueue } from '../lib/taskQueue'
 import {
   bumpRevision,
@@ -11,7 +11,7 @@ import {
   listMatchRuns,
   listOpenJobs,
   upsertMatchRun
-} from '../db/repositories'
+} from '../data/local/repositories'
 import { emit } from '../ipc'
 
 /**

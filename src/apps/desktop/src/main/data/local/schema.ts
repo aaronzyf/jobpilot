@@ -14,7 +14,7 @@ import type {
   ResumeSkillGroup,
   SubmitChannel,
   Verdict
-} from '../../../../../packages/core/src/domain/types'
+} from '@core'
 
 // 表结构即契约：列名 snake_case（给 SQL 看），TS 字段 camelCase（给代码看）。
 // 时间一律存毫秒时间戳，不存「2 小时前」这类文案——文案是渲染层按语言现算的。
