@@ -61,9 +61,11 @@ export function Settings() {
   const {
     toast,
     candidates,
+    candidate,
     candidateId,
     jobs,
     applications,
+    saveCandidateProfile,
     resetData,
     focusSettingsSection,
     clearSettingsSection
@@ -84,8 +86,10 @@ export function Settings() {
     clearSettingsSection()
   }, [focusSettingsSection, clearSettingsSection])
   const [autoSend, setAutoSend] = useState(false)
-  const [auto, setAuto] = useState(85)
-  const [reject, setReject] = useState(40)
+  // 初值取当前档案，改完直接落到同一份档案上：设置页和求职者弹窗改的是同一个东西
+  const [auto, setAuto] = useState(candidate.thresholds.auto)
+  const [reject, setReject] = useState(candidate.thresholds.reject)
+  const [cap, setCap] = useState(candidate.dailyCap)
   // 库里文件的实际位置由主进程给出，不在前端拼路径
   const [dbPath, setDbPath] = useState('')
   const [appInfo, setAppInfo] = useState<AppInfo | null>(null)
@@ -134,6 +138,44 @@ export function Settings() {
     const opened = await ipc.call('shell:open-data-dir')
     if (!opened) toast(t('export.openDirFailed'), 'danger')
   }
+
+  /** 切档案时先把三个值换成新档案的，别把上一个档案的阈值带过去 */
+  useEffect(() => {
+    setAuto(candidate.thresholds.auto)
+    setReject(candidate.thresholds.reject)
+    setCap(candidate.dailyCap)
+  }, [candidate.id, candidate.thresholds.auto, candidate.thresholds.reject, candidate.dailyCap])
+
+  /**
+   * 阈值与每日上限落库。
+   *
+   * 拖滑块会连续触发，所以要防抖；与当前档案一致时不写，
+   * 否则每次进设置页都会白写一条。写的是同一份候选人档案，
+   * 求职者配置弹窗改的也是它，两处不会各存一套。
+   */
+  useEffect(() => {
+    const same =
+      auto === candidate.thresholds.auto &&
+      reject === candidate.thresholds.reject &&
+      cap === candidate.dailyCap
+    if (same) return
+    const timer = window.setTimeout(() => {
+      saveCandidateProfile(candidate.id, {
+        name: candidate.name,
+        headline: candidate.headline,
+        location: candidate.location,
+        languages: candidate.languages,
+        note: candidate.note,
+        thresholds: { auto, reject },
+        dailyCap: cap,
+        email: candidate.email,
+        smtp: candidate.smtp,
+        pop3: candidate.pop3
+      })
+      toast(t('settings.thresholdSaved'), 'success')
+    }, 500)
+    return () => window.clearTimeout(timer)
+  }, [auto, reject, cap, candidate, saveCandidateProfile, t, toast])
 
   return (
     <div className="flex h-full min-h-0">
@@ -185,22 +227,25 @@ export function Settings() {
               <Block
                 title={t('settings.autoApplyTitle')}
                 desc={t('settings.autoApplyDesc')}
-                action={<Switch checked={autoSend} onChange={setAutoSend} />}
+                action={<Switch checked={autoSend} onChange={setAutoSend} disabled />}
               >
-                <div
-                  className={cn(
-                    'mx-4 mb-3 flex items-start gap-2 rounded-md border px-2.5 py-2 text-[10.5px] leading-relaxed',
-                    autoSend
-                      ? 'border-warning/30 bg-warning/8 text-warning/90'
-                      : 'border-line bg-surface-2 text-fg-subtle'
-                  )}
-                >
+                <div className="mx-4 mb-3 flex items-start gap-2 rounded-md border border-line bg-surface-2 px-2.5 py-2 text-[10.5px] leading-relaxed text-fg-subtle">
                   <TriangleAlert size={11} className="mt-0.5 shrink-0" />
-                  {autoSend ? t('settings.autoOnNote') : t('settings.autoOffNote')}
+                  <div className="space-y-0.5">
+                    <div>{t('settings.autoOffNote')}</div>
+                    <div>{t('settings.autoUnavailable')}</div>
+                  </div>
                 </div>
                 <Row label={t('settings.dailyCapTitle')} desc={t('settings.dailyCapDesc')}>
                   <div className="flex items-center gap-1.5">
-                    <Input defaultValue="30" className="h-7 w-16 text-right text-[11px]" />
+                    <Input
+                      value={String(cap)}
+                      onChange={(e) => {
+                        const next = Number(e.target.value.replace(/\D/g, ''))
+                        setCap(Number.isFinite(next) ? Math.min(999, next) : 0)
+                      }}
+                      className="h-7 w-16 text-right text-[11px]"
+                    />
                     <span className="text-[10.5px] text-fg-subtle">{t('settings.perChannel')}</span>
                   </div>
                 </Row>
@@ -215,17 +260,14 @@ export function Settings() {
                   label={t('settings.subjectCheckTitle')}
                   desc={t('settings.subjectCheckDesc')}
                 >
-                  <Switch
-                    checked
-                    onChange={() => toast(t('settings.protectionLocked'), 'warning')}
-                  />
+                  <Switch checked onChange={() => {}} disabled />
                 </Row>
                 <Row label={t('settings.truthCheckTitle')} desc={t('settings.truthCheckDesc')}>
-                  <Switch
-                    checked
-                    onChange={() => toast(t('settings.protectionLocked'), 'warning')}
-                  />
+                  <Switch checked onChange={() => {}} disabled />
                 </Row>
+                <div className="mx-4 mb-3 rounded-md border border-line bg-surface-2 px-2.5 py-2 text-[10px] leading-relaxed text-fg-subtle">
+                  {t('settings.protectionFixed')}
+                </div>
               </Block>
 
               <Block
