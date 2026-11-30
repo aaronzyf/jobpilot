@@ -245,11 +245,21 @@ export function Popover({
     }
   }, [mode, open])
 
+  /**
+   * 点面板里的按钮就收起。
+   *
+   * 这里必须延到事件派发结束之后再收：这个监听挂在面板 DOM 上，早于 React
+   * 挂在容器上的委托监听触发。一旦在点击途中把面板卸载掉，事件继续冒泡时
+   * target 已经脱离文档，React 找不到对应的 fiber，按钮自己的 onClick 就丢了
+   * ——表现是「点菜单项没反应，但菜单自己收起来了」。
+   */
   useEffect(() => {
     if (!open || !closeOnItemClick || !panelRef.current) return
     const el = panelRef.current
     const onClick = (e: MouseEvent) => {
-      if ((e.target as HTMLElement).closest('button')) setOpen(false)
+      if ((e.target as HTMLElement).closest('button')) {
+        window.setTimeout(() => setOpen(false), 0)
+      }
     }
     el.addEventListener('click', onClick)
     return () => el.removeEventListener('click', onClick)
