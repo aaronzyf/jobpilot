@@ -17,6 +17,7 @@ import { Empty, KeyValue } from '@/components/ui/misc'
 import { Segmented } from '@/components/ui/switch'
 import { EmailComposer } from '@/components/mail/EmailComposer'
 import { atLabel, channelMeta, statusMeta } from '@/lib/meta'
+import { applicationsCsv, applicationsFileName, saveText } from '@/lib/export'
 import type { ApplicationRow } from '@/lib/types'
 import { useI18n } from '@/i18n'
 import { useApp } from '@/lib/store'
@@ -65,6 +66,13 @@ export function Applications() {
   }, [tab, scope, q, candidate.id, applications, jobs, filterIds])
 
   const count = (s: ApplicationStatus) => applications.filter((a) => a.status === s).length
+
+  /** 导出当前筛选结果：用户看到几行，导出的就是几行 */
+  const exportRows = async () => {
+    const result = await saveText(applicationsFileName(), applicationsCsv(rows, jobs, t))
+    if (result.ok) toast(t('export.done', { path: result.path }), 'success')
+    else if (result.code === 'error') toast(t('export.failed', { message: result.message ?? '' }), 'danger')
+  }
   const selected = applications.find((a) => a.id === selectedId) ?? null
   const selectedJob = selected ? jobs.find((j) => j.id === selected.jobId) : null
   const selectedCand = selected ? candidates.find((c) => c.id === selected.candidateId) : null
@@ -115,7 +123,7 @@ export function Applications() {
               variant="outline"
               size="sm"
               className="gap-1.5"
-              onClick={() => toast(t('applications.toastExport'), 'success')}
+              onClick={() => void exportRows()}
             >
               <Download size={12} />
               {t('common.export')}

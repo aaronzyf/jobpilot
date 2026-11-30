@@ -115,6 +115,16 @@ export const zh = {
     errEmailMissing: '当前账号还没有绑定邮箱'
   },
 
+  help: {
+    shortcutsTitle: '键盘快捷键',
+    shortcutsDesc: '按 ⌘/ 可随时打开这份说明',
+    navGroup: '页面导航',
+    generalGroup: '通用',
+    palette: '搜索或跳转',
+    thisDialog: '打开快捷键说明',
+    closeLayer: '关闭浮层或弹窗'
+  },
+
   account: {
     menuTitle: '账号与用量',
     signedInAs: '已登录 · 内置服务',
@@ -181,6 +191,43 @@ export const zh = {
     benefitProfilesDesc: '共用岗位池与匹配结果，每位求职者保留自己的档案。',
     benefitQuota: '模型额度',
     benefitQuotaDesc: '为高频匹配与求职信撰写提供独立额度。'
+  },
+
+  // 导出文件的列名与提示：文件名、CSV 表头、日历事件都在这里
+  export: {
+    jobCompany: '公司',
+    jobTitle: '职位',
+    jobLocation: '地点',
+    jobWorkMode: '工作方式',
+    jobEmployment: '雇佣类型',
+    jobSalary: '薪资',
+    jobSource: '渠道',
+    jobPostedAt: '发布时间',
+    jobScore: '匹配分',
+    jobApplicants: '申请人数',
+    jobSaved: '已收藏',
+    yes: '是',
+    no: '否',
+    appCompany: '公司',
+    appTitle: '职位',
+    appStatus: '状态',
+    appChannel: '投递方式',
+    appSubmittedAt: '投递时间',
+    appScore: '匹配分',
+    appTo: '收件人',
+    appSubject: '主题',
+    appError: '失败原因',
+    icsSummary: '面试 · {company} · {title}',
+    icsRound: '轮次：第 {index} 轮（{round}）',
+    icsFormat: '形式：{format}',
+    icsInterviewers: '面试官：{people}',
+    icsNote: '备注：{note}',
+    icsJobLink: '岗位：{company} · {title}',
+    done: '已导出到 {path}',
+    backupDone: '备份已保存到 {path}',
+    failed: '导出失败：{message}',
+    backupFailed: '备份失败：{message}',
+    openDirFailed: '打不开数据目录'
   },
 
   userCenter: {
@@ -1057,6 +1104,9 @@ export const zh = {
     autoApplyTitle: '自动投递总开关',
     autoApplyDesc: '开启后，高于阈值的岗位会直接发送求职信，不可撤回',
     autoOnNote: '当前为自动模式。建议同时开启主题校验与每日上限，并在前 3 天观察投递结果。',
+    autoUnavailable: '自动投递的执行器还没接（缺发信能力），开关暂时不可用，先按待确认队列手动处理。',
+    thresholdSaved: '阈值与每日上限已保存',
+    protectionFixed: '这两项固定开启：投递前校验主题格式与内容真实性，等发信接入后再交给这里控制。',
     autoOffNote: '当前为手动确认模式：所有投递都会先进入待确认队列。',
     dailyCapTitle: '每日投递上限',
     dailyCapDesc: '按渠道分别计数，防止触发平台风控',
@@ -1088,6 +1138,7 @@ export const zh = {
     authCode: '授权码',
     authCodeHint: '非登录密码',
     sendTest: '发送测试邮件',
+    testNotAvailable: '发信功能尚未接入，SMTP 配置不会被真正使用',
     toastTest: '已向 {email} 发送测试邮件',
     toastSaved: '配置已保存',
 

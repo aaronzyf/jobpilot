@@ -17,9 +17,9 @@ import { currentAccessToken } from '../../account/tokens'
 const API_BASE_KEY = 'api_base_url'
 const DEVICE_ID_KEY = 'device_id'
 
-/** 与接口文档 §1 的环境表一致 */
+/** 线上服务地址 */
 export const PROD_API_BASE = 'https://api.jobpilot.app/v1'
-/** 开发期的本机后端：`backend` 目录 `node dist/main` 默认监听这里 */
+/** 开发期的本机服务地址 */
 export const DEV_API_BASE = 'http://127.0.0.1:8787/v1'
 
 /**

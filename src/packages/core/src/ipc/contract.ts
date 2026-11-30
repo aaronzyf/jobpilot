@@ -110,6 +110,26 @@ export interface InvokeContract {
     req: void
     res: AppInfo
   }
+  /**
+   * 导出文本文件（CSV / JSON / .ics）。
+   *
+   * 选路径在主进程弹系统对话框，渲染层只交内容与建议文件名：
+   * 渲染进程拿不到绝对路径，也不该自己写盘。
+   */
+  'file:save-text': {
+    req: { name: string; content: string }
+    res: SaveResult
+  }
+  /** 备份数据库：用 VACUUM INTO 落一份一致的副本，不停服务、不复制 WAL */
+  'file:backup-db': {
+    req: void
+    res: SaveResult
+  }
+  /** 在访达 / 资源管理器里打开数据目录 */
+  'shell:open-data-dir': {
+    req: void
+    res: boolean
+  }
   'db:snapshot': {
     req: void
     res: AppSnapshot
@@ -277,6 +297,16 @@ export type AppInfo = {
   dbFile: string
 }
 
+/**
+ * 导出结果。
+ *
+ * 用户点「取消」是正常分支，不该报错弹窗，所以和失败分开：
+ * 界面只对 `error` 提示，`canceled` 静默返回。
+ */
+export type SaveResult =
+  | { ok: true; path: string }
+  | { ok: false; code: 'canceled' | 'error'; message?: string }
+
 export type ThemeMode = 'system' | 'light' | 'dark'
 
 export type LlmMode = 'built-in' | 'custom'
@@ -317,7 +347,7 @@ export type AuthQuota = {
 /**
  * 账号侧失败原因。
  *
- * 前半段与服务端错误码逐字对齐（见接口文档第七节），客户端只认这些码，
+ * 前半段与服务端错误码逐字对齐，客户端只认这些码，
  * 不解析 message；后半段是传输层自己产生的，服务端不会返回。
  */
 export type AuthErrorCode =

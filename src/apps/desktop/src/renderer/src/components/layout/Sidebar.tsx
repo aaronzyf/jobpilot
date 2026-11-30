@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Check, ChevronsUpDown, PanelLeft, Plus, Settings2, Users2 } from 'lucide-react'
 import { BrandMark } from '@/components/layout/BrandMark'
 import { PersonAvatar } from '@/components/ui/avatar'
@@ -128,9 +128,31 @@ export function Sidebar() {
     pendingInterviews,
     candidates,
     sources,
+    jobs,
+    applications,
     toast
   } = useApp()
   const t = useT()
+
+  /**
+   * 侧栏角标只放「要你动手」的数字，不放总量。
+   *
+   * 岗位池给的是「够档可投但还没投」的条数，投递给的是待确认条数；
+   * 总量（14 个岗位）看一眼列表就知道，挂在侧栏只是噪音。
+   */
+  const pendingApply = useMemo(
+    () =>
+      jobs.filter(
+        (job) =>
+          job.matches[candidateId]?.verdict === 'auto' &&
+          !applications.some((a) => a.jobId === job.id && a.candidateId === candidateId)
+      ).length,
+    [jobs, applications, candidateId]
+  )
+  const pendingConfirm = useMemo(
+    () => applications.filter((a) => a.status === 'pending_confirm').length,
+    [applications]
+  )
   const [collapsed, setCollapsed] = useState(
     () => localStorage.getItem(COLLAPSE_KEY) === '1'
   )
@@ -238,7 +260,11 @@ export function Sidebar() {
               ? unreadTotal
               : item.key === 'interviews'
                 ? pendingInterviews
-                : null
+                : item.key === 'jobs'
+                  ? pendingApply
+                  : item.key === 'applications'
+                    ? pendingConfirm
+                    : null
           const badgeText = live ? String(live) : undefined
           const badgeNum = live ?? 0
           return (

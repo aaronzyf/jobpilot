@@ -7,7 +7,7 @@ import { getSetting, LLM_SETTINGS_KEY, setSetting } from '../data/local/reposito
 /**
  * 大模型配置：设备级偏好，永远留在本机。
  *
- * 两条理由：自带 Key 模式的 apiKey 只该存在于这台机器（云端版接口文档明确
+ * 两条理由：自带 Key 模式的 apiKey 只该存在于这台机器（云端存储契约明确
  * 「apiKey 永不上云」）；内置模式的登录态与账号也在主进程内存与本机密钥链里。
  * 因此这份配置不走存储端口，切到云端存储也不会被搬走。
  */

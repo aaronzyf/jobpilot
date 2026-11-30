@@ -119,6 +119,16 @@ export const en: Dict = {
     errEmailMissing: 'No email is bound to this account yet'
   },
 
+  help: {
+    shortcutsTitle: 'Keyboard shortcuts',
+    shortcutsDesc: 'Press ⌘/ for this list at any time',
+    navGroup: 'Navigation',
+    generalGroup: 'General',
+    palette: 'Search or jump',
+    thisDialog: 'Open this list',
+    closeLayer: 'Close a layer or dialog'
+  },
+
   account: {
     menuTitle: 'Account and usage',
     signedInAs: 'Signed in · built-in service',
@@ -185,6 +195,42 @@ export const en: Dict = {
     benefitProfilesDesc: 'Share a job pool and match results while keeping each candidate separate.',
     benefitQuota: 'Model quota',
     benefitQuotaDesc: 'A dedicated allowance for frequent matching and cover letters.'
+  },
+
+  export: {
+    jobCompany: 'Company',
+    jobTitle: 'Role',
+    jobLocation: 'Location',
+    jobWorkMode: 'Work mode',
+    jobEmployment: 'Employment',
+    jobSalary: 'Salary',
+    jobSource: 'Source',
+    jobPostedAt: 'Posted',
+    jobScore: 'Score',
+    jobApplicants: 'Applicants',
+    jobSaved: 'Saved',
+    yes: 'Yes',
+    no: 'No',
+    appCompany: 'Company',
+    appTitle: 'Role',
+    appStatus: 'Status',
+    appChannel: 'Channel',
+    appSubmittedAt: 'Submitted',
+    appScore: 'Score',
+    appTo: 'To',
+    appSubject: 'Subject',
+    appError: 'Failure reason',
+    icsSummary: 'Interview · {company} · {title}',
+    icsRound: 'Round: #{index} ({round})',
+    icsFormat: 'Format: {format}',
+    icsInterviewers: 'Interviewers: {people}',
+    icsNote: 'Note: {note}',
+    icsJobLink: 'Role: {company} · {title}',
+    done: 'Exported to {path}',
+    backupDone: 'Backup saved to {path}',
+    failed: 'Export failed: {message}',
+    backupFailed: 'Backup failed: {message}',
+    openDirFailed: 'Could not open the data folder'
   },
 
   userCenter: {
@@ -1062,6 +1108,9 @@ export const en: Dict = {
     autoApplyTitle: 'Auto-apply master switch',
     autoApplyDesc: 'When on, jobs above your threshold send a cover letter immediately — this cannot be undone',
     autoOnNote: 'Auto mode is on. Keep subject validation and the daily cap enabled, and watch the results for the first 3 days.',
+    autoUnavailable: 'Auto-apply has no executor yet (no mail sending), so the switch stays off; everything lands in the confirm queue.',
+    thresholdSaved: 'Thresholds and daily cap saved',
+    protectionFixed: 'Both checks stay on: subject format and content truthfulness are validated before sending. Once sending lands, they move here.',
     autoOffNote: 'Manual mode: every application first lands in the review queue.',
     dailyCapTitle: 'Daily application cap',
     dailyCapDesc: 'Counted per source to avoid tripping platform risk controls',
@@ -1093,6 +1142,7 @@ export const en: Dict = {
     authCode: 'App password',
     authCodeHint: 'Not your login password',
     sendTest: 'Send test email',
+    testNotAvailable: 'Sending is not wired up yet, so the SMTP settings are unused',
     toastTest: 'Test email sent to {email}',
     toastSaved: 'Settings saved',
 
