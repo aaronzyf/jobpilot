@@ -1,8 +1,9 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { AuthDialog } from '@/components/auth/AuthDialog'
 import { CandidateEditorDialog } from '@/components/candidates/CandidateEditorDialog'
 import { Onboarding } from '@/components/onboarding/Onboarding'
 import { CommandPalette } from '@/components/layout/CommandPalette'
+import { ShortcutsDialog } from '@/components/layout/ShortcutsDialog'
 import { Sidebar } from '@/components/layout/Sidebar'
 import { StatusBar } from '@/components/layout/StatusBar'
 import { Toasts } from '@/components/layout/Toasts'
@@ -40,6 +41,7 @@ function CandidateConfigDialog() {
 
 function Shell() {
   const { page, go, paletteOpen, setPaletteOpen } = useApp()
+  const [helpOpen, setHelpOpen] = useState(false)
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -47,6 +49,12 @@ function Shell() {
       if (mod && e.key.toLowerCase() === 'k') {
         e.preventDefault()
         setPaletteOpen(!paletteOpen)
+        return
+      }
+      // ⌘/ 与 ? 都开这份说明：前者是常见约定，后者在中文键盘上更好按
+      if (mod && (e.key === '/' || e.key === '?')) {
+        e.preventDefault()
+        setHelpOpen((prev) => !prev)
         return
       }
       if (mod && /^[1-8]$/.test(e.key)) {
@@ -86,6 +94,7 @@ function Shell() {
       </div>
       {/* 登录是主界面里的浮层，不再是独立窗口 */}
       <AuthDialog />
+      <ShortcutsDialog open={helpOpen} onClose={() => setHelpOpen(false)} />
       {/* 状态栏在内容区之外，滚动区域自然停在它上方，不会压住最后一行 */}
       <StatusBar />
       <CommandPalette />

@@ -119,6 +119,16 @@ export const en: Dict = {
     errEmailMissing: 'No email is bound to this account yet'
   },
 
+  help: {
+    shortcutsTitle: 'Keyboard shortcuts',
+    shortcutsDesc: 'Press ⌘/ for this list at any time',
+    navGroup: 'Navigation',
+    generalGroup: 'General',
+    palette: 'Search or jump',
+    thisDialog: 'Open this list',
+    closeLayer: 'Close a layer or dialog'
+  },
+
   account: {
     menuTitle: 'Account and usage',
     signedInAs: 'Signed in · built-in service',

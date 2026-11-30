@@ -115,6 +115,16 @@ export const zh = {
     errEmailMissing: '当前账号还没有绑定邮箱'
   },
 
+  help: {
+    shortcutsTitle: '键盘快捷键',
+    shortcutsDesc: '按 ⌘/ 可随时打开这份说明',
+    navGroup: '页面导航',
+    generalGroup: '通用',
+    palette: '搜索或跳转',
+    thisDialog: '打开快捷键说明',
+    closeLayer: '关闭浮层或弹窗'
+  },
+
   account: {
     menuTitle: '账号与用量',
     signedInAs: '已登录 · 内置服务',
