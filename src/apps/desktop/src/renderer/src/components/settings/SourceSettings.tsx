@@ -615,6 +615,9 @@ function SourceRow({
       tabIndex={0}
       onClick={onOpen}
       onKeyDown={(e) => {
+        // 行内还有开关和按钮：焦点在它们身上时，空格属于它们。
+        // 不判断来源就会一次按空格同时展开面板、又切换开关。
+        if (e.target !== e.currentTarget) return
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault()
           onOpen()
