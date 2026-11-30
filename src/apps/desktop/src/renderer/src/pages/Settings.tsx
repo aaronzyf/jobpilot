@@ -1,12 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import {
-  Check,
   Cpu,
   Database,
   Info,
-  Plus,
   RefreshCw,
-  Trash2,
   KeyRound,
   Mail,
   Palette,
@@ -21,6 +18,7 @@ import { Card } from '@/components/ui/card'
 import { Field, Input, Select } from '@/components/ui/form'
 import { Switch } from '@/components/ui/switch'
 import { ThemeChoices } from '@/components/layout/ThemeSwitch'
+import { ModelSettings } from '@/components/settings/ModelSettings'
 import { APP_VERSION } from '@/generated/version'
 import { useI18n, type TKey } from '@/i18n'
 import { authMeta, relativeLabel, sourceStateMeta } from '@/lib/meta'
@@ -28,7 +26,7 @@ import { useApp } from '@/lib/store'
 import { useTheme } from '@/lib/theme'
 import { cn } from '@/lib/utils'
 import { ipc } from '@/services/ipc'
-import type { AppInfo, LlmCustomConfig, LlmMode, LlmSettings } from '@core'
+import type { AppInfo } from '@core'
 
 type Section = 'model' | 'sources' | 'delivery' | 'mail' | 'appearance' | 'data' | 'about'
 
@@ -88,19 +86,10 @@ function Block({
 }
 
 export function Settings() {
-  const { toast, candidates, sources, llmUsage, jobs, applications, resetData } = useApp()
+  const { toast, candidates, sources, jobs, applications, resetData } = useApp()
   const { theme } = useTheme()
   const { t, lang } = useI18n()
   const [section, setSection] = useState<Section>('model')
-  const [llmSettings, setLlmSettings] = useState<LlmSettings>({
-    mode: 'built-in',
-    activeCustomId: null,
-    customConfigs: []
-  })
-  const [editingId, setEditingId] = useState<string | null>(null)
-  const [configName, setConfigName] = useState('')
-  const [baseUrl, setBaseUrl] = useState('')
-  const [apiKey, setApiKey] = useState('')
   const [autoSend, setAutoSend] = useState(false)
   const [auto, setAuto] = useState(85)
   const [reject, setReject] = useState(40)
@@ -114,41 +103,6 @@ export function Settings() {
       setDbPath(`${info.dataDir}/jobpilot.db`)
     })
   }, [])
-
-  const changeLlmMode = (mode: LlmMode) => {
-    setLlmSettings((current) => ({ ...current, mode }))
-  }
-
-  const startNewConfig = () => {
-    setEditingId(null)
-    setConfigName('')
-    setBaseUrl('')
-    setApiKey('')
-  }
-
-  const editConfig = (config: LlmCustomConfig) => {
-    setEditingId(config.id)
-    setConfigName(config.name)
-    setBaseUrl(config.baseUrl)
-    setApiKey('')
-  }
-
-  const saveConfig = async () => {
-    const name = configName.trim()
-    const url = baseUrl.trim()
-    const existing = llmSettings.customConfigs.find((config) => config.id === editingId)
-    if (!name || !url || (!existing?.hasKey && !apiKey.trim())) {
-      toast(t('settings.llmRequired'), 'warning')
-      return
-    }
-    const id = editingId ?? globalThis.crypto.randomUUID()
-    const config = { id, name, baseUrl: url, hasKey: existing?.hasKey ?? Boolean(apiKey.trim()) }
-    const configs = [...llmSettings.customConfigs.filter((item) => item.id !== id), config]
-    setLlmSettings((current) => ({ ...current, mode: 'custom', activeCustomId: id, customConfigs: configs }))
-    setEditingId(id)
-    setApiKey('')
-    toast(t('settings.llmSaved'), 'default')
-  }
 
   return (
     <div className="flex h-full min-h-0">
@@ -181,159 +135,7 @@ export function Settings() {
 
       <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
         <div className="mx-auto w-full max-w-[760px] px-5 py-4">
-          {section === 'model' ? (
-            <div className="space-y-2.5">
-              <Block title={t('settings.llmTitle')} desc={t('settings.llmDesc')}>
-                <div className="space-y-2 border-t border-line px-4 py-3" role="group" aria-label={t('settings.llmTitle')}>
-                  <button
-                    aria-pressed={llmSettings.mode === 'built-in'}
-                    onClick={() => changeLlmMode('built-in')}
-                    className={cn(
-                      'flex w-full items-center justify-between rounded-md border px-3 py-2.5 text-left transition-colors',
-                      llmSettings.mode === 'built-in'
-                        ? 'border-accent/50 bg-accent/[0.06]'
-                        : 'border-line bg-surface-2 hover:border-line-strong'
-                    )}
-                  >
-                    <span className="min-w-0">
-                      <span className="block text-[12px] text-fg">{t('settings.llmBuiltIn')}</span>
-                      {llmSettings.mode === 'built-in' ? (
-                        <span className="mt-1 block text-[10.5px] leading-relaxed text-fg-subtle">{t('settings.llmBuiltInNote')}</span>
-                      ) : null}
-                    </span>
-                    {llmSettings.mode === 'built-in' ? <Check size={13} className="ml-3 shrink-0 text-accent" /> : null}
-                  </button>
-
-                  <div className={cn(
-                    'rounded-md border transition-colors',
-                    llmSettings.mode === 'custom' ? 'border-accent/50 bg-accent/[0.03]' : 'border-line bg-surface-2'
-                  )}>
-                    <button
-                      aria-pressed={llmSettings.mode === 'custom'}
-                      onClick={() => changeLlmMode('custom')}
-                      className="flex min-h-10 w-full items-center justify-between px-3 py-2 text-left"
-                    >
-                      <span className="text-[12px] text-fg">{t('settings.llmCustom')}</span>
-                      {llmSettings.mode === 'custom' ? <Check size={13} className="text-accent" /> : null}
-                    </button>
-                    {llmSettings.mode === 'custom' ? (
-                      <div className="border-t border-line px-3 py-3">
-                    <div className="mb-3 flex items-center justify-between">
-                      <div className="text-[11px] text-fg-muted">{t('settings.llmConfigs')}</div>
-                      <Button variant="outline" size="sm" onClick={startNewConfig} className="gap-1.5">
-                        <Plus size={12} />{t('settings.llmAdd')}
-                      </Button>
-                    </div>
-                    {llmSettings.customConfigs.length ? (
-                      <div className="mb-3 divide-y divide-line rounded-md border border-line">
-                        {llmSettings.customConfigs.map((config) => (
-                          <div key={config.id} className="flex items-center gap-2 px-3 py-2">
-                            <button className="min-w-0 flex-1 text-left" onClick={() => editConfig(config)}>
-                              <span className="block truncate text-[11.5px] text-fg">{config.name}</span>
-                              <span className="block truncate font-mono text-[9.5px] text-fg-subtle">{config.baseUrl}</span>
-                            </button>
-                            {llmSettings.activeCustomId === config.id ? (
-                              <Badge tone="accent">{t('settings.llmActive')}</Badge>
-                            ) : (
-                              <Button
-                                variant="ghost"
-                                size="xs"
-                                onClick={() => setLlmSettings((current) => ({ ...current, activeCustomId: config.id }))}
-                              >{t('settings.llmUse')}</Button>
-                            )}
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              aria-label={t('settings.llmDelete')}
-                              title={t('settings.llmDelete')}
-                              onClick={() => {
-                                const configs = llmSettings.customConfigs.filter((item) => item.id !== config.id)
-                                const activeId = llmSettings.activeCustomId === config.id ? configs[0]?.id ?? null : llmSettings.activeCustomId
-                                setLlmSettings((current) => ({ ...current, activeCustomId: activeId, customConfigs: configs }))
-                                if (editingId === config.id) startNewConfig()
-                              }}
-                            ><Trash2 size={12} /></Button>
-                          </div>
-                        ))}
-                      </div>
-                    ) : (
-                      <div className="mb-3 rounded-md border border-dashed border-line px-3 py-3 text-center text-[10.5px] text-fg-subtle">
-                        {t('settings.llmEmpty')}
-                      </div>
-                    )}
-                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                      <Field label={t('settings.llmConfigName')}>
-                        <Input value={configName} onChange={(e) => setConfigName(e.target.value)} placeholder={t('settings.llmNamePlaceholder')} />
-                      </Field>
-                      <Field label={t('settings.llmBaseUrl')}>
-                        <Input value={baseUrl} onChange={(e) => setBaseUrl(e.target.value)} placeholder="https://api.example.com/v1" />
-                      </Field>
-                      <Field label={t('settings.llmKey')} hint={llmSettings.customConfigs.find((item) => item.id === editingId)?.hasKey ? t('settings.llmKeySaved') : t('settings.apiKeyHint')}>
-                        <Input type="password" value={apiKey} onChange={(e) => setApiKey(e.target.value)} placeholder={t('settings.llmKeyPlaceholder')} autoComplete="new-password" />
-                      </Field>
-                      <div className="flex items-end justify-end gap-1.5">
-                        {editingId ? <Button variant="ghost" size="sm" onClick={startNewConfig}>{t('common.cancel')}</Button> : null}
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => toast(t('settings.llmTestPending'), 'default')}
-                        >
-                          {t('settings.llmTest')}
-                        </Button>
-                        <Button size="sm" onClick={() => void saveConfig()}>{t('common.save')}</Button>
-                      </div>
-                      </div>
-                      </div>
-                    ) : null}
-                  </div>
-                </div>
-              </Block>
-
-              <Block title={t('settings.sceneTitle')} desc={t('settings.sceneDesc')}>
-                <div className="divide-y divide-line border-t border-line">
-                  {([
-                    ['settings.sceneJd', 'deepseek-chat', 'settings.sceneJdNote'],
-                    ['settings.sceneMatch', 'deepseek-chat', 'settings.sceneMatchNote'],
-                    ['settings.sceneLetter', 'claude-sonnet-4.6', 'settings.sceneLetterNote'],
-                    ['settings.sceneField', 'deepseek-chat', 'settings.sceneFieldNote']
-                  ] as const).map(([label, model, note]) => (
-                    <div key={label} className="flex items-center gap-3 px-4 py-2">
-                      <div className="min-w-0 flex-1">
-                        <div className="text-[11.5px] text-fg">{t(label)}</div>
-                        <div className="text-[10px] text-fg-subtle">{t(note)}</div>
-                      </div>
-                      <Select defaultValue={model} className="h-7 w-[168px] text-[11px]">
-                        <option value="deepseek-chat">deepseek-chat</option>
-                        <option value="deepseek-reasoner">deepseek-reasoner</option>
-                        <option value="claude-sonnet-4.6">claude-sonnet-4.6</option>
-                        <option value="gpt-5.2">gpt-5.2</option>
-                        <option value="qwen3:14b">{t('settings.localModel', { v: 'qwen3:14b' })}</option>
-                      </Select>
-                    </div>
-                  ))}
-                </div>
-              </Block>
-
-              <Block title={t('settings.usageTitle')} desc={t('settings.usageDesc')}>
-                <div className="border-t border-line">
-                  {llmUsage.map((u) => (
-                    <div key={u.labelKey} className="flex items-center gap-3 px-4 py-1.5 text-[11px]">
-                      <span className="w-[110px] shrink-0 truncate text-fg-muted">
-                        {t(u.labelKey as TKey)}
-                      </span>
-                      <span className="min-w-0 flex-1 truncate font-mono text-[10px] text-fg-subtle">
-                        {u.model}
-                      </span>
-                      <span className="tnum w-14 shrink-0 text-right text-fg-subtle">
-                        {t('settings.usageCalls', { n: u.calls })}
-                      </span>
-                      <span className="tnum w-12 shrink-0 text-right text-fg">{u.cost}</span>
-                    </div>
-                  ))}
-                </div>
-              </Block>
-            </div>
-          ) : null}
+          {section === 'model' ? <ModelSettings /> : null}
 
           {section === 'sources' ? (
             <div className="space-y-2.5">
