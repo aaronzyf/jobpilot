@@ -1,9 +1,9 @@
 import { app, BrowserWindow, nativeTheme, shell } from 'electron'
 import { join } from 'node:path'
-import type { AppInfo } from '@core'
+import type { AppInfo, LlmMode } from '@core'
 import { closeDatabase, databaseTarget, initDatabase, registerDbIpc } from './db/service'
 import { clearEntries, isEnabled, listEntries, setEnabled, subscribe } from './db/sqlLog'
-import { registerInvoke, registerSend } from './ipc'
+import { emit, registerInvoke, registerSend } from './ipc'
 import { startMatching, stopMatching } from './matching/engine'
 
 const isMac = process.platform === 'darwin'
@@ -70,22 +70,27 @@ function createWindow(): BrowserWindow {
     }
   })
 
-  // 认证完成前保持隐藏；离屏截图模式也不弹窗，由截图脚本自行 capturePage
+  // 离屏截图模式也不弹窗，由截图脚本自行 capturePage
   // 外链一律交给系统浏览器，不在应用内开新窗口
   win.webContents.setWindowOpenHandler(({ url }) => {
     void shell.openExternal(url)
     return { action: 'deny' }
   })
 
+  // 引导是否出现完全由渲染层按 URL 参数决定；截图脚本带 capture 参数时不看引导
+  const suffix = captureMode ? '?capture=1' : ''
   if (process.env.ELECTRON_RENDERER_URL) {
-    void win.loadURL(process.env.ELECTRON_RENDERER_URL)
+    void win.loadURL(`${process.env.ELECTRON_RENDERER_URL.replace(/\/$/, '')}/${suffix}`)
   } else {
-    void win.loadFile(join(__dirname, '../renderer/index.html'))
+    void win.loadFile(join(__dirname, '../renderer/index.html'), {
+      ...(captureMode ? { query: { capture: '1' } } : {})
+    })
   }
+  win.once('ready-to-show', () => showMainWindow())
   return win
 }
 
-/** 认证结束后才显示主窗口；重复调用不会叠出第二个窗口 */
+/** 显示主窗口；重复调用不会叠出第二个窗口，截图模式不弹窗 */
 function showMainWindow(): void {
   if (captureMode) return
   const win = mainWin && !mainWin.isDestroyed() ? mainWin : createWindow()
@@ -121,8 +126,6 @@ function createAuthWindow(): void {
   authWin = win
   win.once('closed', () => {
     if (authWin === win) authWin = null
-    // 兜底：窗口意外关闭时也要进主界面，否则只剩后台进程
-    showMainWindow()
   })
   win.on('ready-to-show', () => win.show())
 
@@ -134,12 +137,14 @@ function createAuthWindow(): void {
   }
 }
 
-/** 登录、注册、跳过共用同一条放行路径 */
-function finishAuth(): void {
+/** 登录、注册、不登录自己配置共用同一条结束路径：关窗并把选择推给主界面引导 */
+function finishAuth(mode: LlmMode): void {
   const win = authWin
   authWin = null
-  showMainWindow()
   if (win && !win.isDestroyed()) win.close()
+  if (mainWin && !mainWin.isDestroyed()) {
+    emit(mainWin.webContents, 'auth:done', { mode })
+  }
 }
 
 let sqlLogWin: BrowserWindow | null = null
@@ -198,10 +203,11 @@ function createSqlLogWindow(): void {
 function registerIpc(): void {
   registerDbIpc()
 
-  // 账号服务尚未接入：渲染层已完成表单校验，这里只负责放行主窗口
-  registerSend('auth:login', () => finishAuth())
-  registerSend('auth:register', () => finishAuth())
-  registerSend('auth:skip', () => finishAuth())
+  registerSend('auth:open', () => createAuthWindow())
+  // 账号服务尚未接入：渲染层已完成表单校验，这里只负责关窗并回推用户选择
+  registerSend('auth:login', () => finishAuth('built-in'))
+  registerSend('auth:register', () => finishAuth('built-in'))
+  registerSend('auth:use-custom', () => finishAuth('custom'))
 
   registerSend('sql-log:open', () => createSqlLogWindow())
   registerInvoke('sql-log:list', () => listEntries())
@@ -246,12 +252,8 @@ void app.whenReady().then(() => {
   registerIpc()
   startMatching(dbHandle)
 
-  // 截图脚本用离屏主窗口，不走认证流程；正常启动先出认证窗口，主窗口留在后台
-  if (captureMode) {
-    createWindow()
-  } else {
-    createAuthWindow()
-  }
+  // 默认直接进主界面，认证窗只在引导里选「内置」时按需打开
+  mainWin = createWindow()
 
   app.on('activate', () => {
     if (authWin && !authWin.isDestroyed()) {
@@ -259,7 +261,7 @@ void app.whenReady().then(() => {
     } else if (mainWin && !mainWin.isDestroyed()) {
       showMainWindow()
     } else if (BrowserWindow.getAllWindows().length === 0) {
-      createAuthWindow()
+      mainWin = createWindow()
     }
   })
 })

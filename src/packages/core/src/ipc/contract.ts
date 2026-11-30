@@ -106,10 +106,12 @@ export interface InvokeContract {
 export interface SendContract {
   'theme:set-mode': ThemeMode
   'sql-log:open': void
-  /** 认证窗口：登录 / 注册 / 跳过，三者都会放行主窗口 */
+  /** 引导第一步选择内置模型时，由主窗口请求打开认证窗 */
+  'auth:open': void
+  /** 认证窗口：登录 / 注册 / 不登录自己配置，三者都会关闭认证窗 */
   'auth:login': { account: string; password: string }
   'auth:register': { account: string; password: string }
-  'auth:skip': void
+  'auth:use-custom': void
 }
 
 /** 主 → 渲染事件通道 */
@@ -118,6 +120,8 @@ export interface EventContract {
   'sql-log:cleared': void
   /** 后台匹配跑完一轮：附每个档案的最新扫描摘要 */
   'match:run': { at: number; runs: Record<string, MatchRunView> }
+  /** 认证结束：built-in 表示已登录可完成引导；custom 表示切到自带接口配置 */
+  'auth:done': { mode: LlmMode }
 }
 
 export type InvokeChannel = keyof InvokeContract
