@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "pnpm --filter @jobpilot/desktop dev",
     "build": "pnpm --filter @jobpilot/desktop build",
+    "icons": "node scripts/make-icons.cjs",
     "typecheck": "pnpm --filter @jobpilot/desktop typecheck"
   },
   "pnpm": {

@@ -1,4 +1,5 @@
 import { app, BrowserWindow, nativeTheme, shell } from 'electron'
+import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import type { AppInfo, LlmMode } from '@core'
 import * as account from './account/service'
@@ -29,6 +30,28 @@ const CHROME = {
 const isThemeMode = (v: unknown): v is ThemeMode =>
   v === 'system' || v === 'light' || v === 'dark'
 
+/**
+ * 应用图标。
+ *
+ * 开发时跑的是 Electron 自己的 app bundle，图标要手动设；打包后由各平台的
+ * 安装包元数据承担，那时这里返回的路径可能不存在，所以先探测再返回。
+ * 图标由 `node scripts/make-icons.cjs` 从 resources/icon.svg 生成。
+ */
+function appIcon(): string | undefined {
+  const file = process.platform === 'win32' ? 'icon.ico' : 'icon.png'
+  const candidates = app.isPackaged
+    ? [join(process.resourcesPath, file), join(process.resourcesPath, 'resources', file)]
+    : [
+        // 以入口文件定位，不从 app.getAppPath() 推——它返回的是 cwd，
+        // 从 client 根目录启动和从 src/apps/desktop 启动会得到不同结果。
+        // out/main → out → desktop → apps → src → client
+        join(__dirname, '../../../../../resources', file),
+        join(app.getAppPath(), 'resources', file),
+        join(app.getAppPath(), '../../..', 'resources', file)
+      ]
+  return candidates.find((candidate) => existsSync(candidate))
+}
+
 let mainWin: BrowserWindow | null = null
 
 /** 按当前生效的明暗刷新窗口底色与（Windows）标题栏按钮配色 */
@@ -52,6 +75,7 @@ function createWindow(): BrowserWindow {
     minWidth: 1040,
     minHeight: 660,
     show: false,
+    icon: appIcon(),
     backgroundColor: CHROME[tone].bg,
     // macOS 内嵌红绿灯，Windows 用自绘标题栏，两端都保留桌面观感
     titleBarStyle: isMac ? 'hiddenInset' : 'hidden',
@@ -160,6 +184,7 @@ function createSqlLogWindow(): void {
     minHeight: 420,
     title: 'SQL 日志',
     show: false,
+    icon: appIcon(),
     backgroundColor: CHROME[tone].bg,
     titleBarStyle: isMac ? 'hiddenInset' : 'hidden',
     ...(isMac
@@ -302,6 +327,12 @@ nativeTheme.on('updated', () => {
 })
 
 void app.whenReady().then(() => {
+  // 开发时 dock 上是 Electron 的原子图标，换成自己的；打包后 .app 自带图标，不必再设
+  if (isMac && !app.isPackaged) {
+    const icon = appIcon()
+    if (icon) app.dock?.setIcon(icon)
+  }
+
   // 数据库先就绪：窗口一打开就要渲染数据，晚于 createWindow 会闪一帧空列表
   initStore()
   // 账号模块要读写会话（在本地库里），必须等库就绪；续期回调也在这里挂上

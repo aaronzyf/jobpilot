@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <title>jobpilot</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#9466ff"/>
+      <stop offset="0.55" stop-color="#7c3aed"/>
+      <stop offset="1" stop-color="#5b21c4"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="100" y="100" width="824" height="824" rx="186" fill="url(#bg)"/>
+
+  <g transform="translate(536 448) rotate(-18)">
+    <path d="M-232 178 L232 0 L-232 -178 L-232 -58 L128 0 L-232 58 Z"
+          transform="scale(0.94)"
+          fill="#ffffff"/>
+  </g>
+</svg>
