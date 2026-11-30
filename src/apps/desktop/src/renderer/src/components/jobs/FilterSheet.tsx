@@ -19,6 +19,10 @@ export interface Filters {
   keyword: string
   excludeOutsource: boolean
   visa: boolean
+  /** 渠道：命中的来源 id，空表示不限 */
+  sourceIds: string[]
+  /** 岗位方向：来自简历提取结果，空表示不限 */
+  roleIds: string[]
 }
 
 export const defaultFilters: Filters = {
@@ -29,7 +33,9 @@ export const defaultFilters: Filters = {
   postedWithin: 0,
   keyword: '',
   excludeOutsource: true,
-  visa: false
+  visa: false,
+  sourceIds: [],
+  roleIds: []
 }
 
 export function activeFilterCount(f: Filters): number {

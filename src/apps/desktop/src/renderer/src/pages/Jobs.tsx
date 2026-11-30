@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowUpDown, Check, Columns3, Filter, Search, X } from 'lucide-react'
+import { ArrowUpDown, Check, ChevronDown, Columns3, Filter, Search, X } from 'lucide-react'
 import { Mark } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/form'
@@ -52,6 +52,8 @@ export function Jobs() {
     go,
     toast,
     jobs,
+    jobRoles,
+    sources,
     savedIds,
     toggleSaved,
     setViewFilter
@@ -87,6 +89,8 @@ export function Jobs() {
         keyword: filters.keyword,
         excludeOutsource: filters.excludeOutsource,
         visa: filters.visa,
+        sourceIds: filters.sourceIds,
+        roleIds: filters.roleIds,
         candidateId,
         auto: candidate.thresholds.auto,
         reject: candidate.thresholds.reject
@@ -100,6 +104,19 @@ export function Jobs() {
     candidate.thresholds.reject,
     setViewFilter
   ])
+
+  /**
+   * 换求职者后简历不同，方向 id 可能已经失效。
+   * 不清理会留下一个「选了但筛不出东西」的隐形条件，这里对齐一次。
+   */
+  useEffect(() => {
+    if (filters.roleIds.length === 0) return
+    const alive = new Set(jobRoles.map((r) => r.id))
+    const next = filters.roleIds.filter((id) => alive.has(id))
+    if (next.length !== filters.roleIds.length) {
+      setFilters((f) => ({ ...f, roleIds: next }))
+    }
+  }, [jobRoles, filters.roleIds])
 
   const rows = useMemo(() => {
     const base = jobs.map((job) => ({
@@ -152,6 +169,8 @@ export function Jobs() {
   // 并排显示详情时，表格空间变小，先收起信息量最低的两列
   const cols = wide && selected ? columns.filter((c) => c !== 'source' && c !== 'posted') : columns
   const filterCount = activeFilterCount(filters)
+  /** 渠道 / 岗位方向不生成 chip，由两个下拉自己显示，这里只用于判断是否已有筛选 */
+  const facetActive = filters.sourceIds.length + filters.roleIds.length > 0
 
   const chips: { label: string; onClear: () => void }[] = []
   if (filters.keyword.trim())
@@ -333,33 +352,53 @@ export function Jobs() {
             </>
           ) : (
             <>
-              {chips.length === 0 ? (
-                <span className="text-[10.5px] text-fg-subtle">
-                  {t('jobs.emptyFilterNote')}
-                </span>
-              ) : (
-                chips.map((c) => (
+              {/* 渠道与岗位方向是这一页最常用的两个维度，放在外面一步可达 */}
+              <MultiPick
+                label={t('jobs.filterSource')}
+                allLabel={t('jobs.filterSourceAll')}
+                options={sources.map((s) => ({ value: s.id, label: s.name }))}
+                selected={filters.sourceIds}
+                onChange={(ids) => setFilters((f) => ({ ...f, sourceIds: ids }))}
+              />
+              <MultiPick
+                label={t('jobs.filterRole')}
+                allLabel={t('jobs.filterRoleAll')}
+                options={jobRoles.map((r) => ({
+                  value: r.id,
+                  label: r.label,
+                  count: r.count
+                }))}
+                selected={filters.roleIds}
+                onChange={(ids) => setFilters((f) => ({ ...f, roleIds: ids }))}
+                emptyHint={t('jobs.filterRoleEmpty')}
+                hint={t('jobs.filterRoleFromResume')}
+              />
+              <span className="mx-0.5 h-3 w-px shrink-0 bg-line-strong" />
+              <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden">
+                {chips.map((c) => (
                   <span
                     key={c.label}
-                    className="inline-flex h-5 items-center gap-1 rounded border border-line-strong bg-surface-2 px-1.5 text-[10.5px] text-fg-muted"
+                    className="inline-flex h-5 shrink-0 items-center gap-1 rounded border border-line-strong bg-surface-2 px-1.5 text-[10.5px] text-fg-muted"
                   >
                     {c.label}
                     <button onClick={c.onClear} className="text-fg-subtle hover:text-fg">
                       <X size={9} />
                     </button>
                   </span>
-                ))
-              )}
-              {chips.length > 0 ? (
-                <>
-                  <span className="mx-1 h-3 w-px shrink-0 bg-line-strong" />
-                  <button
-                    onClick={() => setFilters(defaultFilters)}
-                    className="shrink-0 text-[10.5px] text-fg-subtle hover:text-fg-muted"
-                  >
-                    {t('common.clear')}
-                  </button>
-                </>
+                ))}
+                {chips.length === 0 && !facetActive ? (
+                  <span className="truncate text-[10.5px] text-fg-subtle">
+                    {t('jobs.emptyFilterNote')}
+                  </span>
+                ) : null}
+              </div>
+              {chips.length > 0 || facetActive ? (
+                <button
+                  onClick={() => setFilters(defaultFilters)}
+                  className="shrink-0 text-[10.5px] text-fg-subtle hover:text-fg-muted"
+                >
+                  {t('common.clear')}
+                </button>
               ) : null}
             </>
           )}
@@ -598,5 +637,103 @@ export function Jobs() {
         }}
       />
     </div>
+  )
+}
+
+/**
+ * 工具栏上的多选筛选。
+ *
+ * 渠道与岗位方向共用这一套交互：点开是一列复选项，选完不自动收起，
+ * 方便连选多个；第一行是「全部」，等价于清空该维度。
+ */
+function MultiPick({
+  label,
+  allLabel,
+  options,
+  selected,
+  onChange,
+  emptyHint,
+  hint
+}: {
+  label: string
+  allLabel: string
+  options: { value: string; label: string; count?: number }[]
+  selected: string[]
+  onChange: (ids: string[]) => void
+  emptyHint?: string
+  hint?: string
+}) {
+  const chosen = options.filter((o) => selected.includes(o.value))
+  const summary =
+    chosen.length === 0
+      ? allLabel
+      : chosen.length === 1
+        ? chosen[0].label
+        : `${chosen[0].label} +${chosen.length - 1}`
+
+  const toggle = (value: string) =>
+    onChange(selected.includes(value) ? selected.filter((v) => v !== value) : [...selected, value])
+
+  const box = (on: boolean) =>
+    cn(
+      'flex h-3 w-3 shrink-0 items-center justify-center rounded-[3px] border',
+      on ? 'border-accent bg-accent text-white' : 'border-line-strong'
+    )
+
+  return (
+    <Popover
+      align="start"
+      className="min-w-[188px] max-w-[252px]"
+      trigger={({ toggle: open }) => (
+        <button
+          onClick={open}
+          title={`${label}: ${summary}`}
+          className={cn(
+            'flex h-5 shrink-0 items-center gap-1 rounded border px-1.5 text-[10.5px] transition-colors',
+            selected.length > 0
+              ? 'border-accent/45 bg-accent/12 text-accent'
+              : 'border-line-strong bg-surface-2 text-fg-muted hover:text-fg'
+          )}
+        >
+          <span className={selected.length > 0 ? 'opacity-70' : 'text-fg-subtle'}>{label}</span>
+          <span className="max-w-[92px] truncate">{summary}</span>
+          <ChevronDown size={9} className="shrink-0 text-fg-subtle" />
+        </button>
+      )}
+    >
+      <button
+        onClick={() => onChange([])}
+        className="flex w-full items-center gap-2 px-2.5 py-1.5 text-left text-[11.5px] text-fg-muted hover:bg-surface-3 hover:text-fg"
+      >
+        <span className={box(selected.length === 0)}>
+          {selected.length === 0 ? <Check size={8} strokeWidth={3} /> : null}
+        </span>
+        <span className="min-w-0 flex-1 truncate">{allLabel}</span>
+      </button>
+      {options.map((o) => {
+        const on = selected.includes(o.value)
+        return (
+          <button
+            key={o.value}
+            onClick={() => toggle(o.value)}
+            className="flex w-full items-center gap-2 px-2.5 py-1.5 text-left text-[11.5px] text-fg-muted hover:bg-surface-3 hover:text-fg"
+          >
+            <span className={box(on)}>{on ? <Check size={8} strokeWidth={3} /> : null}</span>
+            <span className="min-w-0 flex-1 truncate">{o.label}</span>
+            {o.count !== undefined ? (
+              <span className="tnum shrink-0 text-[10.5px] text-fg-subtle">{o.count}</span>
+            ) : null}
+          </button>
+        )
+      })}
+      {options.length === 0 && emptyHint ? (
+        <div className="px-2.5 py-1.5 text-[10.5px] leading-relaxed text-fg-subtle">{emptyHint}</div>
+      ) : null}
+      {hint ? (
+        <div className="mt-1 border-t border-line px-2.5 pb-1 pt-1.5 text-[10px] leading-relaxed text-fg-subtle">
+          {hint}
+        </div>
+      ) : null}
+    </Popover>
   )
 }
