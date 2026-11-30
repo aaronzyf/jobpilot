@@ -2,7 +2,9 @@
 
 **English** ｜ [简体中文](README.zh-CN.md)
 
-A desktop job-hunting assistant that keeps job discovery, match scoring, application tracking, correspondence and interview invitations in one place. By default everything stays on your own machine.
+A desktop job-hunting assistant that keeps job discovery, match scoring, application tracking, correspondence and interview invitations in one place.
+
+No account and no subscription: bring your own model endpoint and everything stays on your own machine.
 
 ## Features
 
@@ -13,8 +15,7 @@ A desktop job-hunting assistant that keeps job discovery, match scoring, applica
 - **Messages** — Correspondence archived per job, with unread markers and inline replies
 - **Interviews** — Round, time, format, interviewer and status, available as a list, a week view or a month view; the detail pane switches between the scheduled interview, the correspondence and the job info without leaving the page
 - **Candidates** — Several resumes, each with its own match results; clicking a resume filename previews the parsed text
-- **Settings** — Model mode and per-scene models, theme, interface language and text size, job sources and local data; the About panel shows the version, the platform and an update entry
-- **Account** — Display name, email binding, signed-in devices and account deletion
+- **Settings** — Model endpoint and per-scene models, theme, interface language and text size, job sources and local data; the About panel shows the version, the platform and an update entry
 
 ## Screenshots
 
@@ -40,6 +41,7 @@ pnpm install
 pnpm dev          # start the app
 pnpm typecheck    # type check
 pnpm build        # build into src/apps/desktop/out
+pnpm icons        # regenerate resources/icon.* from icon.svg
 ```
 
 ## Tech stack
@@ -48,12 +50,15 @@ Electron, React, TypeScript, Tailwind CSS, SQLite (better-sqlite3) and Drizzle O
 
 ## Data storage
 
-Data lives in exactly one place, chosen under Settings → Data and storage:
+Everything lives in a single SQLite file in the OS user data directory, with tables created on first launch. Resume text and correspondence never leave the machine.
 
-- **Local database** — the default. A single SQLite file in the OS user data directory, with tables created on first launch. Fully offline; resume text and correspondence never leave the machine.
-- **Cloud storage** — Data lives under your signed-in account and the client keeps no local copy. Sign in on another machine and it is already there, but a connection is required.
+Settings → Data keeps the path visible and offers a one-click backup, a CSV export of the job pool and an `.ics` export of scheduled interviews.
 
-The two modes are mutually exclusive, and switching is a bulk move rather than dual writes. Device-level settings such as theme, interface language and model keys always stay local and never follow the storage mode.
+## Model endpoint
+
+The app does not ship a bundled model service. Under Settings → Model, pick "Configure your own endpoint" and fill in a base URL, an API key and the model names per scene — anything speaking the OpenAI chat-completions protocol works.
+
+Keys are encrypted through the system keychain rather than stored as plain text in the database. Without an endpoint, model-dependent actions state that they are unconfigured instead of pretending to run.
 
 ## Status
 
