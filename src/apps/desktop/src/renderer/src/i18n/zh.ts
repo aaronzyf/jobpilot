@@ -782,7 +782,7 @@ export const zh = {
 
   settings: {
     sideTitle: '设置',
-    sideNote: '简历正文与凭证只存本机。云同步只传投递状态，不传简历内容。',
+    sideNote: '凭证与简历正文只存本机；切到云端存储时整份数据随账号走，切回本地时服务端逻辑删除。',
 
     navModel: '大模型',
     navSources: '招聘渠道',
@@ -1045,9 +1045,9 @@ export const zh = {
     toastExportJobs: '已导出岗位池 JSON',
 
     privacy: '隐私边界',
-    privacy1: '简历正文、事实库、投递留痕全程不上云。',
+    privacy1: '本地存储模式下，简历正文、事实库与投递留痕只存在这台机器。',
     privacy2: '调用大模型时仅发送与岗位相关的片段，可在设置中改为本地 Ollama 完全离线。',
-    privacy3: '若将来做多端同步，只同步投递状态与岗位池，不同步简历内容。'
+    privacy3: '切到云端存储后，整份业务数据会搬到账号下的多租户库；切回本地时服务端只做逻辑删除，保留期内可恢复。'
   },
 
   palette: {

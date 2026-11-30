@@ -784,7 +784,7 @@ export const en: Dict = {
 
   settings: {
     sideTitle: 'Settings',
-    sideNote: 'Resume text and credentials never leave this machine. Sync only carries application status, never resume content.',
+    sideNote: 'Credentials and resume text stay on this machine. Cloud mode moves the whole dataset with your account; switching back soft-deletes it on the server.',
 
     navModel: 'Models',
     navSources: 'Job sources',
@@ -1048,9 +1048,9 @@ export const en: Dict = {
     toastExportJobs: 'Job pool exported as JSON',
 
     privacy: 'Privacy boundary',
-    privacy1: 'Resume text, the fact base and audit trails never leave this machine.',
+    privacy1: 'In local mode, resume text, the fact base and audit trails stay on this machine.',
     privacy2: 'Only job-relevant snippets are sent to the model. You can switch to local Ollama for full offline use.',
-    privacy3: 'If multi-device sync ships later, it only carries application status and the job pool — never resume content.'
+    privacy3: 'In cloud mode the whole business dataset moves to the multi-tenant store behind your account; switching back soft-deletes it on the server, restorable within the retention window.'
   },
 
   palette: {
