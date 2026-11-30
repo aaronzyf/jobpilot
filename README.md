@@ -1,58 +1,60 @@
 # jobpilot
 
-求职助手桌面应用：把岗位发现、匹配评分、投递记录、沟通往来和面试邀约集中在一处管理，所有数据保存在本机。
+**English** ｜ [简体中文](README.zh-CN.md)
 
-## 功能
+A desktop job-hunting assistant that keeps job discovery, match scoring, application tracking, correspondence and interview invitations in one place. By default everything stays on your own machine.
 
-- **概览**：近 7 天的岗位发现、匹配、投递与沟通趋势，以及今日抓取分布
-- **侧栏**：可折叠为纯图标窄栏，计数以角标气泡显示，渠道按品牌色块区分，折叠状态本地记忆
-- **岗位池**：按渠道与岗位方向筛选（方向从简历的求职意向里提取，一份简历可对应多个方向），另支持工作方式、地区、雇佣类型、发布时间与匹配分数筛选；支持收藏与自定义视图
-- **投递**：记录状态、简历快照与邮件正文，完整留痕
-- **沟通**：按岗位归档往来邮件，支持未读标记与站内回复
-- **面试邀约**：轮次、时间、形式、面试官与状态管理，提供列表、周历与月历三种看法；详情面板顶部可在面试预约、沟通记录与岗位信息之间切换，不必跳页
-- **求职者**：多份简历，各自独立的匹配结果；点击简历文件名可直接预览解析后的简历正文
-- **设置**：模型模式与分场景模型、主题、界面语言与文字大小档位、招聘渠道与本地数据管理；关于页展示版本、运行平台和更新入口
-- **用户中心**：昵称、邮箱绑定、登录设备与账号注销
+## Features
 
-## 界面预览
+- **Overview** — 7-day trends for jobs discovered, matched, applied and replied, plus today's discovery breakdown
+- **Sidebar** — Collapses to an icon rail with counts as badges and sources told apart by brand colour; the collapsed state is remembered
+- **Job pool** — Filter by source and job direction (directions are read from the resume's stated intent, so one resume can map to several), plus work mode, region, employment type, posting age and match score. Every filter runs in SQL. Supports favourites and custom views
+- **Applications** — Status, resume snapshot and email body are recorded, so each application keeps a full trail
+- **Messages** — Correspondence archived per job, with unread markers and inline replies
+- **Interviews** — Round, time, format, interviewer and status, available as a list, a week view or a month view; the detail pane switches between the scheduled interview, the correspondence and the job info without leaving the page
+- **Candidates** — Several resumes, each with its own match results; clicking a resume filename previews the parsed text
+- **Settings** — Model mode and per-scene models, theme, interface language and text size, job sources and local data; the About panel shows the version, the platform and an update entry
+- **Account** — Display name, email binding, signed-in devices and account deletion
 
-以下为示例数据下的深色主题界面，支持中英双语与明暗主题切换。
+## Screenshots
+
+Dark theme with sample data. The interface ships in Chinese and English, with light and dark themes.
 
 <table>
   <tr>
-    <td><img src="docs/screenshots/dashboard.png" alt="概览" width="420"></td>
-    <td><img src="docs/screenshots/jobs.png" alt="岗位池" width="420"></td>
+    <td><img src="docs/screenshots/dashboard.png" alt="Overview" width="420"></td>
+    <td><img src="docs/screenshots/jobs.png" alt="Job pool" width="420"></td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/messages.png" alt="沟通" width="420"></td>
-    <td><img src="docs/screenshots/interviews.png" alt="面试邀约" width="420"></td>
+    <td><img src="docs/screenshots/messages.png" alt="Messages" width="420"></td>
+    <td><img src="docs/screenshots/interviews.png" alt="Interviews" width="420"></td>
   </tr>
 </table>
 
-## 快速开始
+## Getting started
 
-需要 Node.js 与 pnpm。
+Requires Node.js and pnpm.
 
 ```bash
 pnpm install
-pnpm dev          # 启动应用
-pnpm typecheck    # 类型检查
-pnpm build        # 构建到 src/apps/desktop/out
+pnpm dev          # start the app
+pnpm typecheck    # type check
+pnpm build        # build into src/apps/desktop/out
 ```
 
-## 技术栈
+## Tech stack
 
-Electron + React + TypeScript + Tailwind CSS + SQLite（better-sqlite3）+ Drizzle ORM；面试日历的横向长条用 `@tanstack/react-virtual` 做虚拟化渲染。支持 macOS / Windows。
+Electron, React, TypeScript, Tailwind CSS, SQLite (better-sqlite3) and Drizzle ORM. The horizontal lanes of the interview calendar are virtualised with `@tanstack/react-virtual`. Runs on macOS and Windows.
 
-## 数据存储
+## Data storage
 
-业务数据只能存在一处，在「设置 → 数据与存储」里二选一：
+Data lives in exactly one place, chosen under Settings → Data and storage:
 
-- **本地数据库**：默认模式。数据保存在系统用户数据目录下的单个 SQLite 文件，首次启动自动建表。完全离线可用，简历正文与沟通记录不出本机。
-- **云端存储**：数据存放在登录账号名下，客户端不保留业务副本，换机登录即见，但需要联网。
+- **Local database** — the default. A single SQLite file in the OS user data directory, with tables created on first launch. Fully offline; resume text and correspondence never leave the machine.
+- **Cloud storage** — Data lives under your signed-in account and the client keeps no local copy. Sign in on another machine and it is already there, but a connection is required.
 
-两种模式互斥，切换是整批搬运而不是双写。主题、界面语言、模型密钥这类设备级配置始终留在本机，不随存储模式迁移。
+The two modes are mutually exclusive, and switching is a bulk move rather than dual writes. Device-level settings such as theme, interface language and model keys always stay local and never follow the storage mode.
 
-## 开发状态
+## Status
 
-处于早期开发阶段。界面与本地数据链路已经完整可用；岗位抓取、简历解析、模型调用与邮件收发这些依赖外部服务的环节尚未接通，界面上会明确说明原因和接下来的步骤，而不是假装成功。
+Early development. The interface and the local data path are complete and usable. Job scraping, resume parsing, model calls and mail delivery depend on external services and are not wired up yet; the interface explains what is missing and what to do next instead of pretending otherwise.
