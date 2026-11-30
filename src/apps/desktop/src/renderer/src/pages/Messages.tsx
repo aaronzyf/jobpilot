@@ -79,6 +79,18 @@ export function Messages() {
     }
   }, [focusConvId])
 
+  /*
+   * 首帧还没有会话数据，selectedId 只能从空数组里取到 null；没有这一步，
+   * 数据到了右侧也永远停在「选择一个会话」。同理，当前选中被标签或搜索
+   * 筛掉时也要落到第一条，否则左边列表和右边正文对不上。
+   */
+  useEffect(() => {
+    if (focusConvId && conversations.some((c) => c.id === focusConvId)) return
+    if (rows.length > 0 && !rows.some(({ conv }) => conv.id === selectedId)) {
+      setSelectedId(rows[0].conv.id)
+    }
+  }, [rows, selectedId, focusConvId, conversations])
+
   // 选中会话即视为读过（readIds 在 store 里，侧栏未读数会同步减）
   useEffect(() => {
     if (selected && selected.unread > 0) markRead([selected.id])
