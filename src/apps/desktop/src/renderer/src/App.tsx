@@ -5,6 +5,7 @@ import { Sidebar } from '@/components/layout/Sidebar'
 import { Toasts } from '@/components/layout/Toasts'
 import { Topbar } from '@/components/layout/Topbar'
 import { I18nProvider } from '@/i18n'
+import { DisplayProvider } from '@/lib/display'
 import { navItems } from '@/lib/nav'
 import { AppProvider, useApp } from '@/lib/store'
 import { ThemeProvider } from '@/lib/theme'
@@ -82,12 +83,14 @@ function Shell() {
 
 export default function App() {
   return (
-    <ThemeProvider>
-      <I18nProvider>
-        <AppProvider>
-          <Shell />
-        </AppProvider>
-      </I18nProvider>
-    </ThemeProvider>
+    <DisplayProvider>
+      <ThemeProvider>
+        <I18nProvider>
+          <AppProvider>
+            <Shell />
+          </AppProvider>
+        </I18nProvider>
+      </ThemeProvider>
+    </DisplayProvider>
   )
 }

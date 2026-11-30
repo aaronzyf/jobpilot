@@ -26,6 +26,14 @@
           const theme = dark ? 'dark' : 'light'
           document.documentElement.dataset.theme = theme
           document.documentElement.style.colorScheme = theme
+
+          // 首屏就应用文字档位，避免页面先小后大闪一下；与 lib/display.tsx 保持一致。
+          const scales = { small: 0.9, normal: 1, large: 1.12, 'x-large': 1.25 }
+          const savedScale = localStorage.getItem('jobpilot.fontScale')
+          document.documentElement.style.setProperty(
+            'zoom',
+            String(scales[savedScale] ?? 1)
+          )
         } catch (err) {
           /* localStorage 不可用时按深色走，不影响启动 */
         }
