@@ -92,7 +92,7 @@ interface AppState {
   ready: boolean
   error: string | null
 
-  /** 内置服务登录态，登录窗结束后由主进程事件同步 */
+  /** 内置服务登录态，登录浮层结束后由主进程事件同步 */
   auth: AuthStatus
   page: NavKey
   go: (page: NavKey, jobId?: string, convId?: string) => void
@@ -201,7 +201,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   /** 后台匹配不受页面读影响：主进程推一轮就更新一轮摘要 */
   useEffect(() => subscribeMatchRuns((runs) => setMatchRuns((prev) => ({ ...prev, ...runs }))), [])
 
-  /** 账号信息只由主进程维护：启动时读一次，登录窗结束后靠事件更新 */
+  /** 账号信息只由主进程维护：启动时读一次，登录浮层结束后靠事件更新 */
   useEffect(() => {
     void ipc.call('auth:status').then(setAuth).catch(() => setAuth({ signedIn: false, account: '' }))
     return ipc.on('auth:done', ({ mode, account }) => {

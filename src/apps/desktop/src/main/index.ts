@@ -1,4 +1,4 @@
-import { app, BrowserWindow, nativeTheme, screen, shell } from 'electron'
+import { app, BrowserWindow, nativeTheme, shell } from 'electron'
 import { join } from 'node:path'
 import type { AppInfo, LlmMode } from '@core'
 import { closeDatabase, databaseTarget, initDatabase, registerDbIpc } from './db/service'
@@ -26,8 +26,7 @@ const isThemeMode = (v: unknown): v is ThemeMode =>
   v === 'system' || v === 'light' || v === 'dark'
 
 let mainWin: BrowserWindow | null = null
-let authWin: BrowserWindow | null = null
-/** 内置服务的本地登录态：认证窗给出结果后由主进程维护 */
+/** 内置服务的本地登录态：登录浮层给出结果后由主进程维护 */
 let builtInSignedIn = false
 let signedInAccount = ''
 
@@ -37,8 +36,8 @@ function paintChrome(win: BrowserWindow): void {
   const tone = nativeTheme.shouldUseDarkColors ? 'dark' : 'light'
   const { bg, symbol } = CHROME[tone]
   win.setBackgroundColor(bg)
-  if (!isMac && win !== authWin) {
-    // 自绘标题栏的窗口按钮不吃 CSS，只能从主进程改；无边框认证窗没有这组按钮
+  if (!isMac) {
+    // 自绘标题栏的窗口按钮不吃 CSS，只能从主进程改
     win.setTitleBarOverlay({ color: bg, symbolColor: symbol, height: 44 })
   }
 }
@@ -103,73 +102,25 @@ function showMainWindow(): void {
 }
 
 /**
- * 在目标显示器的可视区里居中。
+ * 打开登录弹窗。
  *
- * BrowserWindow 的 center: true 在多显示器 + 菜单栏的机器上会把窗口推到
- * 可视区上沿（y 只按整屏算，没扣掉菜单栏与 Dock），所以这里自己按 workArea 算。
+ * 默认启动就进主界面，登录不再另开原生窗口：主进程只负责把「该显示了」
+ * 这件事推给渲染层，由主界面在自己的层级里画一个浮层，样式与原先的认证窗一致。
  */
-function centerOnWorkArea(win: BrowserWindow, ref?: BrowserWindow | null): void {
-  if (win.isDestroyed()) return
-  const display =
-    ref && !ref.isDestroyed()
-      ? screen.getDisplayMatching(ref.getBounds())
-      : screen.getDisplayNearestPoint(screen.getCursorScreenPoint())
-  const area = display.workArea
-  const [width, height] = win.getSize()
-  win.setPosition(
-    Math.round(area.x + (area.width - width) / 2),
-    Math.round(area.y + (area.height - height) / 2)
-  )
+function showAuthDialog(): void {
+  const win = mainWin && !mainWin.isDestroyed() ? mainWin : null
+  if (!win) return
+  if (!captureMode) {
+    if (!win.isVisible()) win.show()
+    win.focus()
+  }
+  emit(win.webContents, 'auth:show')
 }
 
-/** 无边框认证窗口：账号密码登录 / 注册 / 跳过 */
-function createAuthWindow(): void {
-  if (authWin && !authWin.isDestroyed()) {
-    authWin.focus()
-    return
-  }
-  const tone = nativeTheme.shouldUseDarkColors ? 'dark' : 'light'
-  const win = new BrowserWindow({
-    width: 840,
-    height: 560,
-    resizable: false,
-    maximizable: false,
-    minimizable: false,
-    frame: false,
-    show: false,
-    backgroundColor: CHROME[tone].bg,
-    webPreferences: {
-      preload: join(__dirname, '../preload/index.js'),
-      contextIsolation: true,
-      nodeIntegration: false,
-      sandbox: false
-    }
-  })
-  authWin = win
-  win.once('closed', () => {
-    if (authWin === win) authWin = null
-  })
-  // 先定位再显示，避免出现「先弹在偏上位置再跳到中间」的闪动
-  win.once('ready-to-show', () => {
-    centerOnWorkArea(win, mainWin)
-    win.show()
-  })
-
-  if (process.env.ELECTRON_RENDERER_URL) {
-    const base = process.env.ELECTRON_RENDERER_URL.replace(/\/$/, '')
-    void win.loadURL(`${base}/login.html`)
-  } else {
-    void win.loadFile(join(__dirname, '../renderer/login.html'))
-  }
-}
-
-/** 登录、注册、不登录自己配置共用同一条结束路径：关窗并把选择推给主界面引导 */
+/** 登录、注册、不登录自己配置共用同一条结束路径：关掉浮层并把选择推给主界面 */
 function finishAuth(mode: LlmMode, account = ''): void {
   builtInSignedIn = mode === 'built-in'
   signedInAccount = builtInSignedIn ? account : ''
-  const win = authWin
-  authWin = null
-  if (win && !win.isDestroyed()) win.close()
   if (mainWin && !mainWin.isDestroyed()) {
     emit(mainWin.webContents, 'auth:done', { mode, account: signedInAccount })
   }
@@ -235,7 +186,7 @@ function registerIpc(): void {
     signedIn: builtInSignedIn,
     account: signedInAccount
   }))
-  registerSend('auth:open', () => createAuthWindow())
+  registerSend('auth:open', () => showAuthDialog())
   // 账号服务尚未接入：渲染层已完成表单校验，这里只负责关窗并回推用户选择
   registerSend('auth:login', (_e, { account }) => finishAuth('built-in', account))
   registerSend('auth:register', (_e, { account }) => finishAuth('built-in', account))
@@ -284,17 +235,12 @@ void app.whenReady().then(() => {
   registerIpc()
   startMatching(dbHandle)
 
-  // 默认直接进主界面，认证窗只在引导里选「内置」时按需打开
+  // 默认直接进主界面，登录浮层只在引导 / 设置里选「内置」时按需打开
   mainWin = createWindow()
 
   app.on('activate', () => {
-    if (authWin && !authWin.isDestroyed()) {
-      authWin.focus()
-    } else if (mainWin && !mainWin.isDestroyed()) {
-      showMainWindow()
-    } else if (BrowserWindow.getAllWindows().length === 0) {
-      mainWin = createWindow()
-    }
+    if (mainWin && !mainWin.isDestroyed()) showMainWindow()
+    else if (BrowserWindow.getAllWindows().length === 0) mainWin = createWindow()
   })
 })
 

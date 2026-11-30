@@ -12,7 +12,7 @@ const DONE_KEY = 'jobpilot.onboarding.v1'
 const isCapture = () => new URLSearchParams(window.location.search).get('capture') === '1'
 
 /**
- * 首次引导只问一句：用内置还是自带。选择后关闭弹窗，跳转设置页或登录窗完成配置。
+ * 首次引导只问一句：用内置还是自带。选择后关闭弹窗，跳转设置页或登录浮层完成配置。
  */
 export function Onboarding() {
   const { t } = useI18n()
@@ -26,7 +26,7 @@ export function Onboarding() {
 
   const choose = async (mode: 'built-in' | 'custom') => {
     if (mode === 'built-in') {
-      // 已登录就直接切到内置模式；未登录才弹认证窗，避免重复登录
+      // 已登录就直接切到内置模式；未登录才弹登录浮层，避免重复登录
       const auth = await ipc.call('auth:status').catch(() => ({ signedIn: false, account: '' }))
       close()
       openSettingsSection(auth.signedIn ? 'model:built-in' : 'model')

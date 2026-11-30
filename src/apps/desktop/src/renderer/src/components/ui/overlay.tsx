@@ -36,7 +36,7 @@ const widths = {
  * 页面容器带入场动画（transform），会让内部的 fixed 元素改以该容器为参照，
  * 结果弹窗被裁在页面里、层级也被兄弟元素盖住。挂到 body 才是一贯的整屏浮层。
  */
-function Portal({ children }: { children: ReactNode }) {
+export function Portal({ children }: { children: ReactNode }) {
   if (typeof document === 'undefined') return null
   return createPortal(children, document.body)
 }

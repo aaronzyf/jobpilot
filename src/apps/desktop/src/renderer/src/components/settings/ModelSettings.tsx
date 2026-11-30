@@ -52,7 +52,7 @@ export function ModelSettings({ initialMode }: ModelSettingsProps) {
       .catch(() => toast(t('settings.llmLoadError'), 'warning'))
   }, [toast, t])
 
-  /** 认证窗在主进程独立窗口里，结果靠事件回推；登录成功即启用内置服务 */
+  /** 登录浮层由主进程事件驱动，结果也靠事件回推；登录成功即启用内置服务 */
   useEffect(
     () =>
       ipc.on('auth:done', ({ mode }) => {
@@ -141,7 +141,7 @@ export function ModelSettings({ initialMode }: ModelSettingsProps) {
   }, [loaded, initialMode, settings.mode]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const chooseMode = (mode: LlmMode) => {
-    // 内置服务需要先登录；未登录时只弹认证窗，不改动当前选择
+    // 内置服务需要先登录；未登录时只弹登录浮层，不改动当前选择
     if (mode === 'built-in' && !auth.signedIn) {
       ipc.emit('auth:open')
       return

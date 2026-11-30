@@ -126,9 +126,9 @@ export interface InvokeContract {
 export interface SendContract {
   'theme:set-mode': ThemeMode
   'sql-log:open': void
-  /** 引导第一步选择内置模型时，由主窗口请求打开认证窗 */
+  /** 引导或设置里选择内置模型时，请求主进程打开登录浮层 */
   'auth:open': void
-  /** 认证窗口：登录 / 注册 / 不登录自己配置，三者都会关闭认证窗 */
+  /** 认证浮层：登录 / 注册 / 不登录自己配置，三者都会关闭浮层 */
   'auth:login': { account: string; password: string }
   'auth:register': { account: string; password: string }
   'auth:use-custom': void
@@ -142,6 +142,8 @@ export interface EventContract {
   'match:run': { at: number; runs: Record<string, MatchRunView> }
   /** 认证结束：built-in 表示已登录可完成引导；custom 表示切到自带接口配置 */
   'auth:done': { mode: LlmMode; account: string }
+  /** 主进程请渲染层打开登录浮层（引导或设置里选「内置」时） */
+  'auth:show': void
 }
 
 export type InvokeChannel = keyof InvokeContract
@@ -174,7 +176,7 @@ export type ThemeMode = 'system' | 'light' | 'dark'
 
 export type LlmMode = 'built-in' | 'custom'
 
-/** 账号展示信息：当前来自认证窗填写的账号，真实用户接口接入后替换来源 */
+/** 账号展示信息：当前来自登录浮层填写的账号，真实用户接口接入后替换来源 */
 export type AuthStatus = {
   signedIn: boolean
   account: string

@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { AuthDialog } from '@/components/auth/AuthDialog'
 import { CandidateEditorDialog } from '@/components/candidates/CandidateEditorDialog'
 import { Onboarding } from '@/components/onboarding/Onboarding'
 import { CommandPalette } from '@/components/layout/CommandPalette'
@@ -81,6 +82,8 @@ function Shell() {
           </main>
         </div>
       </div>
+      {/* 登录是主界面里的浮层，不再是独立窗口 */}
+      <AuthDialog />
       {/* 状态栏在内容区之外，滚动区域自然停在它上方，不会压住最后一行 */}
       <StatusBar />
       <CommandPalette />
