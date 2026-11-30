@@ -25,14 +25,13 @@ export interface NavItem {
   /** i18n key 而非文案，渲染时才翻译 */
   labelKey: TKey
   icon: LucideIcon
-  badge?: string
   shortcut: string
 }
 
 export const navItems: NavItem[] = [
   { key: 'dashboard', labelKey: 'nav.dashboard', icon: LayoutDashboard, shortcut: '1' },
-  { key: 'jobs', labelKey: 'nav.jobs', icon: Briefcase, badge: '128', shortcut: '2' },
-  { key: 'applications', labelKey: 'nav.applications', icon: Send, badge: '3', shortcut: '3' },
+  { key: 'jobs', labelKey: 'nav.jobs', icon: Briefcase, shortcut: '2' },
+  { key: 'applications', labelKey: 'nav.applications', icon: Send, shortcut: '3' },
   {
     key: 'messages',
     labelKey: 'nav.messages',

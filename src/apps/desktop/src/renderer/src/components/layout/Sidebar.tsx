@@ -231,15 +231,15 @@ export function Sidebar() {
         {navItems.map((item) => {
           const Icon = item.icon
           const isActive = item.key === page
-          // 沟通的未读数与邀约的待确认数都是活的，其它入口仍是 mock 里的静态数字
+          // 只有真实计数才显示角标，空库时不应出现写死的假数字
           const live =
             item.key === 'messages'
               ? unreadTotal
               : item.key === 'interviews'
                 ? pendingInterviews
                 : null
-          const badgeText = live === null ? item.badge : live ? String(live) : undefined
-          const badgeNum = live === null ? Number(item.badge ?? 0) : live
+          const badgeText = live ? String(live) : undefined
+          const badgeNum = live ?? 0
           return (
             <button
               key={item.key}
