@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { app } from 'electron'
 import type { DatabaseHandle } from '../local'
 import { getSetting, setSetting } from '../local/repositories'
 import { currentAccessToken } from '../../account/tokens'
@@ -17,14 +18,27 @@ const API_BASE_KEY = 'api_base_url'
 const DEVICE_ID_KEY = 'device_id'
 
 /** 与接口文档 §1 的环境表一致 */
-export const DEFAULT_API_BASE = 'https://api.jobpilot.app/v1'
+export const PROD_API_BASE = 'https://api.jobpilot.app/v1'
+/** 开发期的本机后端：`backend` 目录 `node dist/main` 默认监听这里 */
+export const DEV_API_BASE = 'http://127.0.0.1:8787/v1'
+
+/**
+ * 没配过地址时用哪个。
+ *
+ * 打包产物只能连线上；开发时直接连本机后端，否则每次都要手填
+ * `JOBPILOT_API_BASE`，忘了设就会撞上一个根本不存在的域名，
+ * 登录、云端存储全部报「连不上服务器」，看起来像服务端挂了。
+ */
+function defaultBase(): string {
+  return app.isPackaged ? PROD_API_BASE : DEV_API_BASE
+}
 
 export function apiBaseUrl(handle: DatabaseHandle): string {
   // 联调优先：截图脚本用它把地址指到本地 mock，不必改数据库
   const env = process.env.JOBPILOT_API_BASE?.trim()
   if (env) return env.replace(/\/+$/, '')
   const stored = getSetting<string>(handle, API_BASE_KEY)
-  return (stored?.trim() || DEFAULT_API_BASE).replace(/\/+$/, '')
+  return (stored?.trim() || defaultBase()).replace(/\/+$/, '')
 }
 
 export function setApiBaseUrl(handle: DatabaseHandle, value: string): void {
