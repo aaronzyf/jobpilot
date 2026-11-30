@@ -17,6 +17,7 @@ import { Empty, KeyValue } from '@/components/ui/misc'
 import { Segmented } from '@/components/ui/switch'
 import { EmailComposer } from '@/components/mail/EmailComposer'
 import { atLabel, channelMeta, statusMeta } from '@/lib/meta'
+import { ROW_FOCUS, rowActivation } from '@/lib/a11y'
 import { applicationsCsv, applicationsFileName, saveText } from '@/lib/export'
 import type { ApplicationRow } from '@/lib/types'
 import { useI18n } from '@/i18n'
@@ -167,8 +168,10 @@ export function Applications() {
                   <tr
                     key={a.id}
                     onClick={() => setSelectedId(a.id)}
+                    {...rowActivation(active, () => setSelectedId(a.id))}
                     className={cn(
                       'border-b border-line/70 transition-colors',
+                      ROW_FOCUS,
                       active ? 'bg-accent/[0.07]' : 'hover:bg-surface-2/70'
                     )}
                   >

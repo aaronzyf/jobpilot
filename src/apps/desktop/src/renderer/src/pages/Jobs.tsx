@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/form'
 import { Empty } from '@/components/ui/misc'
 import { MenuItem, MenuLabel, MenuSeparator, Popover } from '@/components/ui/overlay'
+import { ROW_FOCUS, rowActivation } from '@/lib/a11y'
 import { Segmented } from '@/components/ui/switch'
 import { JobDetail } from '@/components/jobs/JobDetail'
 import { EmailComposer } from '@/components/mail/EmailComposer'
@@ -450,8 +451,10 @@ export function Jobs() {
                   <tr
                     key={job.id}
                     onClick={() => setSelectedId(job.id)}
+                    {...rowActivation(active, () => setSelectedId(job.id))}
                     className={cn(
                       'group cursor-default border-b border-line/70 transition-colors',
+                      ROW_FOCUS,
                       active ? 'bg-accent/[0.07]' : 'hover:bg-surface-2/70'
                     )}
                   >
