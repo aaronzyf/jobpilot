@@ -26,6 +26,9 @@ type PersistedSession = {
   /** safeStorage 加密后的 refresh token（base64） */
   refreshEnc: string
   userId: string
+  /** 登录账号（用户名）；旧版本写入的会话没有这一项，读出来是空串 */
+  account: string
+  /** 绑定邮箱，注册时可不填 */
   email: string
   /** 服务端给的昵称；旧版本写入的会话没有这一项，读出来是空串 */
   displayName: string
@@ -81,6 +84,7 @@ function read(): PersistedSession | null {
   cached = {
     refreshEnc: raw.refreshEnc,
     userId: typeof raw.userId === 'string' ? raw.userId : '',
+    account: typeof raw.account === 'string' ? raw.account : '',
     email: typeof raw.email === 'string' ? raw.email : '',
     displayName: typeof raw.displayName === 'string' ? raw.displayName : '',
     emailVerified: raw.emailVerified === true,
@@ -112,6 +116,7 @@ export function sessionSnapshot(): Omit<PersistedSession, 'refreshEnc'> | null {
 export function saveSession(input: {
   refreshToken: string
   userId: string
+  account: string
   email: string
   displayName: string
   emailVerified: boolean
@@ -120,6 +125,7 @@ export function saveSession(input: {
   const stored: PersistedSession = {
     refreshEnc: encrypt(input.refreshToken),
     userId: input.userId,
+    account: input.account,
     email: input.email,
     displayName: input.displayName,
     emailVerified: input.emailVerified,

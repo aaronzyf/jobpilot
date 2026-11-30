@@ -27,7 +27,9 @@ import {
 
 type UserView = {
   id: string
-  email: string
+  /** 登录账号；email 是可选绑定，未绑定时服务端返回 null */
+  account: string
+  email: string | null
   emailVerified: boolean
   displayName: string
   locale: string
@@ -77,6 +79,7 @@ export function status(): AuthStatus {
     return {
       signedIn: false,
       account: '',
+      email: '',
       displayName: '',
       userId: null,
       emailVerified: false,
@@ -85,8 +88,10 @@ export function status(): AuthStatus {
   }
   return {
     signedIn: true,
-    account: session.email,
-    // 昵称可能为空（旧会话，或服务端没设），界面自己回退到邮箱
+    // 旧版本会话只存了邮箱：退回去用它，界面至少不会显示空账号
+    account: session.account || session.email,
+    email: session.email,
+    // 昵称可能为空（旧会话，或服务端没设），界面自己回退到账号
     displayName: session.displayName,
     userId: session.userId || null,
     emailVerified: session.emailVerified,
@@ -100,7 +105,8 @@ function accept(result: AuthResult): AuthOutcome {
   saveSession({
     refreshToken: result.tokens.refreshToken,
     userId: result.user.id,
-    email: result.user.email,
+    account: result.user.account,
+    email: result.user.email ?? '',
     displayName: result.user.displayName,
     emailVerified: result.user.emailVerified,
     plan: result.user.plan
@@ -115,10 +121,10 @@ function toFailure(err: unknown): AuthOutcome {
   return { ok: false, code: 'server' }
 }
 
-export async function login(email: string, password: string): Promise<AuthOutcome> {
+export async function login(account: string, password: string): Promise<AuthOutcome> {
   try {
     const result = await request<AuthResult>('POST', '/auth/login', {
-      email: email.trim(),
+      account: account.trim(),
       password,
       device: devicePayload()
     })
@@ -128,10 +134,10 @@ export async function login(email: string, password: string): Promise<AuthOutcom
   }
 }
 
-export async function register(email: string, password: string): Promise<AuthOutcome> {
+export async function register(account: string, password: string): Promise<AuthOutcome> {
   try {
     const result = await request<AuthResult>('POST', '/auth/register', {
-      email: email.trim(),
+      account: account.trim(),
       password,
       locale: 'zh-CN',
       timezone: Intl.DateTimeFormat().resolvedOptions().timeZone ?? 'Asia/Shanghai',
@@ -164,6 +170,7 @@ async function refreshAccess(): Promise<string | null> {
       saveSession({
         refreshToken: tokens.refreshToken,
         userId: snapshot.userId,
+        account: snapshot.account,
         email: snapshot.email,
         displayName: snapshot.displayName,
         emailVerified: snapshot.emailVerified,

@@ -11,8 +11,10 @@ type Mode = 'login' | 'register'
 
 /** 服务端错误码 → 文案。新增码时这里会编译报错，不会静默落到兜底 */
 const ERROR_TEXT = {
+  invalid_account: 'auth.errInvalidAccount',
   invalid_email: 'auth.errInvalidEmail',
   weak_password: 'auth.errWeakPassword',
+  account_taken: 'auth.errAccountTaken',
   email_taken: 'auth.errEmailTaken',
   invalid_credentials: 'auth.errInvalidCredentials',
   too_many_attempts: 'auth.errTooManyAttempts',
@@ -23,8 +25,11 @@ const ERROR_TEXT = {
   version_too_low: 'auth.errVersionTooLow'
 } as const satisfies Record<AuthErrorCode, TKey>
 
-/** 与后端同一条规则：一个 @、有点号、无空格。放行交给服务端做最终裁决 */
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+/**
+ * 与后端同一条规则：字母开头，只能含字母、数字、下划线，3–32 位。
+ * 放行交给服务端做最终裁决，这里只挡明显不合法的输入。
+ */
+const ACCOUNT_RE = /^[A-Za-z][A-Za-z0-9_]{2,31}$/
 const MIN_PASSWORD = 8
 
 /**
@@ -42,7 +47,7 @@ export function AuthDialog() {
   const { t, lang, setLang } = useI18n()
   const [open, setOpen] = useState(false)
   const [mode, setMode] = useState<Mode>('login')
-  const [email, setEmail] = useState('')
+  const [account, setAccount] = useState('')
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
   const [error, setError] = useState('')
@@ -52,7 +57,7 @@ export function AuthDialog() {
     const offShow = ipc.on('auth:show', () => {
       // 每次打开都回到干净状态，避免上次输入残留
       setMode('login')
-      setEmail('')
+      setAccount('')
       setPassword('')
       setConfirm('')
       setError('')
@@ -80,13 +85,14 @@ export function AuthDialog() {
     e.preventDefault()
     if (busy) return
 
-    const name = email.trim()
+    const name = account.trim()
     if (!name) {
       setError(t('auth.accountRequired'))
       return
     }
-    if (!EMAIL_RE.test(name)) {
-      setError(t('auth.emailInvalid'))
+    // 登录不卡账号格式：老账号可能不符合现在的规则，让服务端判
+    if (mode === 'register' && !ACCOUNT_RE.test(name)) {
+      setError(t('auth.accountInvalid'))
       return
     }
     if (password.length < MIN_PASSWORD) {
@@ -101,7 +107,7 @@ export function AuthDialog() {
     setError('')
     setBusy(true)
     try {
-      const payload = { email: name, password }
+      const payload = { account: name, password }
       const outcome =
         mode === 'login'
           ? await ipc.call('auth:login', payload)
@@ -202,11 +208,14 @@ export function AuthDialog() {
                 <form onSubmit={submit} className="flex flex-col gap-2.5">
                   <Field label={t('auth.account')}>
                     <Input
-                      type="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
+                      type="text"
+                      value={account}
+                      onChange={(e) => setAccount(e.target.value)}
                       placeholder={t('auth.accountPlaceholder')}
-                      autoComplete="email"
+                      autoComplete="username"
+                      autoCapitalize="off"
+                      autoCorrect="off"
+                      spellCheck={false}
                       disabled={busy}
                     />
                   </Field>

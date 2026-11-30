@@ -42,8 +42,10 @@ export class AccountError extends Error {
 /** 服务端码 → 客户端码。未知码一律按 server 处理，界面走兜底文案 */
 function normalizeCode(raw: string | undefined, status: number): AuthErrorCode {
   switch (raw) {
+    case 'invalid_account':
     case 'invalid_email':
     case 'weak_password':
+    case 'account_taken':
     case 'email_taken':
     case 'invalid_credentials':
     case 'too_many_attempts':
@@ -57,7 +59,7 @@ function normalizeCode(raw: string | undefined, status: number): AuthErrorCode {
 }
 
 function normalizeField(raw: unknown): AuthField | undefined {
-  return raw === 'email' || raw === 'password' ? raw : undefined
+  return raw === 'account' || raw === 'email' || raw === 'password' ? raw : undefined
 }
 
 function platformTag(): string {

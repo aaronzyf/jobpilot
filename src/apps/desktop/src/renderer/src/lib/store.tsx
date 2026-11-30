@@ -174,6 +174,7 @@ const Ctx = createContext<AppState | null>(null)
 const EMPTY_AUTH: AuthStatus = {
   signedIn: false,
   account: '',
+  email: '',
   displayName: '',
   userId: null,
   emailVerified: false,

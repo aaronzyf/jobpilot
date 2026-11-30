@@ -18,10 +18,10 @@ import { currentAccessToken, hasSession } from './tokens'
  * 把这几层全 mock 掉之后测到的只剩自己写的玩具。
  */
 export async function runAuthProbe(restored: Promise<void>): Promise<void> {
-  const email = process.env.JOBPILOT_AUTH_EMAIL?.trim()
+  const account = process.env.JOBPILOT_AUTH_ACCOUNT?.trim()
   const password = process.env.JOBPILOT_AUTH_PASSWORD ?? ''
-  if (!email || password.length < 8) {
-    console.log('[probe] 需要 JOBPILOT_AUTH_EMAIL 与至少 8 位的 JOBPILOT_AUTH_PASSWORD')
+  if (!account || password.length < 8) {
+    console.log('[probe] 需要 JOBPILOT_AUTH_ACCOUNT 与至少 8 位的 JOBPILOT_AUTH_PASSWORD')
     app.quit()
     return
   }
@@ -33,13 +33,13 @@ export async function runAuthProbe(restored: Promise<void>): Promise<void> {
   // 第一次启动：本机没有会话，注册一个并留下登录态，然后立刻退出。
   // 必须退出：不退出就无法证明下一次启动是靠磁盘上的 refresh 恢复的。
   if (!hasSession()) {
-    const created = await register(email, password)
+    const created = await register(account, password)
     say('register', created)
-    if (!created.ok && created.code !== 'email_taken') {
+    if (!created.ok && created.code !== 'account_taken') {
       app.quit()
       return
     }
-    const signedIn = created.ok ? created : await login(email, password)
+    const signedIn = created.ok ? created : await login(account, password)
     say('login', signedIn)
     app.quit()
     return

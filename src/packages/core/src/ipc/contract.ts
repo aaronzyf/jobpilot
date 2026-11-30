@@ -30,15 +30,15 @@ export interface InvokeContract {
   /**
    * 登录 / 注册走请求-响应而不是单向通知。
    *
-   * 失败是常规分支（邮箱已注册、密码错误、被限流），界面要按 code 定位到字段，
+   * 失败是常规分支（账号已被占用、密码错误、被限流），界面要按 code 定位到字段，
    * 单向通道只能靠事件回推错误，多一个状态机且容易和并发提交打架。
    */
   'auth:login': {
-    req: { email: string; password: string }
+    req: { account: string; password: string }
     res: AuthOutcome
   }
   'auth:register': {
-    req: { email: string; password: string }
+    req: { account: string; password: string }
     res: AuthOutcome
   }
   /** 退出当前设备：撤销服务端会话并清掉本机 refresh */
@@ -243,9 +243,11 @@ export type LlmMode = 'built-in' | 'custom'
  */
 export type AuthStatus = {
   signedIn: boolean
-  /** 邮箱；未登录为空串 */
+  /** 登录账号（用户名），不是邮箱；未登录为空串 */
   account: string
-  /** 界面展示用的昵称，服务端给的 displayName；未登录或旧会话为空串，由界面回退到邮箱 */
+  /** 绑定的邮箱，注册时可不填；未绑定或未登录为空串 */
+  email: string
+  /** 界面展示用的昵称，服务端给的 displayName；未登录或旧会话为空串，由界面回退到账号 */
   displayName: string
   userId: string | null
   emailVerified: boolean
@@ -272,8 +274,10 @@ export type AuthQuota = {
  * 不解析 message；后半段是传输层自己产生的，服务端不会返回。
  */
 export type AuthErrorCode =
+  | 'invalid_account'
   | 'invalid_email'
   | 'weak_password'
+  | 'account_taken'
   | 'email_taken'
   | 'invalid_credentials'
   | 'too_many_attempts'
@@ -284,7 +288,7 @@ export type AuthErrorCode =
   | 'version_too_low'
 
 /** 校验失败时对应的表单字段，界面据此把错误标到输入框下 */
-export type AuthField = 'email' | 'password'
+export type AuthField = 'account' | 'email' | 'password'
 
 /** 登录 / 注册结果：失败不抛异常，走同一个返回类型 */
 export type AuthOutcome =

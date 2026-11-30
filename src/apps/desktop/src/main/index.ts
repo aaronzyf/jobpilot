@@ -196,12 +196,12 @@ function registerIpc(): void {
    * 同一次提交只有一个等待方，请求-响应比事件回推简单得多。
    */
   registerInvoke('auth:login', async (_e, payload) => {
-    const outcome = await account.login(payload.email, payload.password)
+    const outcome = await account.login(payload.account, payload.password)
     if (outcome.ok) finishAuth('built-in', outcome.status.account)
     return outcome
   })
   registerInvoke('auth:register', async (_e, payload) => {
-    const outcome = await account.register(payload.email, payload.password)
+    const outcome = await account.register(payload.account, payload.password)
     if (outcome.ok) finishAuth('built-in', outcome.status.account)
     return outcome
   })
