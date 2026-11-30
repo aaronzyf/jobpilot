@@ -1,18 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
-  <title>jobpilot</title>
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#9466ff"/>
-      <stop offset="0.55" stop-color="#7c3aed"/>
-      <stop offset="1" stop-color="#5b21c4"/>
-    </linearGradient>
-  </defs>
-
-  <rect x="100" y="100" width="824" height="824" rx="186" fill="url(#bg)"/>
-
-  <g transform="translate(536 448) rotate(-18)">
-    <path d="M-232 178 L232 0 L-232 -178 L-232 -58 L128 0 L-232 58 Z"
-          transform="scale(0.94)"
-          fill="#ffffff"/>
+  <rect x="0" y="0" width="1024" height="1024" rx="232" fill="#7133ea"/>
+  <!-- 描边的纸飞机，尖端朝右上；下方一道浅紫弧线表示起飞轨迹 -->
+  <g transform="translate(252 290) scale(20.4)" fill="none" stroke="#ffffff"
+     stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M22 2 L15 22 L11 13 L2 9 Z"/>
+    <path d="M22 2 L11 13"/>
   </g>
+  <path d="M320 828 Q511 952 703 828" fill="none" stroke="#bc9bff"
+        stroke-width="22" stroke-linecap="round"/>
 </svg>
