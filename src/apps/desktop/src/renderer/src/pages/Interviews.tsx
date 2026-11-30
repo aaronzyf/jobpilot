@@ -5,7 +5,6 @@ import {
   Check,
   Copy,
   MapPin,
-  MessagesSquare,
   Phone,
   Repeat2,
   TriangleAlert,
@@ -19,6 +18,8 @@ import { Input } from '@/components/ui/form'
 import { Empty, KeyValue } from '@/components/ui/misc'
 import { Checkbox, Segmented } from '@/components/ui/switch'
 import { InterviewCalendar, type CalendarRange } from '@/components/interviews/InterviewCalendar'
+import { InterviewChat } from '@/components/interviews/InterviewChat'
+import { JobBrief } from '@/components/interviews/JobBrief'
 import { useI18n, type TKey } from '@/i18n'
 import {
   clockLabel,
@@ -34,6 +35,9 @@ import { cn } from '@/lib/utils'
 import type { Interview, InterviewFormat, InterviewStatus } from '@core'
 
 type Tab = 'all' | 'invited' | 'upcoming' | 'past'
+
+/** 面试详情里可切换的三块内容：邀约本身、与招聘方的往来、以及这个岗位 */
+type DetailPane = 'interview' | 'chat' | 'job'
 
 const startOf = (i: Interview) => new Date(i.startsAt).getTime()
 const endOf = (i: Interview) => startOf(i) + i.durationMin * 60_000
@@ -94,6 +98,8 @@ export function Interviews() {
   const [calRange, setCalRange] = useState<CalendarRange>('week')
   const [q, setQ] = useState('')
   const [prep, setPrep] = useState<Record<string, boolean>>({})
+  /** 详情区看哪一块，默认面试本身；换一场面试时归位 */
+  const [detail, setDetail] = useState<DetailPane>('interview')
   const [selectedId, setSelectedId] = useState(
     () => (interviews.find((i) => i.status === 'invited') ?? interviews[0])?.id ?? ''
   )
@@ -177,6 +183,10 @@ export function Interviews() {
   useEffect(() => {
     if (rows.length > 0 && !rows.some((r) => r.id === selectedId)) setSelectedId(rows[0].id)
   }, [rows, selectedId])
+
+  useEffect(() => {
+    setDetail('interview')
+  }, [selectedId])
 
   const selected = interviews.find((i) => i.id === selectedId) ?? null
   const selectedJob = selected ? jobs.find((j) => j.id === selected.jobId) : null
@@ -389,256 +399,284 @@ export function Interviews() {
         >
           {selected && selectedJob && selectedCand && selectedStatus ? (
             <>
-              <div className="flex shrink-0 items-start gap-2.5 border-b border-line px-4 py-2.5">
-                <Mark text={selectedJob.company} hue={selectedJob.hue} size={32} />
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1.5">
-                    <span className="truncate text-[12.5px] font-medium">{selectedJob.title}</span>
-                    <Badge tone={interviewStatusMeta[selectedStatus].tone} dot>
-                      {t(interviewStatusMeta[selectedStatus].labelKey)}
-                    </Badge>
-                  </div>
-                  <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[10.5px] text-fg-subtle">
-                    <span className="truncate">{selectedJob.company}</span>
-                    <span className="shrink-0">·</span>
-                    <span className="truncate">
-                      {sources.find((s) => s.id === selected.sourceId)?.name}
-                    </span>
-                    <span className="shrink-0">·</span>
-                    <PersonAvatar name={selectedCand.name} hue={selectedCand.hue} size={13} />
-                    <span className="shrink-0">{selectedCand.name}</span>
+              <div className="flex shrink-0 flex-col gap-2 border-b border-line px-4 py-2.5">
+                <div className="flex items-start gap-2.5">
+                  <Mark text={selectedJob.company} hue={selectedJob.hue} size={32} />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5">
+                      <span className="truncate text-[12.5px] font-medium">{selectedJob.title}</span>
+                      <Badge tone={interviewStatusMeta[selectedStatus].tone} dot>
+                        {t(interviewStatusMeta[selectedStatus].labelKey)}
+                      </Badge>
+                    </div>
+                    <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[10.5px] text-fg-subtle">
+                      <span className="truncate">{selectedJob.company}</span>
+                      <span className="shrink-0">·</span>
+                      <span className="truncate">
+                        {sources.find((s) => s.id === selected.sourceId)?.name}
+                      </span>
+                      <span className="shrink-0">·</span>
+                      <PersonAvatar name={selectedCand.name} hue={selectedCand.hue} size={13} />
+                      <span className="shrink-0">{selectedCand.name}</span>
+                    </div>
                   </div>
                 </div>
-                <Button
-                  variant="outline"
-                  size="xs"
-                  className="gap-1"
-                  onClick={() => go('jobs', selectedJob.id)}
-                >
-                  {t('interviews.openJob')}
-                  <ArrowUpRight size={11} />
-                </Button>
+
+                {/* 详情区切换：原来「打开岗位」「查看沟通」两个跳转按钮合并到这里，点了就地换内容 */}
+                <Segmented<DetailPane>
+                  fill
+                  value={detail}
+                  onChange={setDetail}
+                  className="h-7 max-w-[420px]"
+                  options={[
+                    { value: 'interview', label: t('interviews.paneInterview') },
+                    { value: 'chat', label: t('interviews.paneChat') },
+                    { value: 'job', label: t('interviews.paneJob') }
+                  ]}
+                />
               </div>
 
-              <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3 [scrollbar-gutter:stable]">
-                {/* 时间：这一页的主信息，给足视觉权重 */}
-                <div className="rounded-lg border border-line bg-surface-2 px-3.5 py-3">
-                  <div className="flex items-start gap-3">
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                        <span className="text-[12.5px] font-medium">
-                          {dateLineLabel(lang, selected.startsAt)}
-                        </span>
-                        {countdown(selected) ? (
-                          <span className="rounded bg-accent/12 px-1.5 py-0.5 text-[10px] text-accent">
-                            {countdown(selected)}
+              {detail === 'interview' ? (
+                <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3 [scrollbar-gutter:stable]">
+                  {/* 时间：这一页的主信息，给足视觉权重 */}
+                  <div className="rounded-lg border border-line bg-surface-2 px-3.5 py-3">
+                    <div className="flex items-start gap-3">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                          <span className="text-[12.5px] font-medium">
+                            {dateLineLabel(lang, selected.startsAt)}
                           </span>
-                        ) : null}
+                          {countdown(selected) ? (
+                            <span className="rounded bg-accent/12 px-1.5 py-0.5 text-[10px] text-accent">
+                              {countdown(selected)}
+                            </span>
+                          ) : null}
+                        </div>
+                        <div className="mt-1 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+                          <span className="tnum whitespace-nowrap text-[21px] font-medium leading-none tracking-tight">
+                            {clockLabel(lang, selected.startsAt)}
+                          </span>
+                          {/* 结束时间与时长绑在一起换行，别让连接符孤零零留在上一行 */}
+                          <span className="flex items-baseline gap-1.5 whitespace-nowrap">
+                            <span className="text-[12px] text-fg-subtle">–</span>
+                            <span className="tnum text-[12.5px] text-fg-muted">
+                              {clockLabel(lang, new Date(endOf(selected)).toISOString())}
+                            </span>
+                            <span className="text-[10.5px] text-fg-subtle">
+                              · {t('interviews.durationValue', { n: selected.durationMin })}
+                            </span>
+                          </span>
+                        </div>
                       </div>
-                      <div className="mt-1 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
-                        <span className="tnum whitespace-nowrap text-[21px] font-medium leading-none tracking-tight">
-                          {clockLabel(lang, selected.startsAt)}
-                        </span>
-                        {/* 结束时间与时长绑在一起换行，别让连接符孤零零留在上一行 */}
-                        <span className="flex items-baseline gap-1.5 whitespace-nowrap">
-                          <span className="text-[12px] text-fg-subtle">–</span>
-                          <span className="tnum text-[12.5px] text-fg-muted">
-                            {clockLabel(lang, new Date(endOf(selected)).toISOString())}
-                          </span>
-                          <span className="text-[10.5px] text-fg-subtle">
-                            · {t('interviews.durationValue', { n: selected.durationMin })}
-                          </span>
-                        </span>
-                      </div>
-                    </div>
 
-                    <div className="flex shrink-0 flex-col items-end gap-1">
-                      <div className="flex items-center gap-1">
-                        {Array.from({ length: selected.roundTotal }).map((_, i) => (
-                          <span
-                            key={i}
-                            className={cn(
-                              'h-1.5 w-1.5 rounded-full',
-                              i < selected.roundIndex ? 'bg-accent' : 'bg-surface-4'
-                            )}
-                          />
-                        ))}
+                      <div className="flex shrink-0 flex-col items-end gap-1">
+                        <div className="flex items-center gap-1">
+                          {Array.from({ length: selected.roundTotal }).map((_, i) => (
+                            <span
+                              key={i}
+                              className={cn(
+                                'h-1.5 w-1.5 rounded-full',
+                                i < selected.roundIndex ? 'bg-accent' : 'bg-surface-4'
+                              )}
+                            />
+                          ))}
+                        </div>
+                        <span className="text-[10px] text-fg-subtle">
+                          {t(interviewRoundMeta[selected.round])} ·{' '}
+                          {t('interviews.roundOf', {
+                            n: selected.roundIndex,
+                            total: selected.roundTotal
+                          })}
+                        </span>
                       </div>
-                      <span className="text-[10px] text-fg-subtle">
-                        {t(interviewRoundMeta[selected.round])} ·{' '}
-                        {t('interviews.roundOf', {
-                          n: selected.roundIndex,
-                          total: selected.roundTotal
-                        })}
-                      </span>
                     </div>
                   </div>
-                </div>
 
-                {selectedConflict ? (
-                  <button
-                    onClick={() =>
-                      setSelectedId(
-                        selectedConflict.a.id === selected.id
-                          ? selectedConflict.b.id
-                          : selectedConflict.a.id
-                      )
-                    }
-                    className="mt-2 flex w-full items-start gap-2 rounded-md border border-warning/25 bg-warning/8 px-2.5 py-2 text-left transition-colors hover:bg-warning/14"
-                  >
-                    <TriangleAlert size={12} className="mt-0.5 shrink-0 text-warning" />
-                    <div className="min-w-0 flex-1">
-                      <div className="text-[11px] font-medium text-warning">
-                        {t('interviews.conflictTitle')}
+                  {selectedConflict ? (
+                    <button
+                      onClick={() =>
+                        setSelectedId(
+                          selectedConflict.a.id === selected.id
+                            ? selectedConflict.b.id
+                            : selectedConflict.a.id
+                        )
+                      }
+                      className="mt-2 flex w-full items-start gap-2 rounded-md border border-warning/25 bg-warning/8 px-2.5 py-2 text-left transition-colors hover:bg-warning/14"
+                    >
+                      <TriangleAlert size={12} className="mt-0.5 shrink-0 text-warning" />
+                      <div className="min-w-0 flex-1">
+                        <div className="text-[11px] font-medium text-warning">
+                          {t('interviews.conflictTitle')}
+                        </div>
+                        <div className="mt-0.5 text-[10.5px] leading-relaxed text-warning/85">
+                          {t('interviews.conflictHint', {
+                            job: jobTitle(
+                              selectedConflict.a.id === selected.id
+                                ? selectedConflict.b.jobId
+                                : selectedConflict.a.jobId
+                            ),
+                            n: selectedConflict.minutes
+                          })}
+                        </div>
                       </div>
-                      <div className="mt-0.5 text-[10.5px] leading-relaxed text-warning/85">
-                        {t('interviews.conflictHint', {
-                          job: jobTitle(
-                            selectedConflict.a.id === selected.id
-                              ? selectedConflict.b.jobId
-                              : selectedConflict.a.jobId
-                          ),
-                          n: selectedConflict.minutes
-                        })}
-                      </div>
-                    </div>
-                    <ArrowUpRight size={11} className="mt-0.5 shrink-0 text-warning/70" />
-                  </button>
-                ) : null}
+                      <ArrowUpRight size={11} className="mt-0.5 shrink-0 text-warning/70" />
+                    </button>
+                  ) : null}
 
-                <div className="mt-3">
-                  <KeyValue label={t('interviews.formatLabel')}>
-                    <span className="flex items-center gap-1.5">
-                      <FormatIcon size={11} className="shrink-0 text-fg-subtle" />
-                      {t(interviewFormatMeta[selected.format])}
-                    </span>
-                  </KeyValue>
-
-                  <KeyValue
-                    label={
-                      selected.format === 'video'
-                        ? t('interviews.linkLabel')
-                        : selected.format === 'phone'
-                          ? t(interviewFormatMeta.phone)
-                          : t('interviews.placeLabel')
-                    }
-                  >
-                    {selected.format === 'video' ? (
-                      <span className="flex min-w-0 items-center gap-1.5">
-                        <span className="min-w-0 flex-1 truncate text-accent">{selected.place}</span>
-                        <Button
-                          size="xs"
-                          variant="ghost"
-                          className="gap-1"
-                          onClick={() => copyLink(selected.place)}
-                        >
-                          <Copy size={10} />
-                          {t('interviews.copyLink')}
-                        </Button>
-                      </span>
-                    ) : (
-                      <span className="break-words">{selected.place}</span>
-                    )}
-                  </KeyValue>
-
-                  <KeyValue label={t('interviews.interviewersLabel')}>
-                    {selected.interviewers.length ? (
-                      <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                        {selected.interviewers.map((p) => (
-                          <span key={p.name} className="flex items-center gap-1">
-                            <PersonAvatar name={p.name} hue={hueOf(p.name)} size={14} />
-                            <span className="text-fg">{p.name}</span>
-                            <span className="text-fg-subtle">· {p.title}</span>
-                          </span>
-                        ))}
-                      </span>
-                    ) : (
-                      t('interviews.noInterviewers')
-                    )}
-                  </KeyValue>
-
-                  <KeyValue label={t('interviews.replyByLabel')}>
-                    {selected.replyBy ? (
+                  <div className="mt-3">
+                    <KeyValue label={t('interviews.formatLabel')}>
                       <span className="flex items-center gap-1.5">
-                        <span>
-                          {dateLineLabel(lang, selected.replyBy)}{' '}
-                          {clockLabel(lang, selected.replyBy)}
+                        <FormatIcon size={11} className="shrink-0 text-fg-subtle" />
+                        {t(interviewFormatMeta[selected.format])}
+                      </span>
+                    </KeyValue>
+
+                    <KeyValue
+                      label={
+                        selected.format === 'video'
+                          ? t('interviews.linkLabel')
+                          : selected.format === 'phone'
+                            ? t(interviewFormatMeta.phone)
+                            : t('interviews.placeLabel')
+                      }
+                    >
+                      {selected.format === 'video' ? (
+                        <span className="flex min-w-0 items-center gap-1.5">
+                          <span className="min-w-0 flex-1 truncate text-accent">{selected.place}</span>
+                          <Button
+                            size="xs"
+                            variant="ghost"
+                            className="gap-1"
+                            onClick={() => copyLink(selected.place)}
+                          >
+                            <Copy size={10} />
+                            {t('interviews.copyLink')}
+                          </Button>
                         </span>
-                        <span
-                          className={cn(
-                            'rounded px-1 text-[10px]',
-                            new Date(selected.replyBy).getTime() - Date.now() < 3_600_000 &&
-                              new Date(selected.replyBy).getTime() > Date.now()
-                              ? 'bg-warning/12 text-warning'
-                              : 'bg-surface-3 text-fg-subtle'
-                          )}
-                        >
-                          {relativeLabel(lang, selected.replyBy)}
+                      ) : (
+                        <span className="break-words">{selected.place}</span>
+                      )}
+                    </KeyValue>
+
+                    <KeyValue label={t('interviews.interviewersLabel')}>
+                      {selected.interviewers.length ? (
+                        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                          {selected.interviewers.map((p) => (
+                            <span key={p.name} className="flex items-center gap-1">
+                              <PersonAvatar name={p.name} hue={hueOf(p.name)} size={14} />
+                              <span className="text-fg">{p.name}</span>
+                              <span className="text-fg-subtle">· {p.title}</span>
+                            </span>
+                          ))}
                         </span>
-                      </span>
-                    ) : (
-                      <span className="text-fg-subtle">{t('common.none')}</span>
-                    )}
-                  </KeyValue>
+                      ) : (
+                        t('interviews.noInterviewers')
+                      )}
+                    </KeyValue>
 
-                  <KeyValue label={t('interviews.invitedAtLabel')}>
-                    {relativeLabel(lang, selected.invitedAt)}
-                  </KeyValue>
-                </div>
-
-                <div className="mt-3 rounded-md border border-line bg-surface-2/60 px-2.5 py-2">
-                  <div className="mb-1 text-[10px] uppercase tracking-wider text-fg-subtle">
-                    {t('interviews.noteTitle')}
-                  </div>
-                  <div className="text-[11.5px] leading-relaxed text-fg-muted">{selected.note}</div>
-                </div>
-
-                {!settled(selectedStatus, selected) ? (
-                  <div className="mt-2 rounded-md border border-line bg-surface-2/60 px-2.5 py-2">
-                    <div className="mb-0.5 flex items-center justify-between">
-                      <span className="text-[10px] uppercase tracking-wider text-fg-subtle">
-                        {t('interviews.prepTitle')}
-                      </span>
-                      <span className="tnum text-[10px] text-fg-subtle">
-                        {t('interviews.prepCount', { done: prepDone, total: prepKeys.length })}
-                      </span>
-                    </div>
-                    {prepKeys.map((key, idx) => {
-                      const id = `${selected.id}:${idx}`
-                      const on = Boolean(prep[id])
-                      return (
-                        <label
-                          key={key}
-                          className="flex cursor-pointer items-center gap-2 py-1 text-[11px]"
-                        >
-                          <Checkbox
-                            checked={on}
-                            onChange={(v) => setPrep((prev) => ({ ...prev, [id]: v }))}
-                          />
+                    <KeyValue label={t('interviews.replyByLabel')}>
+                      {selected.replyBy ? (
+                        <span className="flex items-center gap-1.5">
+                          <span>
+                            {dateLineLabel(lang, selected.replyBy)}{' '}
+                            {clockLabel(lang, selected.replyBy)}
+                          </span>
                           <span
                             className={cn(
-                              'leading-relaxed',
-                              on ? 'text-fg-subtle line-through' : 'text-fg-muted'
+                              'rounded px-1 text-[10px]',
+                              new Date(selected.replyBy).getTime() - Date.now() < 3_600_000 &&
+                                new Date(selected.replyBy).getTime() > Date.now()
+                                ? 'bg-warning/12 text-warning'
+                                : 'bg-surface-3 text-fg-subtle'
                             )}
                           >
-                            {t(key)}
+                            {relativeLabel(lang, selected.replyBy)}
                           </span>
-                        </label>
-                      )
-                    })}
-                  </div>
-                ) : null}
+                        </span>
+                      ) : (
+                        <span className="text-fg-subtle">{t('common.none')}</span>
+                      )}
+                    </KeyValue>
 
-                <div className="mt-2.5 flex items-start gap-1.5 text-[10.5px] leading-relaxed text-fg-subtle">
-                  <span className="mt-[5px] h-1 w-1 shrink-0 rounded-full bg-fg-subtle" />
-                  {t(statusNoteKey[selectedStatus])}
+                    <KeyValue label={t('interviews.invitedAtLabel')}>
+                      {relativeLabel(lang, selected.invitedAt)}
+                    </KeyValue>
+                  </div>
+
+                  <div className="mt-3 rounded-md border border-line bg-surface-2/60 px-2.5 py-2">
+                    <div className="mb-1 text-[10px] uppercase tracking-wider text-fg-subtle">
+                      {t('interviews.noteTitle')}
+                    </div>
+                    <div className="text-[11.5px] leading-relaxed text-fg-muted">{selected.note}</div>
+                  </div>
+
+                  {!settled(selectedStatus, selected) ? (
+                    <div className="mt-2 rounded-md border border-line bg-surface-2/60 px-2.5 py-2">
+                      <div className="mb-0.5 flex items-center justify-between">
+                        <span className="text-[10px] uppercase tracking-wider text-fg-subtle">
+                          {t('interviews.prepTitle')}
+                        </span>
+                        <span className="tnum text-[10px] text-fg-subtle">
+                          {t('interviews.prepCount', { done: prepDone, total: prepKeys.length })}
+                        </span>
+                      </div>
+                      {prepKeys.map((key, idx) => {
+                        const id = `${selected.id}:${idx}`
+                        const on = Boolean(prep[id])
+                        return (
+                          <label
+                            key={key}
+                            className="flex cursor-pointer items-center gap-2 py-1 text-[11px]"
+                          >
+                            <Checkbox
+                              checked={on}
+                              onChange={(v) => setPrep((prev) => ({ ...prev, [id]: v }))}
+                            />
+                            <span
+                              className={cn(
+                                'leading-relaxed',
+                                on ? 'text-fg-subtle line-through' : 'text-fg-muted'
+                              )}
+                            >
+                              {t(key)}
+                            </span>
+                          </label>
+                        )
+                      })}
+                    </div>
+                  ) : null}
+
+                  <div className="mt-2.5 flex items-start gap-1.5 text-[10.5px] leading-relaxed text-fg-subtle">
+                    <span className="mt-[5px] h-1 w-1 shrink-0 rounded-full bg-fg-subtle" />
+                    {t(statusNoteKey[selectedStatus])}
+                  </div>
                 </div>
-              </div>
+              ) : detail === 'chat' ? (
+                <div className="min-h-0 flex-1">
+                  {selected.conversationId ? (
+                    <InterviewChat
+                      conversationId={selected.conversationId}
+                      peerFallback={selected.interviewers[0]?.name}
+                    />
+                  ) : (
+                    <Empty
+                      title={t('interviews.chatNoneTitle')}
+                      hint={t('interviews.chatNoneHint')}
+                    />
+                  )}
+                </div>
+              ) : (
+                <div className="min-h-0 flex-1">
+                  <JobBrief
+                    job={selectedJob}
+                    candidate={selectedCand}
+                    onOpen={() => go('jobs', selectedJob.id)}
+                  />
+                </div>
+              )}
 
               {/* 动作条：只给当前状态下有意义的按钮；都没有就不占位 */}
-              {selectedStatus === 'invited' ||
-              !settled(selectedStatus, selected) ||
-              selected.conversationId ? (
+              {selectedStatus === 'invited' || !settled(selectedStatus, selected) ? (
               <div className="flex shrink-0 items-center gap-1.5 border-t border-line px-4 py-2.5">
                 {selectedStatus === 'invited' ? (
                   <>
@@ -719,18 +757,6 @@ export function Interviews() {
                       {t('interviews.reschedule')}
                     </Button>
                   </>
-                ) : null}
-
-                {selected.conversationId ? (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="ml-auto gap-1.5"
-                    onClick={() => go('messages', undefined, selected.conversationId)}
-                  >
-                    <MessagesSquare size={12} />
-                    {t('interviews.openChat')}
-                  </Button>
                 ) : null}
               </div>
               ) : null}

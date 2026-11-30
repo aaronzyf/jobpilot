@@ -733,8 +733,6 @@ export const zh = {
     calendarToast: '已生成日历邀请（.ics），可在系统日历里打开',
     copyLink: '复制',
     copyDone: '会议链接已复制',
-    openChat: '查看沟通',
-    openJob: '打开岗位',
     footerCount: '共 {n} 场',
     footerPending: '待确认 {n} 场',
     dayToday: '今天',
@@ -765,7 +763,21 @@ export const zh = {
     calMore: '还有 {n} 场',
     calEmpty: '这个月没有面试',
     calEmptyHint: '换个筛选条件，或翻到其它月份',
-    calWeekLabel: '第 {n} 周'
+    calWeekLabel: '第 {n} 周',
+    paneInterview: '面试预约详情',
+    paneChat: '沟通记录',
+    paneJob: '岗位信息',
+    chatLoading: '读取沟通记录…',
+    chatNoneTitle: '这场面试没有关联的沟通记录',
+    chatNoneHint: '邀约来自平台内沟通时会自动带上对话；邮件约面只有邀约本身',
+    chatMissingTitle: '找不到对应的沟通记录',
+    chatMissingHint: '与 {name} 的会话可能已被删除',
+    chatNoMessage: '还没有往来消息',
+    chatUnread: '{n} 条未读',
+    chatReadOnly: '这里只读展示，回复请到沟通页',
+    chatOpenInbox: '打开沟通',
+    jobBriefHint: '完整 JD 与投递动作在岗位池',
+    jobOpenInPool: '在岗位池打开'
   },
 
   settings: {

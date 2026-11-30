@@ -735,8 +735,6 @@ export const en: Dict = {
     calendarToast: 'Calendar invite generated (.ics) — open it in your calendar',
     copyLink: 'Copy',
     copyDone: 'Meeting link copied',
-    openChat: 'Open thread',
-    openJob: 'Open job',
     footerCount: '{n} interview{p}',
     footerPending: '{n} awaiting reply',
     dayToday: 'Today',
@@ -767,7 +765,21 @@ export const en: Dict = {
     calMore: '{n} more',
     calEmpty: 'No interviews this month',
     calEmptyHint: 'Adjust the filters or browse another month',
-    calWeekLabel: 'Week {n}'
+    calWeekLabel: 'Week {n}',
+    paneInterview: 'Interview',
+    paneChat: 'Conversation',
+    paneJob: 'Job',
+    chatLoading: 'Loading conversation…',
+    chatNoneTitle: 'No conversation for this interview',
+    chatNoneHint: 'In-platform invitations bring their thread along; email invites only carry the invitation',
+    chatMissingTitle: 'Conversation not found',
+    chatMissingHint: 'The thread with {name} may have been deleted',
+    chatNoMessage: 'No messages yet',
+    chatUnread: '{n} unread',
+    chatReadOnly: 'Read-only — reply in Messages',
+    chatOpenInbox: 'Open Messages',
+    jobBriefHint: 'Full description and applying live in the job pool',
+    jobOpenInPool: 'Open in job pool'
   },
 
   settings: {

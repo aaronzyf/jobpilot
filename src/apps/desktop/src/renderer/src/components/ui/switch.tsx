@@ -74,21 +74,31 @@ export function Segmented<T extends string>({
   value,
   options,
   onChange,
-  className
+  className,
+  fill
 }: {
   value: T
   options: { value: T; label: string; badge?: string | number }[]
   onChange: (v: T) => void
   className?: string
+  /** 撑满父容器并把各段等分，用于详情面板顶部的页签 */
+  fill?: boolean
 }) {
   return (
-    <div className={cn('inline-flex shrink-0 items-center gap-0.5 rounded-md bg-surface-2 p-0.5', className)}>
+    <div
+      className={cn(
+        'inline-flex shrink-0 items-center gap-0.5 rounded-md bg-surface-2 p-0.5',
+        fill && 'flex w-full',
+        className
+      )}
+    >
       {options.map((o) => (
         <button
           key={o.value}
           onClick={() => onChange(o.value)}
           className={cn(
-            'flex h-6 shrink-0 items-center gap-1.5 whitespace-nowrap rounded px-2 text-[11.5px] transition-colors',
+            'flex h-6 items-center gap-1.5 whitespace-nowrap rounded px-2 text-[11.5px] transition-colors',
+            fill ? 'flex-1 justify-center' : 'shrink-0',
             value === o.value
               ? 'bg-surface-4 text-fg shadow-[0_1px_2px_rgba(0,0,0,0.25)]'
               : 'text-fg-muted hover:text-fg'
