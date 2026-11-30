@@ -219,6 +219,27 @@ export function dateLineLabel(lang: Lang, iso: string): string {
   return lang === 'zh' ? `${day} ${weekday}` : `${weekday}, ${day}`
 }
 
+/**
+ * 额度数字：一万以上取「万」/「k」，不留小数点后多余的 0。
+ *
+ * 下拉菜单只有两百多像素宽，20 万 token 写成 200000 会把整行撑开，
+ * 而额度本来就不需要精确到个位，缩写更好读。
+ */
+export function tokenLabel(lang: Lang, n: number): string {
+  const trim = (v: number) => {
+    const s = v.toFixed(1)
+    return s.endsWith('.0') ? s.slice(0, -2) : s
+  }
+  if (lang === 'zh') {
+    if (n >= 100_000_000) return `${trim(n / 100_000_000)} 亿`
+    if (n >= 10_000) return `${trim(n / 10_000)} 万`
+    return String(n)
+  }
+  if (n >= 1_000_000) return `${trim(n / 1_000_000)}M`
+  if (n >= 1_000) return `${trim(n / 1_000)}k`
+  return String(n)
+}
+
 /** 相对今天的天数：明天 +1、昨天 -1。日程类页面要用正数方向，dayDiff 是反的 */
 export function dayOffset(iso: string): number {
   const then = new Date(iso)

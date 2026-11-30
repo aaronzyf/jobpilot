@@ -1,12 +1,15 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Bell, ChevronDown, ChevronRight, Crown, Database, Languages, LogOut, Plug, RefreshCw, RotateCw, Search } from 'lucide-react'
+import type { AuthQuota } from '@core'
 import { PersonAvatar } from '@/components/ui/avatar'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { GuideDialog } from '@/components/ui/guide'
 import { Kbd } from '@/components/ui/misc'
 import { MenuItem, Popover } from '@/components/ui/overlay'
 import { ThemeSwitch } from '@/components/layout/ThemeSwitch'
 import { LANGS, useI18n } from '@/i18n'
+import { dayLabel, tokenLabel } from '@/lib/meta'
 import { pageInfo } from '@/lib/nav'
 import { useApp } from '@/lib/store'
 import { ipc } from '@/services/ipc'
@@ -44,13 +47,43 @@ export function LanguageSwitch() {
   )
 }
 
-/** 已登录才出现的账号入口：头像 + 用户名，点开是账号信息与会员中心 */
+/**
+ * 已登录才出现的账号入口：头像 + 昵称，悬停展开用量面板。
+ *
+ * 这里放的是「这个月还能用多少」这类随时想看两眼的信息，所以做成悬停：
+ * 扫一眼就移开，不会把界面留在一个人为必须点关的浮层上。
+ * 会员中心与退出登录仍然是点击项。
+ */
 function AccountMenu() {
   const { auth, go, toast } = useApp()
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
+  const [quota, setQuota] = useState<AuthQuota | null>(null)
+  const [loading, setLoading] = useState(false)
+  /** 上次请求额度的时间：悬停会反复触发，60 秒内复用同一个结果 */
+  const askedAt = useRef(0)
+
+  /**
+   * 悬停时才读额度。
+   *
+   * 不放在挂载时：菜单不展开就不该为它多打一次服务端，
+   * 首屏也不必为一块看不见的界面等网络。
+   */
+  const loadQuota = async () => {
+    if (Date.now() - askedAt.current < 60_000) return
+    askedAt.current = Date.now()
+    setLoading(true)
+    const next = await ipc.call('auth:quota').catch(() => null)
+    setQuota(next)
+    setLoading(false)
+  }
+
   if (!auth.signedIn) return null
 
   const account = auth.account || t('membership.accountFallback')
+  const total = quota?.includedTokens ?? 0
+  const used = quota?.usedTokens ?? 0
+  // 用「已用比例」画条：额度条从左往右长，比剩余条更符合直觉
+  const pct = total > 0 ? Math.min(100, Math.max(0, Math.round((used / total) * 100))) : 0
 
   /**
    * 退出登录。
@@ -65,13 +98,16 @@ function AccountMenu() {
 
   return (
     <Popover
-      className="w-[232px]"
+      className="w-[272px]"
       portal
+      mode="hover"
       closeOnItemClick
       trigger={({ toggle, open }) => (
         <button
           data-account-menu
           onClick={toggle}
+          onMouseEnter={() => void loadQuota()}
+          onFocus={() => void loadQuota()}
           title={t('account.menuTitle')}
           aria-label={t('account.menuTitle')}
           className={cn(
@@ -81,18 +117,77 @@ function AccountMenu() {
         >
           <PersonAvatar name={account} hue={262} size={20} />
           <span className="max-w-[100px] truncate text-[11px] font-medium text-fg">{account}</span>
-          <ChevronDown size={11} strokeWidth={1.8} className="shrink-0 text-fg-subtle" />
+          <ChevronDown
+            size={11}
+            strokeWidth={1.8}
+            className={cn(
+              'shrink-0 text-fg-subtle transition-transform',
+              open ? 'rotate-180' : ''
+            )}
+          />
         </button>
       )}
     >
       <div className="flex items-center gap-2.5 px-2.5 py-2">
         <PersonAvatar name={account} hue={262} size={30} />
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <div className="truncate text-[11.5px] font-medium text-fg">{account}</div>
-          <div className="mt-0.5 text-[10px] text-fg-subtle">{t('account.signedInAs')}</div>
+          <div className="mt-0.5 truncate text-[10px] text-fg-subtle">
+            {t('account.signedInAs')}
+          </div>
+        </div>
+        {quota ? (
+          <Badge tone="accent">
+            {quota.plan === 'free' ? t('account.planFree') : quota.plan.toUpperCase()}
+          </Badge>
+        ) : null}
+      </div>
+
+      <div className="mx-2.5 rounded-md border border-line bg-surface px-2.5 py-2">
+        <div className="flex items-baseline justify-between gap-2">
+          <span className="text-[10px] text-fg-subtle">{t('account.quotaRemaining')}</span>
+          <span className="text-[12px] font-medium tabular-nums text-fg">
+            {quota ? tokenLabel(lang, quota.remainingTokens) : '—'}
+          </span>
+        </div>
+        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-4">
+          <div
+            className={cn('h-full rounded-full', pct >= 90 ? 'bg-warning' : 'bg-accent')}
+            style={{ width: `${pct}%` }}
+          />
+        </div>
+        <div className="mt-1 flex items-center justify-between gap-2 text-[10px]">
+          <span className="truncate text-fg-subtle">
+            {quota
+              ? t('account.quotaOf', { n: tokenLabel(lang, total) })
+              : loading
+                ? t('account.quotaLoading')
+                : t('account.quotaEmpty')}
+          </span>
+          <span className="shrink-0 tabular-nums text-fg-subtle">
+            {quota ? t('account.quotaUsed', { pct }) : ''}
+          </span>
+        </div>
+        <div className="mt-1.5 space-y-1 border-t border-line pt-1.5">
+          <div className="flex items-center justify-between gap-2 text-[10px]">
+            <span className="text-fg-subtle">{t('account.quotaDaily')}</span>
+            <span className="tabular-nums text-fg-muted">
+              {quota
+                ? t('account.quotaTimes', { used: quota.dailyUsed, limit: quota.dailyLimit })
+                : '—'}
+            </span>
+          </div>
+          <div className="flex items-center justify-between gap-2 text-[10px]">
+            <span className="text-fg-subtle">{t('account.quotaResetLabel')}</span>
+            <span className="tabular-nums text-fg-muted">
+              {quota ? dayLabel(lang, quota.periodEnd) : '—'}
+            </span>
+          </div>
         </div>
       </div>
-      <div className="mx-2.5 h-px bg-line" />
+
+      <div className="mx-2.5 mt-2 h-px bg-line" />
+
       <button
         data-membership-link
         onClick={() => go('membership')}
@@ -100,6 +195,7 @@ function AccountMenu() {
       >
         <Crown size={13.5} strokeWidth={1.8} className="shrink-0 text-accent-strong" />
         <span className="min-w-0 flex-1 truncate">{t('account.membership')}</span>
+        <span className="shrink-0 text-[10px] text-fg-subtle">{t('account.membershipHint')}</span>
         <ChevronRight size={12} strokeWidth={1.8} className="shrink-0 text-fg-subtle" />
       </button>
       <button
