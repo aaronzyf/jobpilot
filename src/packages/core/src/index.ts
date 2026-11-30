@@ -1,5 +1,6 @@
 export * from './domain/types'
 export * from './domain/view'
+export * from './domain/jobRoles'
 export * from './source/types'
 export * from './source/config'
 export * from './ipc'

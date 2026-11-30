@@ -15,6 +15,7 @@ import type {
   CandidateProfilePatch,
   InterviewStatus,
   JobView,
+  JobRoleOption,
   CandidateView,
   LoadResult,
   MatchRunView,
@@ -82,7 +83,8 @@ const EMPTY_VIEW: ViewSnapshot = {
   interviews: [],
   savedViews: [],
   llmUsage: [],
-  metrics: { trend: [], commTrend: [], hourly: [] }
+  metrics: { trend: [], commTrend: [], hourly: [] },
+  jobRoles: []
 }
 
 /** 只有页面真正用到的字段留在 AppState，页面不必知道数据分两次回来 */
@@ -109,6 +111,8 @@ interface AppState {
 
   // ---------------------------------------------------------------- 数据
   jobs: JobView[]
+  /** 岗位方向筛选项：从当前求职者简历的求职意向提取，带命中数 */
+  jobRoles: JobRoleOption[]
   candidates: CandidateView[]
   applications: AppSnapshot['applications']
   sources: AppSnapshot['sources']
@@ -453,6 +457,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       clearSettingsSection,
       openSettingsSection,
       jobs: snapshotView.jobs,
+      jobRoles: snapshotView.jobRoles ?? [],
       candidates: snapshotSidebar.candidates,
       applications: snapshotView.applications,
       sources: snapshotSidebar.sources,

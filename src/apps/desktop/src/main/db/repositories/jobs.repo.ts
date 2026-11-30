@@ -9,12 +9,25 @@ export type BookmarkRow = typeof schema.jobBookmarks.$inferSelect
 export type SavedViewRow = typeof schema.savedViews.$inferSelect
 
 /**
+ * 岗位查询条件。
+ *
+ * `roleKeywords` 是服务层把「简历方向」解析成关键词组之后填进来的，
+ * 渲染层只传方向 id；仓储层不认识简历，也就不认识方向。
+ */
+export interface JobQuery extends JobViewFilter {
+  roleKeywords?: string[][]
+}
+
+/**
  * 岗位列表查询：筛选条件全部落成 SQL WHERE。
  * 页面改条件时会真正打到数据库，而不是拿快照在内存里过滤。
  */
-export function queryJobs(handle: DatabaseHandle, filter?: JobViewFilter): JobRow[] {
+export function queryJobs(handle: DatabaseHandle, filter?: JobQuery): JobRow[] {
   const conds: SQL[] = []
   if (filter) {
+    if (filter.sourceIds?.length) {
+      conds.push(inArray(schema.jobs.sourceId, filter.sourceIds))
+    }
     if (filter.workModes?.length) {
       conds.push(inArray(schema.jobs.workMode, filter.workModes))
     }
@@ -48,6 +61,21 @@ export function queryJobs(handle: DatabaseHandle, filter?: JobViewFilter): JobRo
           like(schema.jobs.tags, kw)
         ) as SQL
       )
+    }
+
+    // 岗位方向：每组关键词内部是「或」，组与组之间也是「或」——
+    // 选中多个方向意味着命中任意一个就算，和界面上的多选语义一致
+    if (filter.roleKeywords?.length) {
+      const groups = filter.roleKeywords.map(
+        (words) =>
+          or(
+            ...words.flatMap((w) => [
+              like(schema.jobs.title, `%${w}%`),
+              like(schema.jobs.tags, `%${w}%`)
+            ])
+          ) as SQL
+      )
+      conds.push(or(...groups) as SQL)
     }
 
     // 分数 / 档位依赖当前求职者的阈值，用 exists 子查询下推

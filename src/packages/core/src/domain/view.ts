@@ -14,6 +14,7 @@ import type {
   SubmitChannel,
   Verdict
 } from './types'
+import type { JobRoleOption } from './jobRoles'
 
 /**
  * 读模型（read model）。
@@ -275,6 +276,10 @@ export interface JobViewFilter {
   keyword?: string
   excludeOutsource?: boolean
   visa?: boolean
+  /** 按渠道筛：命中的渠道 id，空表示不限 */
+  sourceIds?: string[]
+  /** 按岗位方向筛：方向 id 来自简历提取结果，由主进程解析成关键词 */
+  roleIds?: string[]
   /** 分数与档位依赖当前求职者，筛查时一起带上 */
   candidateId?: string
   auto?: number
@@ -318,6 +323,8 @@ export interface ViewSnapshot {
   savedViews: SavedViewView[]
   llmUsage: LlmUsageView[]
   metrics: MetricsView
+  /** 岗位方向筛选项：从当前求职者简历的求职意向里提取，带命中数 */
+  jobRoles?: JobRoleOption[]
   /** 列表页筛选命中的主键，页面据此收窄行；全量数组留给标签计数 */
   filterIds?: string[]
 }

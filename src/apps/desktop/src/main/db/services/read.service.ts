@@ -1,5 +1,8 @@
 import type {
   AppSnapshot,
+  JobRole,
+  JobRoleOption,
+  JobViewFilter,
   LoadResult,
   ResumeView,
   SidebarSnapshot,
@@ -7,6 +10,7 @@ import type {
   ViewQuery,
   ViewSnapshot
 } from '@core'
+import { extractResumeRoles, roleKeywordGroups } from '@core'
 import type { DatabaseHandle } from '../index'
 import {
   EMPTY_METRICS,
@@ -55,6 +59,7 @@ import {
   queryInterviewIds,
   queryJobs
 } from '../repositories'
+import type { JobQuery } from '../repositories'
 
 /**
  * 读用例层。
@@ -128,8 +133,41 @@ function emptyView(): ViewSnapshot {
     interviews: [],
     savedViews: [],
     llmUsage: [],
-    metrics: EMPTY_METRICS
+    metrics: EMPTY_METRICS,
+    jobRoles: []
   }
+}
+
+/**
+ * 方向选项与命中数。
+ *
+ * 计数用「其它筛选条件 + 这一个方向」，且不受「已选方向」影响：
+ * 否则选中一个方向后，别的方向会一起变成 0，数字就没参考价值了。
+ */
+function roleOptions(
+  handle: DatabaseHandle,
+  base: JobQuery,
+  roles: JobRole[]
+): JobRoleOption[] {
+  if (roles.length === 0) return []
+  const withoutRoles = { ...base, roleIds: undefined }
+  return roles.map((role) => ({
+    id: role.id,
+    label: role.label,
+    phrasings: role.phrasings,
+    count: queryJobs(handle, { ...withoutRoles, roleKeywords: [role.keywords] }).length
+  }))
+}
+
+/**
+ * 当前求职者的岗位方向：来自简历的求职意向。
+ *
+ * 没有简历、或简历里没写意向时返回空数组——界面据此说明
+ * 「这份简历没有解析出岗位方向」，而不是伪造几个选项。
+ */
+function candidateRoles(handle: DatabaseHandle, candidateId: string): JobRole[] {
+  if (!candidateId) return []
+  return extractResumeRoles(getResumeDocument(handle, candidateId)?.intent)
 }
 
 /** 按页面读取数据：只查当前页真正用得到的那几组 */
@@ -149,17 +187,22 @@ export function readView(handle: DatabaseHandle, query: ViewQuery): ViewSnapshot
       const allJobs = jobViews(handle)
       const sources = listSources(handle)
       const names = new Map(sources.map((s) => [s.id, s.name]))
+      const candidateId = query.candidateId ?? query.jobs?.candidateId ?? ''
+      const roles = candidateRoles(handle, candidateId)
+      const base = { ...query.jobs, candidateId: query.candidateId ?? query.jobs?.candidateId }
+      // 方向 id → 关键词组；解析不到就退化成「不按方向筛」
+      const roleKeywords = roleKeywordGroups(roles, query.jobs?.roleIds)
+      // 分档在页面上是内存过滤，但方向命中数要跟当前分档一致，这里补上
+      const tab = query.tab && query.tab !== 'all' ? (query.tab as JobViewFilter['verdict']) : undefined
       return {
         ...view,
         jobs: toJobViews(
-          queryJobs(handle, {
-            ...query.jobs,
-            candidateId: query.candidateId ?? query.jobs?.candidateId
-          }),
+          queryJobs(handle, { ...base, roleKeywords }),
           listJobScores(handle),
           listBookmarks(handle),
           names
         ),
+        jobRoles: roleOptions(handle, { ...base, verdict: tab }, roles),
         // 保存视图命中数按全量岗位算，不随列表筛选变化
         savedViews: toSavedViewViews(listSavedViews(handle), allJobs)
       }
