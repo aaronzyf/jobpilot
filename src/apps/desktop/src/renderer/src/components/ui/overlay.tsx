@@ -1,4 +1,11 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode
+} from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -147,7 +154,10 @@ export function Popover({
   children,
   align = 'end',
   side = 'bottom',
-  className
+  className,
+  mode = 'click',
+  portal = false,
+  closeOnItemClick = false
 }: {
   trigger: (props: { open: boolean; toggle: () => void }) => ReactNode
   children: ReactNode
@@ -155,35 +165,135 @@ export function Popover({
   /** 面板展开方向：bottom 朝下（默认），top 朝上，用于贴近窗口底部的触发器 */
   side?: 'bottom' | 'top'
   className?: string
+  /** hover 用于「悬停看选项、点击选项切换」的场景，默认仍是点击触发 */
+  mode?: 'click' | 'hover'
+  /** 挂到 body 并用 fixed 定位，避免被带 overflow-hidden 的容器裁掉 */
+  portal?: boolean
+  /** 菜单型浮层：点面板里的任意按钮后收起 */
+  closeOnItemClick?: boolean
 }) {
   const [open, setOpen] = useState(false)
+  const [style, setStyle] = useState<CSSProperties | null>(null)
   const ref = useRef<HTMLDivElement>(null)
+  const panelRef = useRef<HTMLDivElement>(null)
+  const closeTimer = useRef<number | null>(null)
+
+  const cancelClose = () => {
+    if (closeTimer.current !== null) window.clearTimeout(closeTimer.current)
+    closeTimer.current = null
+  }
+  /** 触发器与浮层之间有一小段空隙，延迟关闭才能让鼠标顺利移过去 */
+  const scheduleClose = () => {
+    cancelClose()
+    closeTimer.current = window.setTimeout(() => setOpen(false), 120)
+  }
+  const changeOpen = (next: boolean) => {
+    cancelClose()
+    setOpen(next)
+  }
+
+  useEffect(
+    () => () => {
+      if (closeTimer.current !== null) window.clearTimeout(closeTimer.current)
+    },
+    []
+  )
 
   useEffect(() => {
     if (!open) return
     const onDown = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
+      const target = e.target as Node
+      if (ref.current?.contains(target) || panelRef.current?.contains(target)) return
+      setOpen(false)
     }
     document.addEventListener('mousedown', onDown)
     return () => document.removeEventListener('mousedown', onDown)
   }, [open])
 
-  return (
-    <div ref={ref} className="relative">
-      {trigger({ open, toggle: () => setOpen((v) => !v) })}
-      {open ? (
-        <div
-          className={cn(
-            'anim-pop absolute z-30 min-w-[212px] overflow-hidden rounded-lg border border-line-strong bg-surface-2 py-1 shadow-[0_16px_40px_-8px_var(--popover-shadow)]',
-            side === 'top' ? 'bottom-[calc(100%+6px)]' : 'top-[calc(100%+6px)]',
-            align === 'end' ? 'right-0' : 'left-0',
-            className
-          )}
-        >
-          {children}
-        </div>
-      ) : null}
+  /**
+   * 悬停用原生 mouseenter/mouseleave，不依赖 React 的 enter/leave 合成事件：
+   * 合成事件按 relatedTarget 拼装，在触发器与 portal 浮层之间移动时容易漏一次。
+   */
+  useEffect(() => {
+    if (mode !== 'hover' || !ref.current) return
+    const el = ref.current
+    const enter = () => {
+      cancelClose()
+      setOpen(true)
+    }
+    const leave = () => scheduleClose()
+    el.addEventListener('mouseenter', enter)
+    el.addEventListener('mouseleave', leave)
+    return () => {
+      el.removeEventListener('mouseenter', enter)
+      el.removeEventListener('mouseleave', leave)
+    }
+  }, [mode])
+
+  useEffect(() => {
+    if (mode !== 'hover' || !open || !panelRef.current) return
+    const el = panelRef.current
+    el.addEventListener('mouseenter', cancelClose)
+    el.addEventListener('mouseleave', scheduleClose)
+    return () => {
+      el.removeEventListener('mouseenter', cancelClose)
+      el.removeEventListener('mouseleave', scheduleClose)
+    }
+  }, [mode, open])
+
+  useEffect(() => {
+    if (!open || !closeOnItemClick || !panelRef.current) return
+    const el = panelRef.current
+    const onClick = (e: MouseEvent) => {
+      if ((e.target as HTMLElement).closest('button')) setOpen(false)
+    }
+    el.addEventListener('click', onClick)
+    return () => el.removeEventListener('click', onClick)
+  }, [open, closeOnItemClick])
+
+  useLayoutEffect(() => {
+    if (!open || !portal || !ref.current) return
+    const rect = ref.current.getBoundingClientRect()
+    setStyle({
+      position: 'fixed',
+      ...(side === 'top'
+        ? { bottom: window.innerHeight - rect.top + 6 }
+        : { top: rect.bottom + 6 }),
+      ...(align === 'start'
+        ? { left: rect.left }
+        : { right: window.innerWidth - rect.right })
+    })
+  }, [open, portal, side, align])
+
+  const panel = open ? (
+    <div
+      ref={panelRef}
+      style={style ?? undefined}
+      className={cn(
+        'anim-pop z-30 min-w-[212px] overflow-hidden rounded-lg border border-line-strong bg-surface-2 py-1 shadow-[0_16px_40px_-8px_var(--popover-shadow)]',
+        // fixed 浮层的坐标已由 useLayoutEffect 算好，不能再叠加 absolute 偏移
+        portal
+          ? ''
+          : cn(
+              'absolute',
+              side === 'top' ? 'bottom-[calc(100%+6px)]' : 'top-[calc(100%+6px)]',
+              align === 'end' ? 'right-0' : 'left-0'
+            ),
+        className
+      )}
+    >
+      {children}
     </div>
+  ) : null
+
+  return (
+    <>
+      <div ref={ref} className="relative">
+        {trigger({ open, toggle: () => changeOpen(mode === 'hover' ? true : !open) })}
+        {portal ? null : panel}
+      </div>
+      {portal && panel ? <Portal>{panel}</Portal> : null}
+    </>
   )
 }
 
