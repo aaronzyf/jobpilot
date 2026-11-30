@@ -67,3 +67,20 @@ Electron + React + TypeScript + Tailwind CSS + SQLite（better-sqlite3）+ Drizz
 ## 开发状态
 
 处于早期开发阶段。界面与本地数据链路已经完整可用；岗位抓取、简历解析、模型调用与邮件收发这些依赖外部服务的环节尚未接通，界面上会明确说明原因和接下来的步骤，而不是假装成功。
+
+## 打赏
+
+如果这个项目帮你省了点时间，欢迎请我喝杯咖啡；不打赏也完全不影响使用，功能上没有任何区别。
+
+<table>
+  <tr>
+    <td align="center" valign="top">
+      <img src="docs/donate/wechat-reward.jpg" width="230" alt="微信赞赏码"><br>
+      <sub>微信赞赏码 —— 需用微信「扫一扫」，<br>其他扫码工具无法识别</sub>
+    </td>
+    <td align="center" valign="top">
+      <img src="docs/donate/usdt-trc20.jpg" width="200" alt="USDT TRC20"><br>
+      <sub>USDT · TRON（TRC20）<br><code>TTAKbHrPGPXXab8rUZL1HsGp5noxvs4zb6</code><br>仅限 TRC20，选错网络会丢失</sub>
+    </td>
+  </tr>
+</table>
