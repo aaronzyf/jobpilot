@@ -88,6 +88,7 @@ export const en: Dict = {
     confirmPassword: 'Confirm password',
     confirmPlaceholder: 'Enter the password again',
     accountRequired: 'Enter your account',
+    accountIsNotEmail: 'Use your account name, not the email address',
     accountInvalid:
       'Use 3–32 characters, starting with a letter, and only letters, digits or underscore',
     passwordShort: 'Use at least 8 characters',

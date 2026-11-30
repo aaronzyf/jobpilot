@@ -86,6 +86,7 @@ export const zh = {
     confirmPassword: '确认密码',
     confirmPlaceholder: '再输入一次密码',
     accountRequired: '请输入账号',
+    accountIsNotEmail: '账号不是邮箱，请填写注册时的账号名（不含 @）',
     accountInvalid: '账号须以字母开头，只能包含字母、数字和下划线，长度 3–32 位',
     passwordShort: '密码至少 8 位',
     passwordMismatch: '两次输入的密码不一致',

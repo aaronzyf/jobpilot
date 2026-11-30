@@ -90,6 +90,12 @@ export function AuthDialog() {
       setError(t('auth.accountRequired'))
       return
     }
+    // 账号规则不允许 @，所以出现 @ 一定是把邮箱当成了登录名：
+    // 不静默提交去换一句「账号或密码错误」，直接说清楚该填什么
+    if (name.includes('@')) {
+      setError(t('auth.accountIsNotEmail'))
+      return
+    }
     // 登录不卡账号格式：老账号可能不符合现在的规则，让服务端判
     if (mode === 'register' && !ACCOUNT_RE.test(name)) {
       setError(t('auth.accountInvalid'))
