@@ -700,10 +700,14 @@ export const zh = {
     checkUpdates: '检查更新',
 
     appearanceTitle: '外观',
-    appearanceDesc: '主题与文字大小，修改后立即生效',
+    appearanceDesc: '主题、界面语言与文字大小，修改后立即生效',
     appearanceEffective: '当前生效：{v}',
     appearanceNote:
       '选择只存在本机。跟随系统时，系统切换明暗界面会自动跟着变；强制浅色 / 深色适合白天在强光下或夜间长时间使用。',
+
+    displayLangTitle: '界面语言',
+    displayLangDesc: '切换后界面文案立即更新',
+    displayLangCurrent: '当前：{v}',
 
     displayFontTitle: '文字大小',
     displayFontDesc: '按档位缩放界面文字与控件',
