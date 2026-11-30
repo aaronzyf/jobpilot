@@ -129,6 +129,18 @@ function finishAuth(mode: LlmMode, account = ''): void {
   }
 }
 
+/**
+ * 登录态在「不涉及选择」的场景下变化：登出、改资料、验证邮箱、注销账号。
+ *
+ * 与 auth:done 分开推：那个事件表示用户做完了登录选择，会推进引导或切模式；
+ * 这里只是身份信息变了，顶栏头像、设置页的已登录标记跟着刷就行。
+ */
+function broadcastAuth(): void {
+  if (mainWin && !mainWin.isDestroyed()) {
+    emit(mainWin.webContents, 'auth:changed', account.status())
+  }
+}
+
 let sqlLogWin: BrowserWindow | null = null
 
 /** SQL 日志窗口单例：已开着就聚焦，避免开一堆重复窗口 */
@@ -208,10 +220,41 @@ function registerIpc(): void {
   registerInvoke('auth:logout', async () => {
     const status = await account.logout()
     // 登出要单独广播：顶栏头像、设置页「已登录」都得跟着变，但不该推进引导
-    if (mainWin && !mainWin.isDestroyed()) emit(mainWin.webContents, 'auth:changed', status)
+    broadcastAuth()
     return status
   })
   registerInvoke('auth:quota', () => account.quota())
+
+  /**
+   * 用户中心。
+   *
+   * 写操作都会改变登录态里的一部分（昵称、邮箱验证、会话数量），
+   * 成功即广播一次，避免顶栏与页面各拿一份不一致的副本。
+   */
+  registerInvoke('account:me', () => account.me())
+  registerInvoke('account:update', async (_e, payload) => {
+    const result = await account.updateProfile(payload)
+    if (result.ok) broadcastAuth()
+    return result
+  })
+  registerInvoke('account:sessions', () => account.sessions())
+  registerInvoke('account:revoke-session', (_e, payload) => account.revokeSession(payload.sid))
+  registerInvoke('account:logout-all', async () => {
+    const result = await account.logoutAll()
+    if (result.ok) broadcastAuth()
+    return result
+  })
+  registerInvoke('account:verify-email', async (_e, payload) => {
+    const result = await account.verifyEmail(payload.code)
+    if (result.ok) broadcastAuth()
+    return result
+  })
+  registerInvoke('account:resend-email', () => account.resendEmail())
+  registerInvoke('account:delete', async () => {
+    const result = await account.deleteAccount()
+    if (result.ok) broadcastAuth()
+    return result
+  })
 
   registerSend('auth:use-custom', () => finishAuth('custom'))
 

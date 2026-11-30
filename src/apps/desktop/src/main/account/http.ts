@@ -50,6 +50,11 @@ function normalizeCode(raw: string | undefined, status: number): AuthErrorCode {
     case 'invalid_credentials':
     case 'too_many_attempts':
     case 'invalid_body':
+    /** 用户中心：验证码与绑定邮箱 */
+    case 'invalid_code':
+    case 'code_expired':
+    case 'resend_too_soon':
+    case 'email_missing':
       return raw
     default:
       if (status === 426) return 'version_too_low'
@@ -59,7 +64,9 @@ function normalizeCode(raw: string | undefined, status: number): AuthErrorCode {
 }
 
 function normalizeField(raw: unknown): AuthField | undefined {
-  return raw === 'account' || raw === 'email' || raw === 'password' ? raw : undefined
+  return raw === 'account' || raw === 'email' || raw === 'password' || raw === 'code'
+    ? raw
+    : undefined
 }
 
 function platformTag(): string {

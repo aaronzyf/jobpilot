@@ -1,5 +1,13 @@
 import { hostname } from 'node:os'
-import type { AuthOutcome, AuthQuota, AuthStatus } from '@core'
+import type {
+  AccountActionResult,
+  AccountDetail,
+  AccountPatch,
+  AccountSession,
+  AuthOutcome,
+  AuthQuota,
+  AuthStatus
+} from '@core'
 import { localHandle } from '../data'
 import { deviceId } from '../data/remote/session'
 import { AccountError, request } from './http'
@@ -121,6 +129,20 @@ function toFailure(err: unknown): AuthOutcome {
   return { ok: false, code: 'server' }
 }
 
+/** 写操作的失败收口：与登录同构，界面按 code 定位到字段 */
+function toActionFailure(err: unknown): AccountActionResult {
+  if (err instanceof AccountError) {
+    return { ok: false, code: err.code, ...(err.field ? { field: err.field } : {}) }
+  }
+  return { ok: false, code: 'server' }
+}
+
+/** 需要鉴权的调用统一从这里取令牌：没会话、续期失败都当未登录 */
+async function token(): Promise<string | null> {
+  if (!hasSession()) return null
+  return ensureAccessToken()
+}
+
 export async function login(account: string, password: string): Promise<AuthOutcome> {
   try {
     const result = await request<AuthResult>('POST', '/auth/login', {
@@ -217,6 +239,151 @@ export async function quota(): Promise<AuthQuota | null> {
     }
   } catch {
     return null
+  }
+}
+
+/* ------------------------------------------------------------ 用户中心 */
+
+type MeView = {
+  user: UserView
+  session: { sid: string; deviceId: string; issuedAt: string; expiresAt: string }
+}
+
+/**
+ * 把服务端资料同步进本地快照。
+ *
+ * 本地这份只是「界面不用等网络」的缓存，服务端才是权威，所以每次
+ * 拿到真资料都顺手覆盖一遍，顶栏昵称与离线展示就不会长期停在旧值。
+ */
+function syncSession(user: UserView): void {
+  patchSession({
+    displayName: user.displayName,
+    email: user.email ?? '',
+    emailVerified: user.emailVerified,
+    plan: user.plan
+  })
+}
+
+/**
+ * 读一次账号资料。
+ *
+ * 失败返回 null 而不抛：用户中心是「看一眼自己状态」的页面，
+ * 服务端不可达时应当降级成占位，而不是把整页打成错误页。
+ */
+export async function me(): Promise<AccountDetail | null> {
+  const access = await token()
+  if (!access) return null
+  try {
+    const view = await request<MeView>('GET', '/me', undefined, { token: access })
+    syncSession(view.user)
+    return { ...view.user, email: view.user.email ?? '', session: view.session }
+  } catch {
+    return null
+  }
+}
+
+/**
+ * 改资料。
+ *
+ * 换绑邮箱时服务端会清掉验证状态并立刻发一枚验证码，
+ * 所以回来后要把本地快照的 emailVerified 一并刷掉，顶栏才不会还挂着「已验证」。
+ */
+export async function updateProfile(patch: AccountPatch): Promise<AccountActionResult> {
+  const access = await token()
+  if (!access) return { ok: false, code: 'offline' }
+  try {
+    const user = await request<UserView>('PATCH', '/me', patch, { token: access })
+    syncSession(user)
+    return { ok: true }
+  } catch (err) {
+    return toActionFailure(err)
+  }
+}
+
+/** 登录设备列表。读不到返回 null，界面退回「暂时读不到」 */
+export async function sessions(): Promise<AccountSession[] | null> {
+  const access = await token()
+  if (!access) return null
+  try {
+    const view = await request<{ sessions: AccountSession[] }>('GET', '/me/sessions', undefined, {
+      token: access
+    })
+    return view.sessions
+  } catch {
+    return null
+  }
+}
+
+/**
+ * 撤销某台设备的会话。
+ *
+ * 当前设备也允许撤：撤完下一次请求会 401，客户端按「登录失效」重新登录，
+ * 这条路径比单独做一个「踢自己」的接口简单，行为也可预期。
+ */
+export async function revokeSession(sid: string): Promise<AccountActionResult> {
+  const access = await token()
+  if (!access) return { ok: false, code: 'offline' }
+  try {
+    await request('DELETE', `/me/sessions/${encodeURIComponent(sid)}`, undefined, { token: access })
+    return { ok: true }
+  } catch (err) {
+    return toActionFailure(err)
+  }
+}
+
+/**
+ * 退出所有设备。
+ *
+ * 服务端会让令牌版本自增，本机这份 refresh 随之作废，所以成功后必须清会话；
+ * 失败则一律不动本地——否则界面显示「都退了」，服务端会话其实还活着。
+ */
+export async function logoutAll(): Promise<AccountActionResult> {
+  const access = await token()
+  if (!access) return { ok: false, code: 'offline' }
+  try {
+    await request('POST', '/auth/logout-all', undefined, { token: access })
+    clearSession()
+    return { ok: true }
+  } catch (err) {
+    return toActionFailure(err)
+  }
+}
+
+/** 提交邮箱验证码：成功后本地快照立即标成已验证 */
+export async function verifyEmail(code: string): Promise<AccountActionResult> {
+  const access = await token()
+  if (!access) return { ok: false, code: 'offline' }
+  try {
+    await request('POST', '/auth/email/verify', { code }, { token: access })
+    patchSession({ emailVerified: true })
+    return { ok: true }
+  } catch (err) {
+    return toActionFailure(err)
+  }
+}
+
+/** 重发验证码：服务端 60 秒一次，太快会回 resend_too_soon */
+export async function resendEmail(): Promise<AccountActionResult> {
+  const access = await token()
+  if (!access) return { ok: false, code: 'offline' }
+  try {
+    await request('POST', '/auth/email/resend', undefined, { token: access })
+    return { ok: true }
+  } catch (err) {
+    return toActionFailure(err)
+  }
+}
+
+/** 注销账号：服务端软删并撤销全部会话，成功后本机照登出处理 */
+export async function deleteAccount(): Promise<AccountActionResult> {
+  const access = await token()
+  if (!access) return { ok: false, code: 'offline' }
+  try {
+    await request('DELETE', '/me', undefined, { token: access })
+    clearSession()
+    return { ok: true }
+  } catch (err) {
+    return toActionFailure(err)
   }
 }
 

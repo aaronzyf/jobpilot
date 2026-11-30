@@ -135,9 +135,9 @@ export function saveSession(input: {
   cached = stored
 }
 
-/** 只更新会话里的可变部分（昵称、邮箱验证状态、套餐），不碰 refresh */
+/** 只更新会话里的可变部分（昵称、邮箱、验证状态、套餐），不碰 refresh */
 export function patchSession(
-  patch: Partial<Pick<PersistedSession, 'displayName' | 'emailVerified' | 'plan'>>
+  patch: Partial<Pick<PersistedSession, 'displayName' | 'email' | 'emailVerified' | 'plan'>>
 ): void {
   const session = read()
   if (!session) return

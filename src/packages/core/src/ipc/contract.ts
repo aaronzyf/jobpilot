@@ -51,6 +51,53 @@ export interface InvokeContract {
     req: void
     res: AuthQuota | null
   }
+
+  /* ------------------------------------------------------------ 用户中心 */
+
+  /** 当前账号资料 + 本次会话。需要网络，失败返回 null */
+  'account:me': {
+    req: void
+    res: AccountDetail | null
+  }
+  /** 改昵称、绑定/换绑邮箱、语言、时区 */
+  'account:update': {
+    req: AccountPatch
+    res: AccountActionResult
+  }
+  /** 登录设备列表 */
+  'account:sessions': {
+    req: void
+    res: AccountSession[] | null
+  }
+  /** 撤销指定设备（不含当前设备，当前设备走登出） */
+  'account:revoke-session': {
+    req: { sid: string }
+    res: AccountActionResult
+  }
+  /**
+   * 退出所有设备：服务端撤销全部会话并让令牌版本自增，成功后本机清空会话。
+   *
+   * 失败不静默清本地：那样用户以为所有设备都退了，实际服务端会话还活着。
+   */
+  'account:logout-all': {
+    req: void
+    res: AccountActionResult
+  }
+  /** 提交邮箱验证码 */
+  'account:verify-email': {
+    req: { code: string }
+    res: AccountActionResult
+  }
+  /** 重发验证码，服务端 60 秒一次 */
+  'account:resend-email': {
+    req: void
+    res: AccountActionResult
+  }
+  /** 注销账号：服务端软删并撤销全部会话，成功后本机清空会话 */
+  'account:delete': {
+    req: void
+    res: AccountActionResult
+  }
   'settings:get-llm': {
     req: void
     res: LlmSettings
@@ -286,13 +333,66 @@ export type AuthErrorCode =
   | 'offline'
   | 'server'
   | 'version_too_low'
+  /** 用户中心：邮箱验证码与验证状态 */
+  | 'invalid_code'
+  | 'code_expired'
+  | 'resend_too_soon'
+  | 'email_missing'
 
 /** 校验失败时对应的表单字段，界面据此把错误标到输入框下 */
-export type AuthField = 'account' | 'email' | 'password'
+export type AuthField = 'account' | 'email' | 'password' | 'code'
 
 /** 登录 / 注册结果：失败不抛异常，走同一个返回类型 */
 export type AuthOutcome =
   | { ok: true; status: AuthStatus }
+  | { ok: false; code: AuthErrorCode; field?: AuthField }
+
+/**
+ * 用户中心的一次账号资料。
+ *
+ * 与 `AuthStatus` 分开：那个是「本机缓存的登录态」，离线也要能显示；
+ * 这里是服务端的实时资料，用来编辑昵称、绑邮箱、看注册时间，
+ * 读不到就让界面显示「暂时读不到」，不拿旧值冒充。
+ */
+export type AccountDetail = {
+  id: string
+  /** 登录账号，不可改 */
+  account: string
+  /** 未绑定为空串 */
+  email: string
+  emailVerified: boolean
+  displayName: string
+  locale: string
+  timezone: string
+  plan: string
+  /** ISO 8601 */
+  createdAt: string
+  /** 本次会话：界面用它标出「当前设备」与令牌到期时间 */
+  session: { sid: string; deviceId: string; issuedAt: string; expiresAt: string }
+}
+
+/** 可改的资料字段。只传要改的那几项，缺省表示不动 */
+export type AccountPatch = {
+  displayName?: string
+  email?: string
+  locale?: 'zh-CN' | 'en'
+  timezone?: string
+}
+
+/** 一台已登录设备 */
+export type AccountSession = {
+  sid: string
+  deviceId: string
+  deviceName: string
+  platform: string
+  /** 最后一次活动时间，ISO 8601 */
+  lastSeenAt: string
+  current: boolean
+}
+
+/** 账号侧写操作的结果：与 AuthOutcome 同构，失败也带字段定位 */
+export type AccountActionResult =
+  | { ok: true }
   | { ok: false; code: AuthErrorCode; field?: AuthField }
 
 export type LlmCustomConfig = {
