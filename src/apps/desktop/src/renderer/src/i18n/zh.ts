@@ -722,8 +722,6 @@ export const zh = {
     llmInUse: '使用中',
     llmRecommended: '推荐',
     llmUseThis: '使用此服务',
-    llmExpand: '展开',
-    llmCollapse: '收起',
     llmConfigs: '我的配置',
     llmAdd: '新增配置',
     llmEmpty: '还没有自定义配置',

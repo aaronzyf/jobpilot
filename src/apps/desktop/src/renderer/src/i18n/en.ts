@@ -724,8 +724,6 @@ export const en: Dict = {
     llmInUse: 'In use',
     llmRecommended: 'Recommended',
     llmUseThis: 'Use this service',
-    llmExpand: 'Expand',
-    llmCollapse: 'Collapse',
     llmConfigs: 'My configurations',
     llmAdd: 'Add config',
     llmEmpty: 'No custom configurations yet',
