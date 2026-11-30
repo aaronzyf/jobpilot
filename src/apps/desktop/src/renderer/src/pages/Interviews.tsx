@@ -18,7 +18,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/form'
 import { Empty, KeyValue } from '@/components/ui/misc'
 import { Checkbox, Segmented } from '@/components/ui/switch'
-import { InterviewCalendar } from '@/components/interviews/InterviewCalendar'
+import { InterviewCalendar, type CalendarRange } from '@/components/interviews/InterviewCalendar'
 import { useI18n, type TKey } from '@/i18n'
 import {
   clockLabel,
@@ -90,6 +90,8 @@ export function Interviews() {
   const [tab, setTab] = useState<Tab>('all')
   /** 列表 / 日历两种看法，筛选条件与右侧详情在两种视图下共用 */
   const [view, setView] = useState<'list' | 'calendar'>('list')
+  /** 日历粒度：默认周视图，切到列表再回来仍记住上次的选择 */
+  const [calRange, setCalRange] = useState<CalendarRange>('week')
   const [q, setQ] = useState('')
   const [prep, setPrep] = useState<Record<string, boolean>>({})
   const [selectedId, setSelectedId] = useState(
@@ -222,11 +224,11 @@ export function Interviews() {
 
   const FormatIcon = selected ? formatIcon[selected.format] : Video
 
-  /** 切到日历时落在当前选中那场所在的月份；没有选中就看本月 */
-  const calendarMonth = useMemo(() => {
-    const anchor = interviews.find((i) => i.id === selectedId)
-    const d = anchor ? new Date(anchor.startsAt) : new Date()
-    return new Date(d.getFullYear(), d.getMonth(), 1)
+  /** 切到日历时落在当前选中那场所在的那一周／月；没有选中就看今天 */
+  const calendarAnchor = useMemo(() => {
+    const hit = interviews.find((i) => i.id === selectedId)
+    const d = hit ? new Date(hit.startsAt) : new Date()
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate())
   }, [interviews, selectedId])
 
   return (
@@ -279,7 +281,9 @@ export function Interviews() {
             selectedId={selectedId}
             onSelect={setSelectedId}
             statusOf={statusOf}
-            initialMonth={calendarMonth}
+            anchor={calendarAnchor}
+            range={calRange}
+            onRangeChange={setCalRange}
             conflictOf={conflictOf}
           />
         ) : (
