@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Check, ChevronDown, Plus, Trash2 } from 'lucide-react'
+import { Check, Plus, Trash2 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -30,8 +30,6 @@ export function ModelSettings() {
   const { toast, llmUsage } = useApp()
   const { t } = useI18n()
   const [settings, setSettings] = useState<LlmSettings>(EMPTY_SETTINGS)
-  const [builtInOpen, setBuiltInOpen] = useState(true)
-  const [customOpen, setCustomOpen] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [name, setName] = useState('')
   const [baseUrl, setBaseUrl] = useState('')
@@ -84,8 +82,6 @@ export function ModelSettings() {
   const chooseMode = (mode: LlmMode) => {
     if (settings.mode === mode) return
     setSettings((current) => ({ ...current, mode }))
-    if (mode === 'built-in') setBuiltInOpen(true)
-    else setCustomOpen(true)
     void persist(patchWith({ mode }))
   }
 
@@ -164,14 +160,12 @@ export function ModelSettings() {
     notify(t('settings.llmCheckOk'), 'success')
   }
 
-  /** 卡片头部整块可点选；圆圈是单选按钮，右侧按钮各自处理折叠与切换 */
+  /** 卡片头部整块可点选；圆圈是单选按钮，展开状态完全由选中与否决定 */
   const cardHead = (
     mode: LlmMode,
     title: string,
     subtitle: string,
-    active: boolean,
-    open: boolean,
-    onToggle: () => void
+    active: boolean
   ) => (
     <div
       onClick={() => chooseMode(mode)}
@@ -216,19 +210,6 @@ export function ModelSettings() {
           {t('settings.llmUseThis')}
         </Button>
       ) : null}
-      <Button
-        variant="ghost"
-        size="xs"
-        aria-expanded={open}
-        onClick={(e) => {
-          e.stopPropagation()
-          onToggle()
-        }}
-        className="gap-1"
-      >
-        {open ? t('settings.llmCollapse') : t('settings.llmExpand')}
-        <ChevronDown size={12} className={`transition-transform ${open ? 'rotate-180' : ''}`} />
-      </Button>
     </div>
   )
 
@@ -254,11 +235,9 @@ export function ModelSettings() {
           'built-in',
           t('settings.llmBuiltInName'),
           t('settings.llmBuiltInSubtitle'),
-          builtInActive,
-          builtInOpen,
-          () => setBuiltInOpen((v) => !v)
+          builtInActive
         )}
-        <div className={reveal(builtInOpen)}>
+        <div className={reveal(builtInActive)}>
           <div className="min-h-0 overflow-hidden">
             <div className="border-t border-line px-4 py-3">
               <p className="mb-2.5 text-[11px] leading-relaxed text-fg-muted">
@@ -301,11 +280,9 @@ export function ModelSettings() {
           'custom',
           t('settings.llmCustomName'),
           t('settings.llmCustomSubtitle'),
-          customActive,
-          customOpen,
-          () => setCustomOpen((v) => !v)
+          customActive
         )}
-        <div className={reveal(customOpen)}>
+        <div className={reveal(customActive)}>
           <div className="min-h-0 overflow-hidden">
             <div className="border-t border-line px-4 py-3">
               <div className="mb-2.5 flex items-center justify-between">
