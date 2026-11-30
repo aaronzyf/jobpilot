@@ -168,11 +168,25 @@ interface AppState {
 
   paletteOpen: boolean
   setPaletteOpen: (open: boolean) => void
-  toasts: Toast[]
+  /** 弹提示。提示列表本身走单独的 context，见 useToasts */
   toast: (text: string, tone?: ToastTone) => void
 }
 
 const Ctx = createContext<AppState | null>(null)
+
+/**
+ * 提示列表单独一层 context。
+ *
+ * 放在 AppState 里会让每条提示都换掉整个应用的快照引用：弹一句「已复制」，
+ * 岗位表、投递表这些读 useApp() 的页面全部跟着重算，长列表上肉眼可见。
+ * 拆出来之后，提示变化只惊动真正渲染提示的那一个组件。
+ */
+const ToastCtx = createContext<Toast[]>([])
+
+/** 只给提示组件用：拿到当前要显示的几条 */
+export function useToasts(): Toast[] {
+  return useContext(ToastCtx)
+}
 
 /** 未登录的初值：首帧就能渲染，不必等 auth:status 回来 */
 const EMPTY_AUTH: AuthStatus = {
@@ -531,7 +545,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
       refresh,
       paletteOpen,
       setPaletteOpen,
-      toasts,
       toast
     }
   }, [
@@ -577,7 +590,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setViewFilter,
     refresh,
     paletteOpen,
-    toasts,
     toast
   ])
 
@@ -603,7 +615,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     )
   }
 
-  return <Ctx.Provider value={value}>{children}</Ctx.Provider>
+  return (
+    <Ctx.Provider value={value}>
+      <ToastCtx.Provider value={toasts}>{children}</ToastCtx.Provider>
+    </Ctx.Provider>
+  )
 }
 
 export function useApp(): AppState {

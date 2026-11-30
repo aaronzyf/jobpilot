@@ -1,5 +1,5 @@
 import { AlertTriangle, Check, Info } from 'lucide-react'
-import { useApp } from '@/lib/store'
+import { useToasts } from '@/lib/store'
 import { cn } from '@/lib/utils'
 
 const toneStyle = {
@@ -17,7 +17,7 @@ const iconStyle = {
 }
 
 export function Toasts() {
-  const { toasts } = useApp()
+  const toasts = useToasts()
 
   return (
     <div className="pointer-events-none fixed bottom-4 left-1/2 z-[70] flex -translate-x-1/2 flex-col items-center gap-1.5">
