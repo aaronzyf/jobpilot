@@ -109,7 +109,7 @@ export function Settings() {
   useEffect(() => {
     void ipc.call('app:info').then((info) => {
       setAppInfo(info)
-      setDbPath(`${info.dataDir}/jobpilot.db`)
+      setDbPath(`${info.dataDir}/${info.dbFile}`)
     })
   }, [])
 

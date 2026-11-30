@@ -1,5 +1,5 @@
 import { app, safeStorage } from 'electron'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 import type {
   ApplicationStatus,
   CandidateProfilePatch,
@@ -16,6 +16,19 @@ import { getSetting, LLM_SETTINGS_KEY, setSetting } from './repositories'
 import * as service from './services'
 
 let handle: DatabaseHandle | null = null
+let activeDbFile = 'jobpilot.db'
+
+/** 默认库；测试首次打开流程时可用环境变量换成独立文件并跳过种子 */
+function resolveDatabaseTarget(): { file: string; seed: boolean } {
+  const raw = process.env.JOBPILOT_DB_FILE?.trim()
+  // 只接受 userData 下的简单文件名，避免环境变量把库写到任意路径
+  const file = raw && raw === basename(raw) && /^[\w.-]+\.db$/.test(raw) ? raw : 'jobpilot.db'
+  return { file, seed: process.env.JOBPILOT_NO_SEED !== '1' }
+}
+
+export function databaseTarget(): { file: string; fullPath: string } {
+  return { file: activeDbFile, fullPath: join(app.getPath('userData'), activeDbFile) }
+}
 
 function requireHandle(): DatabaseHandle {
   if (!handle) throw new Error('数据库尚未初始化')
@@ -101,11 +114,14 @@ export function setLlmSettings(patch: LlmSettingsPatch): LlmSettings {
 }
 
 export function initDatabase(): DatabaseHandle {
-  const file = join(app.getPath('userData'), 'jobpilot.db')
+  const target = resolveDatabaseTarget()
+  const file = join(app.getPath('userData'), target.file)
   const opened = openDatabase(file)
-  const seeded = seedIfEmpty(opened)
+  // 空库测试要跳过种子，否则首次启动会被示例数据填满，看不到真正的空状态
+  const seeded = target.seed ? seedIfEmpty(opened) : false
   handle = opened
-  console.log(`[db] ${file}${seeded ? '（已写入示例数据）' : ''}`)
+  activeDbFile = target.file
+  console.log(`[db] ${file}${seeded ? '（已写入示例数据）' : target.seed ? '' : '（已跳过种子）'}`)
   return opened
 }
 

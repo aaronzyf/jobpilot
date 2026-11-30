@@ -1,7 +1,7 @@
 import { app, BrowserWindow, nativeTheme, shell } from 'electron'
 import { join } from 'node:path'
 import type { AppInfo } from '@core'
-import { closeDatabase, initDatabase, registerDbIpc } from './db/service'
+import { closeDatabase, databaseTarget, initDatabase, registerDbIpc } from './db/service'
 import { clearEntries, isEnabled, listEntries, setEnabled, subscribe } from './db/sqlLog'
 import { registerInvoke, registerSend } from './ipc'
 import { startMatching, stopMatching } from './matching/engine'
@@ -219,7 +219,8 @@ function registerIpc(): void {
     version: app.getVersion(),
     platform: process.platform,
     electron: process.versions.electron,
-    dataDir: app.getPath('userData')
+    dataDir: app.getPath('userData'),
+    dbFile: databaseTarget().file
   }))
 
   /**

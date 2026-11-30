@@ -143,6 +143,7 @@ export type AppInfo = {
   platform: string
   electron: string
   dataDir: string
+  dbFile: string
 }
 
 export type ThemeMode = 'system' | 'light' | 'dark'
