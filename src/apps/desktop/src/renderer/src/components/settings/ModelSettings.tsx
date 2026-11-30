@@ -26,19 +26,16 @@ const BUILT_IN_PRICING = [
 type ToastTone = 'default' | 'success' | 'warning'
 
 export interface ModelSettingsProps {
-  /** 引导第一步只展示两种模式卡片，不展示分场景与用量 */
-  compact?: boolean
-  /** 引导里选内置时不直接落库，由调用方打开认证窗 */
-  onBuiltInSelect?: () => void
-  /** 内置登录成功 / 自带配置保存成功后通知调用方推进引导 */
-  onConfigured?: () => void
+  /** 首次引导选了自带接口：跳到设置页后预选该模式并展开配置卡片 */
+  initialMode?: LlmMode
 }
 
 /** 只保留真正需要文案的地方；占位式说明一律不写进界面 */
-export function ModelSettings({ compact = false, onBuiltInSelect, onConfigured }: ModelSettingsProps) {
+export function ModelSettings({ initialMode }: ModelSettingsProps) {
   const { toast, llmUsage } = useApp()
   const { t } = useI18n()
   const [settings, setSettings] = useState<LlmSettings>(EMPTY_SETTINGS)
+  const [loaded, setLoaded] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [name, setName] = useState('')
   const [baseUrl, setBaseUrl] = useState('')
@@ -46,20 +43,21 @@ export function ModelSettings({ compact = false, onBuiltInSelect, onConfigured }
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
-    void ipc.call('settings:get-llm').then(setSettings).catch(() => {
-      toast(t('settings.llmLoadError'), 'warning')
-    })
+    void ipc
+      .call('settings:get-llm')
+      .then((value) => {
+        setSettings(value)
+        setLoaded(true)
+      })
+      .catch(() => toast(t('settings.llmLoadError'), 'warning'))
   }, [toast, t])
 
-  /**
-   * 认证窗在主进程独立窗口里，结果靠事件回推。
-   * built-in 只改本地选中态（不落库，账号服务尚未接入）；custom 让引导展开自带配置。
-   */
+  /** 认证窗在主进程独立窗口里，结果靠事件回推；登录成功即启用内置服务 */
   useEffect(
     () =>
       ipc.on('auth:done', ({ mode }) => {
         if (mode === 'built-in') {
-          // 登录成功即启用内置服务；先读最新配置再写，避免旧闭包抹掉刚保存的自带接口
+          // 先读最新配置再写，避免旧闭包抹掉刚保存的自带接口
           void ipc
             .call('settings:get-llm')
             .then((current) =>
@@ -75,12 +73,26 @@ export function ModelSettings({ compact = false, onBuiltInSelect, onConfigured }
             )
             .then(setSettings)
             .catch(() => toast(t('settings.llmSaveError'), 'warning'))
-          onConfigured?.()
         } else {
-          setSettings((current) => ({ ...current, mode: 'custom' }))
+          // 与内置分支同理：先读最新配置，避免旧闭包抹掉刚保存的自带接口
+          void ipc
+            .call('settings:get-llm')
+            .then((current) =>
+              ipc.call('settings:set-llm', {
+                mode: 'custom',
+                activeCustomId: current.activeCustomId,
+                customConfigs: current.customConfigs.map((c) => ({
+                  id: c.id,
+                  name: c.name,
+                  baseUrl: c.baseUrl
+                }))
+              })
+            )
+            .then(setSettings)
+            .catch(() => toast(t('settings.llmSaveError'), 'warning'))
         }
       }),
-    [onConfigured, toast, t]
+    [toast, t]
   )
 
   const notify = (text: string, tone: ToastTone = 'default') => toast(text, tone)
@@ -122,12 +134,13 @@ export function ModelSettings({ compact = false, onBuiltInSelect, onConfigured }
     ...next
   })
 
+  /** 首次引导选了自带接口：等配置读回后再切换，避免与首次读取竞态 */
+  useEffect(() => {
+    if (!loaded || !initialMode || initialMode === 'built-in' || settings.mode === initialMode) return
+    void persist(patchWith({ mode: initialMode }))
+  }, [loaded, initialMode, settings.mode]) // eslint-disable-line react-hooks/exhaustive-deps
+
   const chooseMode = (mode: LlmMode) => {
-    // 引导里选内置：先弹认证窗，登录成功后由 auth:done 推进
-    if (mode === 'built-in' && onBuiltInSelect) {
-      onBuiltInSelect()
-      return
-    }
     if (settings.mode === mode) return
     setSettings((current) => ({ ...current, mode }))
     void persist(patchWith({ mode }))
@@ -180,8 +193,6 @@ export function ModelSettings({ compact = false, onBuiltInSelect, onConfigured }
     if (!saved) return
     setEditingId(id)
     setApiKey('')
-    // 引导里保存自带配置即完成第一步
-    onConfigured?.()
   }
 
   const remove = (id: string) => {
@@ -437,8 +448,6 @@ export function ModelSettings({ compact = false, onBuiltInSelect, onConfigured }
         </div>
       </Card>
 
-      {compact ? null : (
-        <>
       <Card>
         <div className="px-4 pb-2.5 pt-3 text-[12.5px] font-medium">{t('settings.sceneTitle')}</div>
         <div className="divide-y divide-line border-t border-line">
@@ -485,8 +494,6 @@ export function ModelSettings({ compact = false, onBuiltInSelect, onConfigured }
           ))}
         </div>
       </Card>
-        </>
-      )}
     </div>
   )
 }

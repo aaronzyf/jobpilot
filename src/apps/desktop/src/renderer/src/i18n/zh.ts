@@ -99,12 +99,14 @@ export const zh = {
     title: '欢迎使用 JobPilot',
     step: '入门引导',
     stepCount: '第 1 步',
-    stepTitle: '先配置大模型',
-    stepDesc: '岗位解析、匹配打分和求职信撰写都依赖模型。选择内置服务并登录，或接入你自己的接口。',
-    hint: '内置服务需要登录后才可使用；自带接口保存后即可进入主界面。',
+    stepTitle: '选择大模型',
+    stepDesc: '岗位解析、匹配打分和求职信撰写都需要模型。选一种方式，到对应页面完成配置。',
+    builtIn: '使用内置服务',
+    builtInDesc: '登录后直接使用，无需填写接口',
+    custom: '配置自带接口',
+    customDesc: '跳转到设置页，填写你自己的模型接口',
     localNote: '模型配置只保存在本机',
-    skip: '稍后再说',
-    done: '配置完成，开始使用'
+    skip: '稍后再说'
   },
 
   page: {

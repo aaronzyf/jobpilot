@@ -101,12 +101,14 @@ export const en: Dict = {
     title: 'Welcome to JobPilot',
     step: 'Getting started',
     stepCount: 'Step 1',
-    stepTitle: 'Set up a model',
-    stepDesc: 'Parsing, scoring and letter drafting all need a model. Sign in for the built-in service, or connect your own endpoint.',
-    hint: 'The built-in service requires sign-in; a custom endpoint is ready as soon as it is saved.',
+    stepTitle: 'Choose a model',
+    stepDesc: 'Parsing, scoring and letter drafting all need a model. Pick one and finish setup on the next screen.',
+    builtIn: 'Use the built-in service',
+    builtInDesc: 'Sign in and start — no endpoint to fill in',
+    custom: 'Configure my own endpoint',
+    customDesc: 'Go to Settings and enter your model API details',
     localNote: 'Model settings stay on this device',
-    skip: 'Later',
-    done: 'Setup complete — let’s go'
+    skip: 'Later'
   },
 
   page: {
