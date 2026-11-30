@@ -32,11 +32,10 @@ export interface ModelSettingsProps {
 
 /** 只保留真正需要文案的地方；占位式说明一律不写进界面 */
 export function ModelSettings({ initialMode }: ModelSettingsProps) {
-  const { toast, llmUsage } = useApp()
+  const { toast, llmUsage, auth } = useApp()
   const { t } = useI18n()
   const [settings, setSettings] = useState<LlmSettings>(EMPTY_SETTINGS)
   const [loaded, setLoaded] = useState(false)
-  const [signedIn, setSignedIn] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [name, setName] = useState('')
   const [baseUrl, setBaseUrl] = useState('')
@@ -51,14 +50,12 @@ export function ModelSettings({ initialMode }: ModelSettingsProps) {
         setLoaded(true)
       })
       .catch(() => toast(t('settings.llmLoadError'), 'warning'))
-    void ipc.call('auth:status').then(setSignedIn).catch(() => setSignedIn(false))
   }, [toast, t])
 
   /** 认证窗在主进程独立窗口里，结果靠事件回推；登录成功即启用内置服务 */
   useEffect(
     () =>
       ipc.on('auth:done', ({ mode }) => {
-        setSignedIn(mode === 'built-in')
         if (mode === 'built-in') {
           // 先读最新配置再写，避免旧闭包抹掉刚保存的自带接口
           void ipc
@@ -145,7 +142,7 @@ export function ModelSettings({ initialMode }: ModelSettingsProps) {
 
   const chooseMode = (mode: LlmMode) => {
     // 内置服务需要先登录；未登录时只弹认证窗，不改动当前选择
-    if (mode === 'built-in' && !signedIn) {
+    if (mode === 'built-in' && !auth.signedIn) {
       ipc.emit('auth:open')
       return
     }

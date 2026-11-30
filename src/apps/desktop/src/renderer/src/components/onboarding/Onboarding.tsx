@@ -27,10 +27,10 @@ export function Onboarding() {
   const choose = async (mode: 'built-in' | 'custom') => {
     if (mode === 'built-in') {
       // 已登录就直接切到内置模式；未登录才弹认证窗，避免重复登录
-      const signedIn = await ipc.call('auth:status').catch(() => false)
+      const auth = await ipc.call('auth:status').catch(() => ({ signedIn: false, account: '' }))
       close()
-      openSettingsSection(signedIn ? 'model:built-in' : 'model')
-      if (!signedIn) ipc.emit('auth:open')
+      openSettingsSection(auth.signedIn ? 'model:built-in' : 'model')
+      if (!auth.signedIn) ipc.emit('auth:open')
       return
     }
     close()

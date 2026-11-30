@@ -10,6 +10,7 @@ import {
 } from 'react'
 import type {
   AppSnapshot,
+  AuthStatus,
   ApplicationStatus,
   CandidateProfilePatch,
   InterviewStatus,
@@ -25,6 +26,7 @@ import type {
 import { useI18n } from '@/i18n'
 import type { NavKey } from '@/lib/nav'
 import { dbService } from '@/services/db'
+import { ipc } from '@/services/ipc'
 import { subscribeMatchRuns } from '@/services/matching'
 
 type ToastTone = 'default' | 'success' | 'warning' | 'danger'
@@ -87,6 +89,8 @@ interface AppState {
   ready: boolean
   error: string | null
 
+  /** 内置服务登录态，登录窗结束后由主进程事件同步 */
+  auth: AuthStatus
   page: NavKey
   go: (page: NavKey, jobId?: string, convId?: string) => void
   focusJobId: string | null
@@ -168,6 +172,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [sidebar, setSidebar] = useState<SidebarSnapshot | null>(null)
   const [view, setView] = useState<ViewSnapshot | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [auth, setAuth] = useState<AuthStatus>({ signedIn: false, account: '' })
   const [page, setPage] = useState<NavKey>('dashboard')
   const [query, setQuery] = useState<ViewQuery>({ page: 'dashboard' })
   /** 同页重复进入或手动刷新时，靠它强制再读一次 */
@@ -186,6 +191,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   /** 后台匹配不受页面读影响：主进程推一轮就更新一轮摘要 */
   useEffect(() => subscribeMatchRuns((runs) => setMatchRuns((prev) => ({ ...prev, ...runs }))), [])
+
+  /** 账号信息只由主进程维护：启动时读一次，登录窗结束后靠事件更新 */
+  useEffect(() => {
+    void ipc.call('auth:status').then(setAuth).catch(() => setAuth({ signedIn: false, account: '' }))
+    return ipc.on('auth:done', ({ mode, account }) => {
+      setAuth({ signedIn: mode === 'built-in', account })
+    })
+  }, [])
 
   // ------------------------------------------------------------ 按页读
   useEffect(() => {
@@ -390,6 +403,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return {
       ready: sidebar !== null && view !== null,
       error,
+      auth,
       page,
       go,
       focusJobId,
@@ -442,6 +456,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     sidebar,
     view,
     error,
+    auth,
     matchRuns,
     page,
     go,

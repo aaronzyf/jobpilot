@@ -19,10 +19,10 @@ import type { AppSnapshot, LoadResult, MatchRunView, ResumeView, ViewQuery } fro
 
 /** 请求-响应通道 */
 export interface InvokeContract {
-  /** 内置服务是否已登录：选择内置模式前由主进程判定 */
+  /** 内置服务登录态与账号名：顶栏展示和选择内置模式前都从这里取 */
   'auth:status': {
     req: void
-    res: boolean
+    res: AuthStatus
   }
   'settings:get-llm': {
     req: void
@@ -126,7 +126,7 @@ export interface EventContract {
   /** 后台匹配跑完一轮：附每个档案的最新扫描摘要 */
   'match:run': { at: number; runs: Record<string, MatchRunView> }
   /** 认证结束：built-in 表示已登录可完成引导；custom 表示切到自带接口配置 */
-  'auth:done': { mode: LlmMode }
+  'auth:done': { mode: LlmMode; account: string }
 }
 
 export type InvokeChannel = keyof InvokeContract
@@ -158,6 +158,12 @@ export type AppInfo = {
 export type ThemeMode = 'system' | 'light' | 'dark'
 
 export type LlmMode = 'built-in' | 'custom'
+
+/** 账号展示信息：当前来自认证窗填写的账号，真实用户接口接入后替换来源 */
+export type AuthStatus = {
+  signedIn: boolean
+  account: string
+}
 
 export type LlmCustomConfig = {
   id: string

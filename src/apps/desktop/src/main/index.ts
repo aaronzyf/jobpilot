@@ -29,6 +29,7 @@ let mainWin: BrowserWindow | null = null
 let authWin: BrowserWindow | null = null
 /** 内置服务的本地登录态：认证窗给出结果后由主进程维护 */
 let builtInSignedIn = false
+let signedInAccount = ''
 
 /** 按当前生效的明暗刷新窗口底色与（Windows）标题栏按钮配色 */
 function paintChrome(win: BrowserWindow): void {
@@ -140,13 +141,14 @@ function createAuthWindow(): void {
 }
 
 /** 登录、注册、不登录自己配置共用同一条结束路径：关窗并把选择推给主界面引导 */
-function finishAuth(mode: LlmMode): void {
+function finishAuth(mode: LlmMode, account = ''): void {
   builtInSignedIn = mode === 'built-in'
+  signedInAccount = builtInSignedIn ? account : ''
   const win = authWin
   authWin = null
   if (win && !win.isDestroyed()) win.close()
   if (mainWin && !mainWin.isDestroyed()) {
-    emit(mainWin.webContents, 'auth:done', { mode })
+    emit(mainWin.webContents, 'auth:done', { mode, account: signedInAccount })
   }
 }
 
@@ -206,11 +208,14 @@ function createSqlLogWindow(): void {
 function registerIpc(): void {
   registerDbIpc()
 
-  registerInvoke('auth:status', () => builtInSignedIn)
+  registerInvoke('auth:status', () => ({
+    signedIn: builtInSignedIn,
+    account: signedInAccount
+  }))
   registerSend('auth:open', () => createAuthWindow())
   // 账号服务尚未接入：渲染层已完成表单校验，这里只负责关窗并回推用户选择
-  registerSend('auth:login', () => finishAuth('built-in'))
-  registerSend('auth:register', () => finishAuth('built-in'))
+  registerSend('auth:login', (_e, { account }) => finishAuth('built-in', account))
+  registerSend('auth:register', (_e, { account }) => finishAuth('built-in', account))
   registerSend('auth:use-custom', () => finishAuth('custom'))
 
   registerSend('sql-log:open', () => createSqlLogWindow())
