@@ -1,6 +1,10 @@
-# jobpilot
+<p align="center">
+  <img src="resources/icon.png" alt="jobpilot" width="104">
+</p>
 
-**English** ｜ [简体中文](README.zh-CN.md)
+<h1 align="center">jobpilot</h1>
+
+<p align="center"><b>English</b> ｜ <a href="README.zh-CN.md">简体中文</a></p>
 
 A desktop job-hunting assistant that keeps job discovery, match scoring, application tracking, correspondence and interview invitations in one place.
 

@@ -1,6 +1,10 @@
-# jobpilot
+<p align="center">
+  <img src="resources/icon.png" alt="jobpilot" width="104">
+</p>
 
-[English](README.md) ｜ **简体中文**
+<h1 align="center">jobpilot</h1>
+
+<p align="center"><a href="README.md">English</a> ｜ <b>简体中文</b></p>
 
 求职助手桌面应用：把岗位发现、匹配评分、投递记录、沟通往来和面试邀约集中在一处管理。
 
