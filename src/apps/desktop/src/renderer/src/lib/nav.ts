@@ -5,6 +5,7 @@ import {
   MessagesSquare,
   Send,
   Settings,
+  UserRound,
   Users,
   type LucideIcon
 } from 'lucide-react'
@@ -18,7 +19,8 @@ export type NavKey =
   | 'interviews'
   | 'candidates'
   | 'settings'
-  // 会员中心只从顶栏账号菜单进入，不出现在侧栏与快捷键序列里
+  // 用户中心与订阅页只从顶栏账号菜单进入，不出现在侧栏与快捷键序列里
+  | 'account'
   | 'membership'
 
 
@@ -42,7 +44,9 @@ export const navItems: NavItem[] = [
   },
   { key: 'interviews', labelKey: 'nav.interviews', icon: CalendarClock, shortcut: '5' },
   { key: 'candidates', labelKey: 'nav.candidates', icon: Users, shortcut: '6' },
-  { key: 'settings', labelKey: 'nav.settings', icon: Settings, shortcut: '7' }
+  { key: 'settings', labelKey: 'nav.settings', icon: Settings, shortcut: '7' },
+  // 账号相关只此一个入口：顶栏头像菜单里也有一份，两处指向同一页
+  { key: 'account', labelKey: 'nav.account', icon: UserRound, shortcut: '8' }
 ]
 
 export const pageInfo: Record<NavKey, { titleKey: TKey; hintKey: TKey }> = {
@@ -53,5 +57,6 @@ export const pageInfo: Record<NavKey, { titleKey: TKey; hintKey: TKey }> = {
   interviews: { titleKey: 'page.interviewsTitle', hintKey: 'page.interviewsHint' },
   candidates: { titleKey: 'page.candidatesTitle', hintKey: 'page.candidatesHint' },
   settings: { titleKey: 'page.settingsTitle', hintKey: 'page.settingsHint' },
+  account: { titleKey: 'page.accountTitle', hintKey: 'page.accountHint' },
   membership: { titleKey: 'page.membershipTitle', hintKey: 'page.membershipHint' }
 }

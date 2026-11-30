@@ -278,8 +278,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setPage(next)
     setFocusJobId(jobId ?? null)
     setFocusConvId(convId ?? null)
-    // 会员中心不读业务数据，沿用当前数据切片即可
-    if (next === 'membership') return
+    // 用户中心与订阅页不读业务数据，沿用当前数据切片即可
+    if (next === 'membership' || next === 'account') return
     // 进页面就换一套查询条件，切页必然重新读库
     setQuery((prev) => ({
       ...prev,

@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { Bell, ChevronDown, ChevronRight, Crown, Database, Languages, LogOut, Plug, RefreshCw, RotateCw, Search } from 'lucide-react'
+import { Bell, ChevronDown, ChevronRight, Crown, Database, Languages, LogOut, Plug, RefreshCw, RotateCw, Search, UserRound } from 'lucide-react'
 import type { AuthQuota } from '@core'
 import { PersonAvatar } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
@@ -52,7 +52,9 @@ export function LanguageSwitch() {
  *
  * 这里放的是「这个月还能用多少」这类随时想看两眼的信息，所以做成悬停：
  * 扫一眼就移开，不会把界面留在一个人为必须点关的浮层上。
- * 会员中心与退出登录仍然是点击项。
+ *
+ * 面板底部两行都是点击项：用户中心管「我是谁」（资料、邮箱、设备），
+ * 订阅管「还能用多少」。两种问题分开入口，免得想改昵称的人先撞上一屏计费。
  */
 function AccountMenu() {
   const { auth, go, toast } = useApp()
@@ -191,13 +193,23 @@ function AccountMenu() {
       <div className="mx-2.5 mt-2 h-px bg-line" />
 
       <button
-        data-membership-link
-        onClick={() => go('membership')}
+        data-account-center
+        onClick={() => go('account')}
         className="mt-1 flex w-full items-center gap-2 px-2.5 py-1.5 text-left text-[11.5px] text-fg-muted transition-colors hover:bg-surface-3 hover:text-fg"
       >
+        <UserRound size={13.5} strokeWidth={1.8} className="shrink-0 text-fg-subtle" />
+        <span className="min-w-0 flex-1 truncate">{t('account.userCenter')}</span>
+        <span className="shrink-0 text-[10px] text-fg-subtle">{t('account.userCenterHint')}</span>
+        <ChevronRight size={12} strokeWidth={1.8} className="shrink-0 text-fg-subtle" />
+      </button>
+      <button
+        data-membership-link
+        onClick={() => go('membership')}
+        className="flex w-full items-center gap-2 px-2.5 py-1.5 text-left text-[11.5px] text-fg-muted transition-colors hover:bg-surface-3 hover:text-fg"
+      >
         <Crown size={13.5} strokeWidth={1.8} className="shrink-0 text-accent-strong" />
-        <span className="min-w-0 flex-1 truncate">{t('account.membership')}</span>
-        <span className="shrink-0 text-[10px] text-fg-subtle">{t('account.membershipHint')}</span>
+        <span className="min-w-0 flex-1 truncate">{t('account.subscription')}</span>
+        <span className="shrink-0 text-[10px] text-fg-subtle">{t('account.subscriptionHint')}</span>
         <ChevronRight size={12} strokeWidth={1.8} className="shrink-0 text-fg-subtle" />
       </button>
       <button

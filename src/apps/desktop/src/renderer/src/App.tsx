@@ -12,6 +12,7 @@ import { DisplayProvider } from '@/lib/display'
 import { navItems } from '@/lib/nav'
 import { AppProvider, useApp } from '@/lib/store'
 import { ThemeProvider } from '@/lib/theme'
+import { Account } from '@/pages/Account'
 import { Applications } from '@/pages/Applications'
 import { Candidates } from '@/pages/Candidates'
 import { Dashboard } from '@/pages/Dashboard'
@@ -48,7 +49,7 @@ function Shell() {
         setPaletteOpen(!paletteOpen)
         return
       }
-      if (mod && /^[1-7]$/.test(e.key)) {
+      if (mod && /^[1-8]$/.test(e.key)) {
         e.preventDefault()
         const item = navItems[Number(e.key) - 1]
         if (item) go(item.key)
@@ -66,6 +67,7 @@ function Shell() {
     interviews: Interviews,
     candidates: Candidates,
     settings: Settings,
+    account: Account,
     membership: Membership
   }[page]
 

@@ -64,7 +64,8 @@ export const en: Dict = {
     messages: 'Conversations',
     interviews: 'Interviews',
     candidates: 'Candidates',
-    settings: 'Settings'
+    settings: 'Settings',
+    account: 'User center'
   },
 
   auth: {
@@ -111,14 +112,20 @@ export const en: Dict = {
     errInvalidBody: 'The request was rejected as invalid',
     errOffline: 'Cannot reach the server. Check your connection and retry',
     errServer: 'The server is unavailable right now, try again later',
-    errVersionTooLow: 'This client is too old, please update first'
+    errVersionTooLow: 'This client is too old, please update first',
+    errInvalidCode: 'Incorrect verification code',
+    errCodeExpired: 'The code has expired, request a new one',
+    errResendTooSoon: 'Sent too often, try again shortly',
+    errEmailMissing: 'No email is bound to this account yet'
   },
 
   account: {
     menuTitle: 'Account and usage',
     signedInAs: 'Signed in · built-in service',
-    membership: 'Membership',
-    membershipHint: 'Plans and usage',
+    userCenter: 'User center',
+    userCenterHint: 'Profile and devices',
+    subscription: 'Subscription',
+    subscriptionHint: 'Plan, quota and rates',
     signOut: 'Sign out',
     signedOut: 'Signed out',
     quotaRemaining: 'Remaining',
@@ -147,8 +154,8 @@ export const en: Dict = {
   },
 
   membership: {
-    title: 'Membership',
-    desc: 'Your account status and planned benefits',
+    title: 'Subscription and usage',
+    desc: 'Plan, quota and model rates for the built-in service',
     accountCard: 'Current account',
     accountFallback: 'JobPilot user',
     method: 'Sign-in method: built-in service',
@@ -180,6 +187,69 @@ export const en: Dict = {
     benefitQuotaDesc: 'A dedicated allowance for frequent matching and cover letters.'
   },
 
+  userCenter: {
+    title: 'User center',
+    desc: 'Profile, email verification and signed-in devices',
+    profileCard: 'Profile',
+    profileHint: 'Changes sync to the server right away',
+    displayName: 'Display name',
+    displayNameHint: 'Shown in the top bar and account menu',
+    displayNameEmpty: 'Display name cannot be empty',
+    save: 'Save',
+    saved: 'Saved',
+    accountLabel: 'Account',
+    accountHint: 'Your sign-in name, not editable',
+    emailLabel: 'Email',
+    emailVerified: 'Verified',
+    emailUnverified: 'Unverified',
+    emailUnbound: 'Not bound',
+    emailHint: 'Needed for password recovery and security notices',
+    emailBind: 'Bind',
+    emailChange: 'Change',
+    emailCancel: 'Cancel',
+    emailPlaceholder: 'you@example.com',
+    emailSent: 'Code sent to {email}',
+    codeLabel: 'Verification code',
+    codePlaceholder: '6 digits',
+    codeVerify: 'Verify',
+    codeResend: 'Resend',
+    codeResendIn: 'Resend in {s}s',
+    codeVerified: 'Email verified',
+    localeLabel: 'Language',
+    timezoneLabel: 'Time zone',
+    joinedLabel: 'Joined',
+    sessionCard: 'Signed-in devices',
+    sessionHint: 'A revoked device has to sign in again',
+    sessionCurrent: 'This device',
+    sessionLastSeen: 'Active {when}',
+    sessionRevoke: 'Sign out',
+    sessionRevoked: 'Device signed out',
+    logoutAll: 'Sign out everywhere',
+    logoutAllConfirm: 'Sign out of every device?',
+    logoutAllCancel: 'Not now',
+    loggedOutAll: 'Signed out of all devices',
+    sessionEmpty: 'Device list unavailable',
+    usageCard: 'Usage',
+    usageRemaining: 'Remaining',
+    usageDaily: 'Today',
+    usageReset: 'Resets',
+    usageTimes: '{used}/{limit} calls',
+    usageLink: 'See subscription and usage',
+    metaCard: 'Account info',
+    idLabel: 'Account ID',
+    signedInAt: 'Signed in',
+    dangerCard: 'Danger zone',
+    dangerHint: 'An account can be restored within 30 days, then it is gone',
+    deleteAccount: 'Delete account',
+    deleteConfirmLabel: 'Type {account} to confirm',
+    deleteConfirm: 'Delete my account',
+    deleted: 'Account deleted',
+    notLoaded: 'Profile unavailable — check your network or sign-in, then retry',
+    notSignedIn: 'You are not signed in. Sign in to manage your profile, email and devices.',
+    signIn: 'Sign in',
+    reload: 'Reload'
+  },
+
   page: {
     dashboardTitle: 'Overview',
     dashboardHint: 'Today at a glance',
@@ -195,8 +265,10 @@ export const en: Dict = {
     candidatesHint: 'One resume, one set of preferences, one pair of thresholds',
     settingsTitle: 'Settings',
     settingsHint: 'Sources, models and delivery policy',
-    membershipTitle: 'Membership',
-    membershipHint: 'Account status and planned benefits'
+    accountTitle: 'User center',
+    accountHint: 'Profile, email and signed-in devices',
+    membershipTitle: 'Subscription and usage',
+    membershipHint: 'Plan, quota and model rates'
   },
 
   topbar: {

@@ -1,29 +1,13 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import type { AuthErrorCode } from '@core'
 import { BrandMark } from '@/components/layout/BrandMark'
 import { Field, Input } from '@/components/ui/form'
 import { Portal } from '@/components/ui/overlay'
-import { useI18n, type TKey } from '@/i18n'
+import { useI18n } from '@/i18n'
+import { authErrorKey } from '@/lib/authErrors'
 import { ipc } from '@/services/ipc'
 import { cn } from '@/lib/utils'
 
 type Mode = 'login' | 'register'
-
-/** 服务端错误码 → 文案。新增码时这里会编译报错，不会静默落到兜底 */
-const ERROR_TEXT = {
-  invalid_account: 'auth.errInvalidAccount',
-  invalid_email: 'auth.errInvalidEmail',
-  weak_password: 'auth.errWeakPassword',
-  account_taken: 'auth.errAccountTaken',
-  email_taken: 'auth.errEmailTaken',
-  invalid_credentials: 'auth.errInvalidCredentials',
-  too_many_attempts: 'auth.errTooManyAttempts',
-  rate_limited: 'auth.errRateLimited',
-  invalid_body: 'auth.errInvalidBody',
-  offline: 'auth.errOffline',
-  server: 'auth.errServer',
-  version_too_low: 'auth.errVersionTooLow'
-} as const satisfies Record<AuthErrorCode, TKey>
 
 /**
  * 与后端同一条规则：字母开头，只能含字母、数字、下划线，3–32 位。
@@ -122,7 +106,7 @@ export function AuthDialog() {
         // 主进程会推 auth:done，由上面的监听关掉浮层
         return
       }
-      setError(t(ERROR_TEXT[outcome.code]))
+      setError(t(authErrorKey(outcome.code)))
     } catch {
       setError(t('auth.errServer'))
     } finally {

@@ -62,7 +62,8 @@ export const zh = {
     messages: '沟通',
     interviews: '面试邀约',
     candidates: '求职者',
-    settings: '设置'
+    settings: '设置',
+    account: '用户中心'
   },
 
   auth: {
@@ -107,14 +108,20 @@ export const zh = {
     errInvalidBody: '请求参数不合法',
     errOffline: '连不上服务器，请检查网络后重试',
     errServer: '服务器暂时不可用，请稍后再试',
-    errVersionTooLow: '客户端版本过低，请先更新'
+    errVersionTooLow: '客户端版本过低，请先更新',
+    errInvalidCode: '验证码不正确',
+    errCodeExpired: '验证码已过期，请重新获取',
+    errResendTooSoon: '发送过于频繁，请稍后再试',
+    errEmailMissing: '当前账号还没有绑定邮箱'
   },
 
   account: {
     menuTitle: '账号与用量',
     signedInAs: '已登录 · 内置服务',
-    membership: '会员中心',
-    membershipHint: '套餐与用量',
+    userCenter: '用户中心',
+    userCenterHint: '资料与登录设备',
+    subscription: '订阅与用量',
+    subscriptionHint: '套餐、额度与单价',
     signOut: '退出登录',
     signedOut: '已退出登录',
     quotaRemaining: '剩余额度',
@@ -143,8 +150,8 @@ export const zh = {
   },
 
   membership: {
-    title: '会员中心',
-    desc: '查看当前账号状态与会员权益',
+    title: '订阅与用量',
+    desc: '内置服务的套餐、额度与模型单价',
     accountCard: '当前账号',
     accountFallback: 'JobPilot 用户',
     method: '登录方式：内置服务',
@@ -176,6 +183,69 @@ export const zh = {
     benefitQuotaDesc: '为高频匹配与求职信撰写提供独立额度。'
   },
 
+  userCenter: {
+    title: '用户中心',
+    desc: '账号资料、邮箱验证与登录设备',
+    profileCard: '个人资料',
+    profileHint: '改完立刻同步到服务端',
+    displayName: '昵称',
+    displayNameHint: '显示在顶栏与账号菜单',
+    displayNameEmpty: '昵称不能为空',
+    save: '保存',
+    saved: '已保存',
+    accountLabel: '登录账号',
+    accountHint: '账号是登录凭据，不可修改',
+    emailLabel: '绑定邮箱',
+    emailVerified: '已验证',
+    emailUnverified: '待验证',
+    emailUnbound: '未绑定',
+    emailHint: '绑定后可用验证码找回密码，也能接收安全通知',
+    emailBind: '绑定',
+    emailChange: '换绑',
+    emailCancel: '取消',
+    emailPlaceholder: 'you@example.com',
+    emailSent: '验证码已发到 {email}',
+    codeLabel: '邮箱验证码',
+    codePlaceholder: '6 位数字',
+    codeVerify: '验证',
+    codeResend: '重新发送',
+    codeResendIn: '{s} 秒后可重发',
+    codeVerified: '邮箱已验证',
+    localeLabel: '界面语言',
+    timezoneLabel: '时区',
+    joinedLabel: '注册于',
+    sessionCard: '登录设备',
+    sessionHint: '撤销后该设备需要重新登录',
+    sessionCurrent: '当前设备',
+    sessionLastSeen: '最后活跃 {when}',
+    sessionRevoke: '退出',
+    sessionRevoked: '已退出该设备',
+    logoutAll: '退出所有设备',
+    logoutAllConfirm: '确认退出所有设备？',
+    logoutAllCancel: '再想想',
+    loggedOutAll: '已退出所有设备',
+    sessionEmpty: '暂时读不到设备列表',
+    usageCard: '用量',
+    usageRemaining: '剩余额度',
+    usageDaily: '今日调用',
+    usageReset: '额度重置',
+    usageTimes: '{used}/{limit} 次',
+    usageLink: '查看订阅与用量',
+    metaCard: '账号信息',
+    idLabel: '账号 ID',
+    signedInAt: '本次登录',
+    dangerCard: '危险操作',
+    dangerHint: '注销后 30 天内可人工恢复，之后永久删除',
+    deleteAccount: '注销账号',
+    deleteConfirmLabel: '输入账号 {account} 确认',
+    deleteConfirm: '确认注销',
+    deleted: '账号已注销',
+    notLoaded: '资料暂时读不到，检查网络或登录状态后重试',
+    notSignedIn: '还没有登录。登录后可以在这里管理昵称、邮箱与登录设备。',
+    signIn: '登录',
+    reload: '重新读取'
+  },
+
   page: {
     dashboardTitle: '概览',
     dashboardHint: '今日概览与待办',
@@ -191,8 +261,10 @@ export const zh = {
     candidatesHint: '一人一份简历、一套要求、一组阈值',
     settingsTitle: '设置',
     settingsHint: '渠道、模型与投递策略',
-    membershipTitle: '会员中心',
-    membershipHint: '账号状态与会员权益'
+    accountTitle: '用户中心',
+    accountHint: '账号资料、邮箱与登录设备',
+    membershipTitle: '订阅与用量',
+    membershipHint: '套餐、额度与模型单价'
   },
 
   topbar: {
