@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { Check, PanelLeft, Settings2, Users2 } from 'lucide-react'
+import { Check, ChevronsUpDown, PanelLeft, Plus, Settings2, Users2 } from 'lucide-react'
 import { BrandMark } from '@/components/layout/BrandMark'
 import { PersonAvatar } from '@/components/ui/avatar'
+import { MenuLabel, MenuSeparator, Popover } from '@/components/ui/overlay'
 import { navItems } from '@/lib/nav'
 import { channelBrand } from '@/lib/channelBrand'
 import { useApp } from '@/lib/store'
@@ -118,14 +119,15 @@ export function Sidebar() {
   const {
     page,
     go,
+    candidate,
     candidateId,
     setCandidateId,
     openCandidateConfig,
-    matchRuns,
     unreadTotal,
     pendingInterviews,
     candidates,
-    sources
+    sources,
+    toast
   } = useApp()
   const t = useT()
   const [collapsed, setCollapsed] = useState(
@@ -311,7 +313,8 @@ export function Sidebar() {
         })}
       </nav>
 
-      <div className="mt-2 px-2">
+      {/* 窗口变矮时让渠道区自己滚动，左下角档案区与状态行始终完整 */}
+      <div className="mt-2 min-h-0 shrink overflow-y-auto px-2">
         {/* 区块标题：折叠后整行收起，高度与不透明度一起过渡 */}
         <div
           className={cn(
@@ -404,7 +407,7 @@ export function Sidebar() {
         </div>
       </div>
 
-      <div className="mt-auto border-t border-line p-2">
+      <div className="mt-auto shrink-0 border-t border-line p-2">
         <div
           className={cn(
             'mb-1 flex items-center justify-between overflow-hidden px-1 transition-[max-height,opacity]',
@@ -424,91 +427,127 @@ export function Sidebar() {
           </button>
         </div>
 
-        <div className="space-y-1">
-          {candidates.map((c) => {
-            const isCurrent = c.id === candidateId
-            const run = matchRuns[c.id]
-            return (
-              <div
-                key={c.id}
-                className={cn(
-                  'group flex w-full items-center rounded-md px-1.5 py-1.5 transition-colors',
-                  isCurrent
-                    ? 'bg-surface-3 shadow-[inset_0_0_0_1px_var(--inset-highlight)]'
-                    : 'hover:bg-surface-2',
-                  !c.enabled && 'opacity-50'
-                )}
+        {/*
+          底部只留当前档案一条，鼠标悬停弹出切换菜单。
+          菜单用 fixed 浮层挂到 body：侧栏为了折叠动画带 overflow-hidden，
+          普通 absolute 菜单会被裁掉一大半。
+        */}
+        {candidate.id ? (
+          <Popover
+            mode="hover"
+            portal
+            side="top"
+            align="start"
+            closeOnItemClick
+            className="w-[220px]"
+            trigger={({ toggle }) => (
+              <button
+                onClick={toggle}
+                title={t('sidebar.switchCandidate')}
+                className="flex w-full items-center gap-1.5 rounded-md px-1.5 py-1.5 text-left transition-colors hover:bg-surface-2"
               >
-                <button
-                  onClick={() => setCandidateId(c.id)}
-                  disabled={!c.enabled}
-                  title={c.enabled ? c.headline : t('sidebar.disabledHint')}
-                  className="flex min-w-0 flex-1 items-center gap-1.5 text-left disabled:cursor-not-allowed"
-                >
-                  {/* 折叠后头像移到窄栏中央，与文字收起同步 */}
-                  <span
-                    className={cn(
-                      'flex shrink-0 transition-transform',
-                      DUR,
-                      collapsed && AVATAR_SHIFT
-                    )}
-                  >
-                    <PersonAvatar name={c.name} hue={c.hue} size={20} />
-                  </span>
-                  <span
-                    className={cn(
-                      'min-w-0 flex-1 overflow-hidden transition-[max-width,opacity]',
-                      DUR,
-                      collapsed ? 'max-w-0 opacity-0' : 'max-w-[110px] opacity-100'
-                    )}
-                  >
-                    <div className="flex items-center gap-1">
-                      <span
-                        className={cn(
-                          'truncate text-[11.5px]',
-                          isCurrent ? 'text-fg' : 'text-fg-muted'
-                        )}
-                      >
-                        {c.name}
-                      </span>
-                      {isCurrent ? (
-                        <Check size={11} className="shrink-0 text-accent" />
-                      ) : null}
-                      {!c.enabled ? (
-                        <span className="shrink-0 text-[9px] text-fg-subtle">
-                          {t('sidebar.disabled')}
-                        </span>
-                      ) : null}
-                    </div>
-                    <div className="truncate text-[10px] text-fg-subtle">
-                      {!c.enabled
-                        ? t('sidebar.matchPaused')
-                        : run
-                          ? t('sidebar.lastMatch', { n: run.scanned })
-                          : t('sidebar.notMatched')}
-                    </div>
-                  </span>
-                </button>
+                {/* 折叠后头像移到窄栏中央，与文字收起同步 */}
                 <span
                   className={cn(
-                    'overflow-hidden transition-[max-width,opacity]',
+                    'flex shrink-0 transition-transform',
                     DUR,
-                    collapsed ? 'max-w-0 opacity-0' : 'max-w-[24px] opacity-100'
+                    collapsed && AVATAR_SHIFT
                   )}
                 >
-                  <button
-                    onClick={() => openCandidateConfig(c.id)}
-                    title={t('sidebar.configureCandidate', { name: c.name })}
-                    aria-label={t('sidebar.configureCandidate', { name: c.name })}
-                    className="ml-1 flex h-6 w-6 shrink-0 items-center justify-center rounded text-fg-subtle opacity-60 hover:bg-surface-3 hover:text-fg group-hover:opacity-100"
-                  >
-                    <Settings2 size={12} strokeWidth={1.7} />
-                  </button>
+                  <PersonAvatar name={candidate.name} hue={candidate.hue} size={20} />
                 </span>
-              </div>
-            )
-          })}
-        </div>
+                <span
+                  className={cn(
+                    'min-w-0 flex-1 overflow-hidden transition-[max-width,opacity]',
+                    DUR,
+                    collapsed ? 'max-w-0 opacity-0' : 'max-w-[110px] opacity-100'
+                  )}
+                >
+                  <div className="truncate text-[11.5px] text-fg">{candidate.name}</div>
+                  <div className="truncate text-[10px] text-fg-subtle">
+                    {t('sidebar.appliedPending', {
+                      applied: candidate.stats.applied,
+                      pending: candidate.stats.pending
+                    })}
+                  </div>
+                </span>
+                <ChevronsUpDown
+                  size={12}
+                  className={cn(
+                    'shrink-0 text-fg-subtle transition-[max-width,opacity]',
+                    DUR,
+                    collapsed ? 'max-w-0 opacity-0' : 'max-w-[12px] opacity-100'
+                  )}
+                />
+              </button>
+            )}
+          >
+            <MenuLabel>{t('sidebar.switchCandidate')}</MenuLabel>
+            {candidates.map((c) => (
+              <button
+                key={c.id}
+                onClick={() => {
+                  if (c.id === candidateId) return
+                  if (!c.enabled) {
+                    toast(t('sidebar.disabledHint'), 'warning')
+                    return
+                  }
+                  setCandidateId(c.id)
+                  toast(t('sidebar.toastSwitched', { name: c.name }), 'success')
+                }}
+                className="flex w-full items-center gap-2 px-2 py-1.5 text-left hover:bg-surface-3"
+              >
+                <PersonAvatar name={c.name} hue={c.hue} size={20} />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[11.5px] text-fg">{c.name}</span>
+                  <span className="block truncate text-[10px] text-fg-subtle">
+                    {c.headline}
+                  </span>
+                </span>
+                {!c.enabled ? (
+                  <span className="shrink-0 text-[9px] text-fg-subtle">
+                    {t('sidebar.disabled')}
+                  </span>
+                ) : null}
+                {c.id === candidateId ? (
+                  <Check size={12} className="shrink-0 text-accent" />
+                ) : null}
+              </button>
+            ))}
+            <MenuSeparator />
+            <button
+              onClick={() => openCandidateConfig(candidate.id)}
+              className="flex w-full items-center gap-1.5 px-2.5 py-1.5 text-[11.5px] text-fg-muted hover:bg-surface-3 hover:text-fg"
+            >
+              <Settings2 size={12} />
+              {t('sidebar.configureCandidate', { name: candidate.name })}
+            </button>
+            <button
+              onClick={() => go('candidates')}
+              className="flex w-full items-center gap-1.5 px-2.5 py-1.5 text-[11.5px] text-fg-muted hover:bg-surface-3 hover:text-fg"
+            >
+              <Plus size={12} />
+              {t('sidebar.newProfile')}
+            </button>
+          </Popover>
+        ) : (
+          <button
+            onClick={() => go('candidates')}
+            title={t('sidebar.newProfile')}
+            className="flex w-full items-center gap-1.5 rounded-md px-1.5 py-1.5 text-left text-[11.5px] text-fg-muted transition-colors hover:bg-surface-2 hover:text-fg"
+          >
+            <Plus size={12} className={cn('shrink-0', collapsed && AVATAR_SHIFT)} />
+            <span
+              className={cn(
+                'overflow-hidden transition-[max-width,opacity]',
+                DUR,
+                collapsed ? 'max-w-0 opacity-0' : 'max-w-[110px] opacity-100'
+              )}
+            >
+              {t('sidebar.newProfile')}
+            </span>
+          </button>
+        )}
 
         <div
           className={cn(
