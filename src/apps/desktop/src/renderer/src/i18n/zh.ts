@@ -650,6 +650,7 @@ export const zh = {
     unsave: '取消收藏',
     visa: '提供签证',
     thresholdLine: '自动 ≥{auto} · 淘汰 <{reject}',
+    originalTitle: '原标题：{title}',
     scoreByModel: '由模型分析（{model}）· 已读取简历与补充要求',
     scoreByLocal: '本地估算 · 未调用模型，补充要求未参与',
     hintAuto: '高于自动阈值，进入投递队列，发送前仍会做一次主题与附件校验。',

@@ -23,6 +23,7 @@ export function toJobViews(
       verdict: s.verdict,
       reasons: s.reasons,
       gaps: s.gaps,
+      displayTitle: s.displayTitle,
       model: s.model
     }
     byJob.set(s.jobId, bucket)

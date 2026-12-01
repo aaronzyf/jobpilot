@@ -49,7 +49,15 @@ export function JobDetail({
         <div className="flex items-start gap-2.5">
           <Mark text={job.company} hue={job.hue} size={32} />
           <div className="min-w-0 flex-1">
-            <h2 className="text-[13.5px] font-medium leading-snug text-fg">{job.title}</h2>
+            <h2 className="text-[13.5px] font-medium leading-snug text-fg">
+              {match?.displayTitle || job.title}
+            </h2>
+            {/* 有 AI 概括时把原文标题留在下面：标题可以加工，但不能把渠道原文藏起来 */}
+            {match?.displayTitle ? (
+              <div className="mt-0.5 truncate text-[10.5px] text-fg-subtle">
+                {t('jobDetail.originalTitle', { title: job.title })}
+              </div>
+            ) : null}
             <div className="mt-0.5 truncate text-[11px] text-fg-subtle">
               {job.company} · {job.city} ·{' '}
               {t('jobDetail.postedAt', { date: postedLabel(lang, job.postedAt) })}

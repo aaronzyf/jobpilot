@@ -654,6 +654,7 @@ export const en: Dict = {
     unsave: 'Remove from saved',
     visa: 'Visa sponsorship',
     thresholdLine: 'Auto ≥{auto} · cutoff <{reject}',
+    originalTitle: 'Original title: {title}',
     scoreByModel: 'Analysed by {model} · resume and extra notes read',
     scoreByLocal: 'Local estimate · no model call, extra notes ignored',
     hintAuto: 'Above the auto threshold — queued for delivery. Subject and attachment are still checked before sending.',

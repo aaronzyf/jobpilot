@@ -89,6 +89,12 @@ export type AssessmentReport = {
   verdict: Verdict
   thresholds: { auto: number; reject: number }
   summary: string
+  /**
+   * 适合在列表里展示的短标题；空串表示模型没给，调用方应退回渠道原标题。
+   *
+   * 服务端已做过折行与截断，这里拿到的是可以直接渲染的一行文本。
+   */
+  displayTitle: string
   dimensions: ServerDimension[]
   matches: { label: string; detail: string }[]
   gaps: { label: string; detail: string; severity: 'high' | 'medium' | 'low' }[]

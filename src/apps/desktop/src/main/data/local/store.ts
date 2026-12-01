@@ -4,6 +4,7 @@ import { toMatchRunViews } from './mappers'
 import {
   bumpRevision,
   countModelScoresSince,
+  getRawPost,
   getResumeAnalysis,
   getSource,
   insertJobScore,
@@ -80,6 +81,10 @@ export function createLocalStore(handle: DatabaseHandle): StorePort {
         workMode: j.workMode,
         tags: j.tags,
         jdSummary: j.jdSummary,
+        // 全文从证据层按 (source_id, external_id) 主键取。逐条查而不是 join，
+        // 是因为这里一轮只处理几十到几百条、命中的是主键索引；上千条以后再批量化。
+        // 种子 / 手工岗位没有原文，返回空串，引擎会退回摘要。
+        description: j.externalId ? (getRawPost(handle, j.sourceId, j.externalId)?.body ?? '') : '',
         salaryText: j.salaryText
       })),
       scoredKeys: listJobScores(handle).map((s) => `${s.jobId}|${s.candidateId}`),
@@ -97,6 +102,8 @@ export function createLocalStore(handle: DatabaseHandle): StorePort {
             ...score,
             // 逐条来源优先：一轮里本地否决与模型精算并存，整轮的 model 只是缺省值
             model: score.model ?? model,
+            // 空串是「没有 AI 标题」的正式取值：读模型据此退回渠道原标题
+            displayTitle: score.displayTitle ?? '',
             scoredAt: new Date(at)
           })
         }

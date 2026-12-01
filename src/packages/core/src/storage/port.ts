@@ -70,7 +70,21 @@ export interface MatchJob {
   city: string
   workMode: RemoteType
   tags: string[]
+  /**
+   * 渠道列表页里那句摘要（DeJob 120 字、V2EX 260 字）。
+   *
+   * 只给本地初筛和界面用。**不要拿它当模型输入**：这点长度连完整 JD 的
+   * 开头都装不满，模型拿它判断技术栈与年限等于靠猜。
+   */
   jdSummary: string
+  /**
+   * JD 全文。模型评估与生成展示标题都读它。
+   *
+   * 与 `jdSummary` 并存而不是替换：摘要短、适合本地初筛与列表预览，
+   * 全文贵、只在真正要花额度时才送进模型。空串表示证据层没有原文
+   * （种子数据、手工添加的岗位），调用方应退回 `jdSummary`。
+   */
+  description: string
   /**
    * 薪资原文。必须带上：求职者的额外说明里最常写的就是薪资底线，
    * 而模型要判断「25K 够不够」得先看见岗位写的是什么。
@@ -86,6 +100,13 @@ export interface MatchScoreDraft {
   verdict: Verdict
   reasons: { label: string; weight: number; detail: string }[]
   gaps: string[]
+  /**
+   * 模型给的展示标题；空/缺省表示没有，界面退回渠道原标题。
+   *
+   * 与 `model` 分开：模型可能拒答这一项而其余部分正常，那时分数仍是模型算的，
+   * 只是没有标题可用，不该因此把整条降级成本地估算。
+   */
+  displayTitle?: string
   /**
    * 这条分数的来源。缺省表示跟随整轮的 `model`。
    *

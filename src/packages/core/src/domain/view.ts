@@ -112,6 +112,13 @@ export interface JobMatchView {
   reasons: { label: string; weight: number; detail: string }[]
   gaps: string[]
   /**
+   * 模型为这个岗位起的展示标题（相对当前求职者）。
+   *
+   * 空串表示没有——本地估算的岗位、或模型这次没给。列表应退回渠道原标题，
+   * 不要拼一个出来：渠道标题虽然泛，至少是原文；拼出来的假标题比重复更难辨真伪。
+   */
+  displayTitle: string
+  /**
    * 这条分数的来源：`heuristic-v1` 是本地估算，其余是服务端模型 id。
    *
    * 界面上必须能区分，否则「本地 70 分」和「模型 70 分」看起来一样，

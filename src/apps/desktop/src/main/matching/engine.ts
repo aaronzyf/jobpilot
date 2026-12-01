@@ -44,7 +44,28 @@ const CONCURRENCY = 4
 
 
 type Reason = { label: string; weight: number; detail: string }
-type Draft = { score: number; verdict: Verdict; reasons: Reason[]; gaps: string[] }
+type Draft = {
+  score: number
+  verdict: Verdict
+  reasons: Reason[]
+  gaps: string[]
+  /** 模型起的展示标题；本地估算没有这一项 */
+  displayTitle?: string
+}
+
+/**
+ * 送进模型的 JD 上限。
+ *
+ * 证据层存的是渠道原文，长帖能到一两万字。全塞进去不会让判断更准——
+ * 岗位要求的核心信息都在开头——只会让每次调用的输入 token 线性上涨，
+ * 而这个上游本来就会因为内容触发 5.7k 的固定注入。
+ */
+const MAX_JD_CHARS = 6_000
+
+function clipJd(text: string): string {
+  if (text.length <= MAX_JD_CHARS) return text
+  return `${text.slice(0, MAX_JD_CHARS)}\n…（后文已截断）`
+}
 
 
 const clamp = (n: number) => Math.max(15, Math.min(97, n))
@@ -186,7 +207,9 @@ async function refine(pending: Pending, budget: Budget): Promise<Draft & { model
         salaryText: job.salaryText || undefined,
         workMode: job.workMode,
         tags: job.tags,
-        description: job.jdSummary || job.title
+        // 优先用证据层全文：摘要只有 120～260 字，判断技术栈与年限基本靠猜，
+        // 而起展示标题更需要看到岗位到底在做什么。没有原文的岗位退回摘要。
+        description: clipJd(job.description || job.jdSummary || job.title)
       },
       thresholds: { auto: candidate.thresholdAuto, reject: candidate.thresholdReject }
     })
@@ -200,6 +223,8 @@ async function refine(pending: Pending, budget: Budget): Promise<Draft & { model
         detail: d.comment
       })),
       gaps: result.gaps.map((g) => `${g.label}：${g.detail}`),
+      // 空串会落成「没有标题」，界面退回渠道原标题，不要在这里编一个
+      displayTitle: result.displayTitle || undefined,
       model: result.model
     }
   } catch (error) {

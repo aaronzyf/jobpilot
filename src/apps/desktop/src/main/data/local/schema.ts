@@ -294,6 +294,14 @@ export const jobScores = sqliteTable(
       .$type<{ label: string; weight: number; detail: string }[]>()
       .notNull(),
     gaps: text('gaps', { mode: 'json' }).$type<string[]>().notNull(),
+    /**
+     * 模型为这个岗位起的展示标题（相对这份简历）。
+     *
+     * 存在这里而不是 `jobs`：标题是「这份简历 × 这个岗位」的产物，同一个岗位
+     * 对另一个人该叫什么并不一样；`jobs.title` 是渠道原文，不能改也不该改。
+     * 空串表示没有（本地估算、或模型没给），读模型据此退回原文标题。
+     */
+    displayTitle: text('display_title').notNull().default(''),
     model: text('model').notNull().default(''),
     scoredAt: integer('scored_at', { mode: 'timestamp_ms' }).notNull()
   },

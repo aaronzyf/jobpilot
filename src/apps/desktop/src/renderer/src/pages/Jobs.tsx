@@ -152,7 +152,10 @@ export function Jobs() {
       if (filters.excludeOutsource && (job.tags.includes('外包') || job.tags.includes('驻场'))) return false
       if (filters.keyword.trim()) {
         const kw = filters.keyword.trim().toLowerCase()
-        const hay = `${job.title} ${job.company} ${job.jdSummary} ${job.tags.join(' ')}`.toLowerCase()
+        // 把 AI 标题也算进来：用户看到列表上写的是它，搜不到就会以为筛选坏了
+        const aiTitle = job.matches[candidate.id]?.displayTitle ?? ''
+        const hay =
+          `${job.title} ${aiTitle} ${job.company} ${job.jdSummary} ${job.tags.join(' ')}`.toLowerCase()
         if (!hay.includes(kw)) return false
       }
       return true
@@ -563,6 +566,11 @@ export function Jobs() {
             <tbody>
               {rows.map(({ job, score }) => {
                 const active = job.id === selectedId
+                // 评估过的岗位显示模型概括的标题，没评估过的仍是渠道原标题。
+                // 两者混排是刻意接受的代价：拼一个本地标题出来会把「原文」和
+                // 「概括」搅成同一种东西，而这恰恰是要分清的。
+                const aiTitle = job.matches[candidate.id]?.displayTitle
+                const shownTitle = aiTitle || job.title
                 return (
                   <tr
                     key={job.id}
@@ -600,12 +608,13 @@ export function Jobs() {
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-1.5">
                             <span
+                              title={aiTitle ? `${aiTitle}\n原标题：${job.title}` : job.title}
                               className={cn(
                                 'truncate text-[12px]',
                                 active ? 'text-fg' : 'text-fg/95'
                               )}
                             >
-                              {job.title}
+                              {shownTitle}
                             </span>
                             {savedIds.includes(job.id) ? (
                               <span className="shrink-0 whitespace-nowrap text-[10px] text-accent">
