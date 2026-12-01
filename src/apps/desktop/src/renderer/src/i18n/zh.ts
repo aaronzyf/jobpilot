@@ -62,8 +62,7 @@ export const zh = {
     messages: '沟通',
     interviews: '面试邀约',
     candidates: '求职者',
-    settings: '设置',
-    account: '用户中心'
+    settings: '设置'
   },
 
   auth: {

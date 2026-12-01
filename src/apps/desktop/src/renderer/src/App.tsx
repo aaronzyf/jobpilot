@@ -57,10 +57,13 @@ function Shell() {
         setHelpOpen((prev) => !prev)
         return
       }
-      if (mod && /^[1-8]$/.test(e.key)) {
-        e.preventDefault()
+      // 序号跟着导航表走：导航项增减时这里不用改，没对上号的数字键也不吞掉
+      if (mod && /^[1-9]$/.test(e.key)) {
         const item = navItems[Number(e.key) - 1]
-        if (item) go(item.key)
+        if (item) {
+          e.preventDefault()
+          go(item.key)
+        }
       }
     }
     window.addEventListener('keydown', onKey)

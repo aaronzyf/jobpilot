@@ -5,7 +5,6 @@ import {
   MessagesSquare,
   Send,
   Settings,
-  UserRound,
   Users,
   type LucideIcon
 } from 'lucide-react'
@@ -19,7 +18,7 @@ export type NavKey =
   | 'interviews'
   | 'candidates'
   | 'settings'
-  // 用户中心与订阅页只从顶栏账号菜单进入，不出现在侧栏与快捷键序列里
+  // 用户中心与订阅页只从顶栏账号菜单进入，不在侧栏、命令面板与快捷键序列里
   | 'account'
   | 'membership'
 
@@ -44,9 +43,7 @@ export const navItems: NavItem[] = [
   },
   { key: 'interviews', labelKey: 'nav.interviews', icon: CalendarClock, shortcut: '5' },
   { key: 'candidates', labelKey: 'nav.candidates', icon: Users, shortcut: '6' },
-  { key: 'settings', labelKey: 'nav.settings', icon: Settings, shortcut: '7' },
-  // 账号相关只此一个入口：顶栏头像菜单里也有一份，两处指向同一页
-  { key: 'account', labelKey: 'nav.account', icon: UserRound, shortcut: '8' }
+  { key: 'settings', labelKey: 'nav.settings', icon: Settings, shortcut: '7' }
 ]
 
 export const pageInfo: Record<NavKey, { titleKey: TKey; hintKey: TKey }> = {

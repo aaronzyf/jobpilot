@@ -64,8 +64,7 @@ export const en: Dict = {
     messages: 'Conversations',
     interviews: 'Interviews',
     candidates: 'Candidates',
-    settings: 'Settings',
-    account: 'User center'
+    settings: 'Settings'
   },
 
   auth: {
