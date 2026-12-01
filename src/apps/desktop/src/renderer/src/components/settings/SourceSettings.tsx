@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
-import { Plug, RotateCcw } from 'lucide-react'
+import { Plug, RefreshCw, RotateCcw } from 'lucide-react'
 import type {
   SourceConfigField,
   SourceConfigValues,
@@ -78,7 +78,8 @@ const EASE = 'duration-300 ease-[cubic-bezier(.22,.61,.36,1)]'
 const LEAVE_MS = 120
 
 export function SourceSettings({ onAddSource }: { onAddSource: () => void }) {
-  const { sources, toast, loadSourceConfig, saveSourceConfig, setSourceEnabled } = useApp()
+  const { sources, toast, loadSourceConfig, saveSourceConfig, setSourceEnabled, refreshSource } =
+    useApp()
   const { t, lang } = useI18n()
 
   /** null 表示没有打开表单：列表占满整行 */
@@ -87,6 +88,9 @@ export function SourceSettings({ onAddSource }: { onAddSource: () => void }) {
   const [values, setValues] = useState<SourceConfigValues>({})
   const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
+  /** 抓取中：按钮禁用并转圈。采集可能跑十几秒，没有反馈会被当成没点上 */
+  const [refreshing, setRefreshing] = useState(false)
+  const [refreshNote, setRefreshNote] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null)
 
   /** 容器实际可用宽度：百分比与固定宽之间无法过渡，量成像素才能animate */
   const wrapRef = useRef<HTMLDivElement>(null)
@@ -112,6 +116,33 @@ export function SourceSettings({ onAddSource }: { onAddSource: () => void }) {
   )
 
   const active = sources.find((s) => s.id === openId) ?? null
+
+  const runRefresh = useCallback(async () => {
+    if (!active || refreshing) return
+    setRefreshing(true)
+    setRefreshNote(null)
+    try {
+      const result = await refreshSource(active.id)
+      const mine = result?.outcomes.find((o) => o.sourceId === active.id)
+      if (!result || !mine) {
+        setRefreshNote({ tone: 'error', text: t('settings.sourceRefreshFailed', { e: '—' }) })
+      } else if (!mine.ok) {
+        setRefreshNote({
+          tone: 'error',
+          text: t('settings.sourceRefreshFailed', { e: mine.error ?? '—' })
+        })
+      } else if (mine.inserted === 0 && mine.updated === 0) {
+        setRefreshNote({ tone: 'ok', text: t('settings.sourceRefreshEmpty') })
+      } else {
+        setRefreshNote({
+          tone: 'ok',
+          text: t('settings.sourceRefreshDone', { n: mine.inserted, u: mine.updated })
+        })
+      }
+    } finally {
+      setRefreshing(false)
+    }
+  }, [active, refreshing, refreshSource, t])
 
   const openForm = useCallback(
     async (id: string) => {
@@ -377,10 +408,33 @@ export function SourceSettings({ onAddSource }: { onAddSource: () => void }) {
                 <span>{t('settings.account', { v: active.account })}</span>
               </div>
             </div>
-            <Button variant="ghost" size="sm" className="gap-1.5" onClick={closeForm}>
-              {t('settings.sourceBack')}
-            </Button>
+            <div className="flex shrink-0 items-center gap-1.5">
+              <Button
+                variant="outline"
+                size="sm"
+                className="gap-1.5"
+                onClick={() => void runRefresh()}
+                disabled={refreshing}
+              >
+                <RefreshCw size={11} className={refreshing ? 'animate-spin' : undefined} />
+                {refreshing ? t('settings.sourceRefreshing') : t('settings.sourceRefresh')}
+              </Button>
+              <Button variant="ghost" size="sm" className="gap-1.5" onClick={closeForm}>
+                {t('settings.sourceBack')}
+              </Button>
+            </div>
           </div>
+
+          {refreshNote ? (
+            <div
+              className={cn(
+                'border-b border-line px-4 py-2 text-[10.5px] leading-relaxed',
+                refreshNote.tone === 'error' ? 'bg-danger/8 text-danger/90' : 'bg-accent/8 text-accent'
+              )}
+            >
+              {refreshNote.text}
+            </div>
+          ) : null}
 
           {active.state === 'error' ? (
             <div className="border-b border-line bg-danger/8 px-4 py-2 text-[10.5px] leading-relaxed text-danger/90">

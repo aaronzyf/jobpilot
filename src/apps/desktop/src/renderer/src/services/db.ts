@@ -7,6 +7,7 @@ import type {
   LoadResult,
   ResumeView,
   SourceConfigValues,
+  SourceRefreshResult,
   ViewQuery
 } from '@core'
 import { ipc } from './ipc'
@@ -84,5 +85,14 @@ export const dbService = {
     query: ViewQuery,
     sourceId: string,
     enabled: boolean
-  ): Promise<LoadResult> => ipc.call('db:set-source-enabled', { query, sourceId, enabled })
+  ): Promise<LoadResult> => ipc.call('db:set-source-enabled', { query, sourceId, enabled }),
+
+  /**
+   * 立即抓取渠道。
+   *
+   * 只返回本轮统计，不返回视图：采集可能跑几十秒，界面要的是「抓到几条」，
+   * 列表数据随后自己再拉一次即可。合成一个请求会让失败时的语义变得含糊。
+   */
+  refreshSource: (sourceId?: string): Promise<SourceRefreshResult> =>
+    ipc.call('source:refresh', sourceId ? { sourceId } : {})
 }

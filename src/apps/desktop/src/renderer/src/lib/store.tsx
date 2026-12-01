@@ -25,6 +25,7 @@ import type {
   ResumeView,
   SidebarSnapshot,
   SourceConfigValues,
+  SourceRefreshResult,
   ViewQuery,
   ViewSnapshot
 } from '@core'
@@ -157,6 +158,8 @@ interface AppState {
   loadSourceConfig: (sourceId: string) => Promise<SourceConfigValues>
   saveSourceConfig: (sourceId: string, values: SourceConfigValues) => Promise<boolean>
   setSourceEnabled: (sourceId: string, enabled: boolean) => void
+  /** 立即抓取渠道：返回本轮统计，随后自动刷新当前视图 */
+  refreshSource: (sourceId?: string) => Promise<SourceRefreshResult | null>
 
   readIds: string[]
   markRead: (ids: string[]) => void
@@ -422,6 +425,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
     []
   )
 
+  const refreshSource = useCallback(
+    async (sourceId?: string): Promise<SourceRefreshResult | null> => {
+      try {
+        const result = await dbService.refreshSource(sourceId)
+        // 采集改的是岗位池与渠道状态，两者都可能出现在当前页，统一重读一次
+        await apply((q) => dbService.load(q))
+        return result
+      } catch (e) {
+        console.error('[source]', e)
+        return null
+      }
+    },
+    [apply]
+  )
+
   const setSourceEnabled = useCallback(
     (sourceId: string, enabled: boolean) => {
       void apply((q) => dbService.setSourceEnabled(q, sourceId, enabled))
@@ -562,6 +580,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       loadSourceConfig,
       saveSourceConfig,
       setSourceEnabled,
+      refreshSource,
       readIds,
       markRead,
       markAllRead,
