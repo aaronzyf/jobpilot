@@ -65,7 +65,12 @@ function createPanel(): void {
     panelWin = null
   })
   win.once('ready-to-show', () => {
-    if (!captureMode) win.show()
+    if (captureMode) return
+    win.show()
+    // 调试窗口常被主窗口和别的应用压住，弹出来放在最前面；关掉就恢复
+    win.setAlwaysOnTop(true, 'screen-saver')
+    win.moveTop()
+    win.focus()
   })
 
   if (process.env.ELECTRON_RENDERER_URL) {
