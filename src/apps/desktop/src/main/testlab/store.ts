@@ -98,7 +98,8 @@ export function clearSource(handle: DatabaseHandle, sourceId: string): { jobs: n
   const raws = run(handle, 'delete from raw_posts where source_id = ?', sourceId)
   run(
     handle,
-    "update sources set cursor = null, found_count = 0, state = 'idle' where id = ?",
+    // state 只能写 SourceView 允许的四个值：渠道本身没坏，清完仍算「正常」
+    "update sources set cursor = null, found_count = 0, state = 'ok' where id = ?",
     sourceId
   )
   bumpRevision(handle)
@@ -109,7 +110,7 @@ export function clearSource(handle: DatabaseHandle, sourceId: string): { jobs: n
 export function resetSourceCursor(handle: DatabaseHandle, sourceId: string): number {
   const changes = run(
     handle,
-    "update sources set cursor = null, found_count = 0, state = 'idle' where id = ?",
+    "update sources set cursor = null, found_count = 0, state = 'ok' where id = ?",
     sourceId
   )
   bumpRevision(handle)
