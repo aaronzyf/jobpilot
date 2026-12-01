@@ -24,6 +24,7 @@
   --accent-soft: rgba(160, 108, 255, 0.14);
   --success: #45c98a;
   --warning: #e2a33f;
+  --warning-dim: #a97b2e;
   --danger: #e56462;
 
   /* 图表与原生控件的中性色，单独抽出来，浅色下要整体调亮一档 */
@@ -75,6 +76,7 @@
   --accent-soft: rgba(124, 58, 237, 0.1);
   --success: #0e9463;
   --warning: #a9680a;
+  --warning-dim: #c2872f;
   --danger: #cb3a37;
 
   --track: #eaeaef;
@@ -118,6 +120,7 @@
   --color-accent-soft: var(--accent-soft);
   --color-success: var(--success);
   --color-warning: var(--warning);
+  --color-warning-dim: var(--warning-dim);
   --color-danger: var(--danger);
 
   --color-track: var(--track);

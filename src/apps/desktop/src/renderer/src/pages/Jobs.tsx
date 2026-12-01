@@ -21,6 +21,7 @@ import { scoreFor, verdictFor } from '@/lib/match'
 import {
   channelMeta,
   employmentMeta,
+  matchDotClass,
   relativeLabel,
   scoreBarClass,
   workModeMeta
@@ -499,7 +500,7 @@ export function Jobs() {
               </tr>
             </thead>
             <tbody>
-              {rows.map(({ job, score, verdict }) => {
+              {rows.map(({ job, score }) => {
                 const active = job.id === selectedId
                 return (
                   <tr
@@ -531,11 +532,7 @@ export function Jobs() {
                         <span
                           className={cn(
                             'h-1.5 w-1.5 shrink-0 rounded-full',
-                            verdict === 'auto'
-                              ? 'bg-accent'
-                              : verdict === 'confirm'
-                                ? 'bg-warning'
-                                : 'bg-surface-4'
+                            matchDotClass(score, candidate.thresholds)
                           )}
                         />
                         <Mark text={job.company} hue={job.hue} size={22} />

@@ -127,6 +127,23 @@ export function scoreBarClass(score: number, thresholds: { auto: number; reject:
   return 'bg-surface-4'
 }
 
+/**
+ * 匹配度色点：四档，分界由求职者自己的阈值推出来。
+ *
+ * 三档判定回答的是「能不能直接投」，待确认那档跨度能有四十分，
+ * 一个颜色盖住整段等于没有区分度。这里把待确认按中界拆成上下两半：
+ * 越靠近 auto 越亮，越靠近 reject 越淡，扫一眼就能看出「这批里哪几条更值得先看」。
+ * 改阈值后分档自动跟着变，不需要重新算分。
+ */
+export function matchDotClass(score: number, thresholds: { auto: number; reject: number }): string {
+  if (score >= thresholds.auto) return 'bg-accent'
+  if (score >= thresholds.reject) {
+    const mid = (thresholds.auto + thresholds.reject) / 2
+    return score >= mid ? 'bg-warning' : 'bg-warning-dim'
+  }
+  return 'bg-surface-4'
+}
+
 /** 首页问候语按当前时间返回对应的 key */
 export function greetingKey(): TKey {
   const h = new Date().getHours()
