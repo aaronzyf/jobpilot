@@ -10,6 +10,7 @@
  */
 
 import { assertSourceContract, type JobSource } from './types'
+import { createDejobSource } from './dejob'
 import { createV2exSource } from './v2ex'
 
 let cached: JobSource[] | null = null
@@ -17,7 +18,7 @@ let cached: JobSource[] | null = null
 export function builtinSources(): JobSource[] {
   if (cached) return cached
 
-  const sources = [createV2exSource()]
+  const sources = [createV2exSource(), createDejobSource()]
   for (const source of sources) {
     assertSourceContract(source)
   }
