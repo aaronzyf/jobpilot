@@ -66,7 +66,7 @@ Keys are encrypted through the system keychain rather than stored as plain text 
 
 ## Status
 
-Early development. The interface and the local data path are complete and usable. Job scraping, resume parsing, model calls and mail delivery depend on external services and are not wired up yet; the interface explains what is missing and what to do next instead of pretending otherwise.
+Early development. The interface and the local data path are complete and usable. Job scraping covers the V2EX Jobs node end to end: public posts are fetched, parsed into a normalised job shape, and stored together with the original text so the extraction can be re-run. Other sources, scheduled refresh, resume parsing, model calls and mail delivery are not wired up yet; the interface explains what is missing and what to do next instead of pretending otherwise.
 
 ## Support
 
