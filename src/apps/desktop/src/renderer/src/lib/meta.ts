@@ -242,8 +242,10 @@ export function relativeLabel(lang: Lang, iso: string): string {
   if (!target) return '—'
   const diffMin = Math.round((target.getTime() - Date.now()) / 60_000)
   const rtf = new Intl.RelativeTimeFormat(locale(lang), { numeric: 'auto', style: 'short' })
-  // 未来为正、过去为负；至少按 1 个单位算，避免出现「此刻」
-  const signed = (n: number) => (diffMin >= 0 ? Math.max(1, n) : -Math.max(1, n))
+  // 未来为正、过去为负；至少按 1 个单位算，避免出现「此刻」。
+  // 边界归过去：diffMin 为 0 是「就是刚才」，按未来算会说成「1 分钟后」——
+  // 上传简历刚存完、时间戳与此刻相同，界面就显示成了一件还没发生的事。
+  const signed = (n: number) => (diffMin > 0 ? Math.max(1, n) : -Math.max(1, n))
   const abs = Math.abs(diffMin)
   if (abs < 60) return rtf.format(signed(abs), 'minute')
   const hours = Math.round(abs / 60)
