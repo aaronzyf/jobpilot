@@ -7,6 +7,7 @@ import { KeyValue } from '@/components/ui/misc'
 import { Bar, ScoreRing } from '@/components/ui/viz'
 import { useI18n } from '@/i18n'
 import type { JobAnalysisResult } from '@core'
+import { isLocalMatchModel } from '@core'
 import type { Candidate, Job } from '@/lib/types'
 import { scoreFor, verdictFor } from '@/lib/match'
 import { channelMeta, employmentMeta, postedLabel, verdictMeta, workModeMeta } from '@/lib/meta'
@@ -107,6 +108,13 @@ export function JobDetail({
               <p className="mt-1.5 text-[11px] leading-relaxed text-fg-muted">
                 {t(verdictMeta[verdict].hintKey)}
               </p>
+              {match ? (
+                <p className="mt-1 text-[10px] text-fg-subtle">
+                  {isLocalMatchModel(match.model)
+                    ? t('jobDetail.scoreByLocal')
+                    : t('jobDetail.scoreByModel', { model: match.model })}
+                </p>
+              ) : null}
             </div>
           </div>
 

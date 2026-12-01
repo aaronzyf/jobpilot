@@ -111,6 +111,13 @@ export interface JobMatchView {
   verdict: Verdict
   reasons: { label: string; weight: number; detail: string }[]
   gaps: string[]
+  /**
+   * 这条分数的来源：`heuristic-v1` 是本地估算，其余是服务端模型 id。
+   *
+   * 界面上必须能区分，否则「本地 70 分」和「模型 70 分」看起来一样，
+   * 而两者的可信度完全不同——本地根本没有读过简历正文和求职者的额外说明。
+   */
+  model: string
 }
 
 export interface JobView {

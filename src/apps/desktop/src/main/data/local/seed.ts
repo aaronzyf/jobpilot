@@ -1,4 +1,4 @@
-import type { Verdict } from '@core'
+import { LOCAL_MATCH_MODEL, type Verdict } from '@core'
 import { resumeDocumentSeeds, resumeItemSeeds } from './resumeSeed'
 import { schema, type DatabaseHandle } from './index'
 
@@ -906,8 +906,9 @@ export function seedIfEmpty(handle: DatabaseHandle): boolean {
         verdict: verdictOf(score, auto, reject),
         reasons: detail?.reasons ?? [],
         gaps: detail?.gaps ?? [],
-        // 真实实现由匹配模型写入；种子数据里标成同一次离线打分
-        model: detail ? 'deepseek-chat' : '',
+        // 演示数据是离线写死的，不是模型算的。标成 heuristic 而不是某个模型名，
+        // 否则界面会声称「已读取简历与补充要求」，而这份数据从没进过模型。
+        model: LOCAL_MATCH_MODEL,
         scoredAt: new Date(job.discoveredAt.getTime() + 60_000)
       })
     }
