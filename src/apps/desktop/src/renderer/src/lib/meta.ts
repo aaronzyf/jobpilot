@@ -8,7 +8,7 @@ import type {
   Verdict
 } from '@core'
 import type { Tone } from '@/components/ui/badge'
-import type { Lang, TKey } from '@/i18n'
+import type { Lang, TKey, TParams } from '@/i18n'
 
 // 这里只存 i18n key，不存文案。渲染层用 t(meta.labelKey) 取词，
 // 这样切换语言时所有枚举标签同时变化，不会出现中英混排。
@@ -121,9 +121,43 @@ export const authMeta: Record<AuthKind, TKey> = {
  * 对不需要登录的渠道（DeJob / V2EX 这类公开接口）说「登录失效」是错的——用户会
  * 去找一个根本不存在的登录入口。DeJob 撞限流时就是这样被标成「登录失效」的。
  */
-export function sourceStateLabelKey(state: SourceState, auth: AuthKind): TKey {
+export function sourceStateLabelKey(
+  state: SourceState,
+  auth: AuthKind,
+  cooldownReason?: 'rate_limited' | 'backoff' | 'interval' | null
+): TKey {
+  /**
+   * 限流冷却优先于「抓取失败/登录失效」：这一刻用户最需要知道的是
+   * 「为什么点不动、什么时候能点」，而不是上一轮为什么没成。
+   * 只对 rate_limited 特化——backoff 是本地退避，本质仍是抓取失败。
+   */
+  if (cooldownReason === 'rate_limited') return 'meta.sourceRateLimited'
   if (state === 'error' && auth === 'none') return 'meta.sourceErrorPublic'
   return sourceStateMeta[state].labelKey
+}
+
+/**
+ * 把等待时长说成人话。
+ *
+ * core 里也有一个同名函数，但那个返回值是写死的中文——主进程日志用它可以，
+ * 界面不行：英文界面会冒出「还需等待 3 小时」。所以渲染层按 i18n 片段自己拼，
+ * 两个实现刻意不共享，共享就要把语言塞进 core。
+ */
+export function formatWait(t: (key: TKey, params?: TParams) => string, ms: number): string {
+  const total = Math.max(0, Math.ceil(ms / 1000))
+  if (total < 60) return t('meta.waitSecond', { n: total })
+  const minutes = Math.ceil(total / 60)
+  if (minutes < 60) return t('meta.waitMinute', { n: minutes })
+  const hours = Math.floor(minutes / 60)
+  const rest = minutes % 60
+  return rest ? t('meta.waitHourMin', { h: hours, m: rest }) : t('meta.waitHour', { h: hours })
+}
+
+/** 冷却还剩多久；没有冷却或已过期返回 null，界面据此决定要不要显示 */
+export function cooldownLeft(source: { cooldownUntil: string | null }, now = Date.now()): number | null {
+  if (!source.cooldownUntil) return null
+  const left = new Date(source.cooldownUntil).getTime() - now
+  return left > 0 ? left : null
 }
 
 export function scoreTone(score: number, thresholds: { auto: number; reject: number }): Tone {

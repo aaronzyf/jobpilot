@@ -14,7 +14,14 @@ import { Card } from '@/components/ui/card'
 import { Field, Input, Select, Textarea } from '@/components/ui/form'
 import { Switch } from '@/components/ui/switch'
 import { useI18n, type Lang, type TKey } from '@/i18n'
-import { authMeta, relativeLabel, sourceStateLabelKey, sourceStateMeta } from '@/lib/meta'
+import {
+  authMeta,
+  cooldownLeft,
+  formatWait,
+  relativeLabel,
+  sourceStateLabelKey,
+  sourceStateMeta
+} from '@/lib/meta'
 import { useApp } from '@/lib/store'
 import { cn } from '@/lib/utils'
 
@@ -117,6 +124,12 @@ export function SourceSettings({ onAddSource }: { onAddSource: () => void }) {
 
   const active = sources.find((s) => s.id === openId) ?? null
 
+  /**
+   * 冷却剩余。刷新按钮不禁用：点下去会明确告诉你「还要等多久」，
+   * 比一个灰按钮更能解释为什么现在点不动——灰按钮只会让人反复点。
+   */
+  const cooling = active ? cooldownLeft(active) : null
+
   const runRefresh = useCallback(async () => {
     if (!active || refreshing) return
     setRefreshing(true)
@@ -126,6 +139,19 @@ export function SourceSettings({ onAddSource }: { onAddSource: () => void }) {
       const mine = result?.outcomes.find((o) => o.sourceId === active.id)
       if (!result || !mine) {
         setRefreshNote({ tone: 'error', text: t('settings.sourceRefreshFailed', { e: '—' }) })
+      } else if (mine.skipped) {
+        /**
+         * 被节流拦下不是失败：一次请求都没发出去。说「失败」会让用户以为站点挂了，
+         * 于是继续点；这里必须明确「还要等多久」，点了也没用。
+         */
+        const wait = mine.retryAfterMs ? formatWait(t, mine.retryAfterMs) : ''
+        setRefreshNote({
+          tone: 'error',
+          text:
+            mine.reason === 'rate_limited'
+              ? t('settings.sourceThrottledRateLimited', { wait })
+              : t('settings.sourceThrottled', { wait })
+        })
       } else if (!mine.ok) {
         setRefreshNote({
           tone: 'error',
@@ -400,7 +426,7 @@ export function SourceSettings({ onAddSource }: { onAddSource: () => void }) {
                   {active.region === 'cn' ? t('meta.regionCn') : t('meta.regionGlobal')}
                 </Badge>
                 <Badge tone={sourceStateMeta[active.state].tone} dot>
-                  {t(sourceStateLabelKey(active.state, active.auth))}
+                  {t(sourceStateLabelKey(active.state, active.auth, active.cooldownReason))}
                 </Badge>
               </div>
               <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[10.5px] text-fg-subtle">
@@ -408,6 +434,11 @@ export function SourceSettings({ onAddSource }: { onAddSource: () => void }) {
                 <span>{t('settings.account', { v: active.account })}</span>
               </div>
             </div>
+            {/*
+              这里原本还放了一个「冷却 1h47m」的倒计时，窄窗（1024）下把渠道名挤出了
+              可视区：右侧三项都是 shrink-0，被压缩的只能是左边。冷却信息在下面那条
+              横幅里说得更全（还剩多久 + 为什么 + 点了会怎样），这里就不重复了。
+            */}
             <div className="flex shrink-0 items-center gap-1.5">
               <Button
                 variant="outline"
@@ -436,7 +467,17 @@ export function SourceSettings({ onAddSource }: { onAddSource: () => void }) {
             </div>
           ) : null}
 
-          {active.state === 'error' ? (
+          {/*
+            三种状态说三件事，不能合并成一句：
+            - 冷却中：「站点让你等」，点了也没用，所以不能叫人去点刷新；
+            - 需要登录：会话过期，去重新登录；
+            - 公开渠道抓取失败：网络或接口问题，可能可以重试。
+          */}
+          {cooling ? (
+            <div className="border-b border-line bg-warning/8 px-4 py-2 text-[10.5px] leading-relaxed text-warning/90">
+              {t('settings.sourceCoolingNote', { wait: formatWait(t, cooling) })}
+            </div>
+          ) : active.state === 'error' ? (
             <div className="border-b border-line bg-danger/8 px-4 py-2 text-[10.5px] leading-relaxed text-danger/90">
               {t(active.auth === 'none' ? 'settings.sourceFetchNote' : 'settings.sourceReloginNote')}
             </div>
@@ -657,8 +698,9 @@ function SourceRow({
 }) {
   const { t, lang } = useI18n()
   const meta = source.enabled ? sourceStateMeta[source.state] : sourceStateMeta.paused
+  const cooling = cooldownLeft(source)
   const stateLabel = source.enabled
-    ? sourceStateLabelKey(source.state, source.auth)
+    ? sourceStateLabelKey(source.state, source.auth, source.cooldownReason)
     : sourceStateMeta.paused.labelKey
   /** 只在展开态出现的外围元素：宽度收成 0，不参与窄栏排版 */
   const aside = (max: number): CSSProperties => ({
@@ -771,6 +813,17 @@ function SourceRow({
               n: source.found
             })}
           </div>
+          {/*
+            冷却单独一行、用警示色：它和上面的「计划下次刷新」不是一回事，
+            混进同一句会读成「等一会儿自己会跑」，实际是撞了限流墙、
+            过了这个点才允许再试。
+          */}
+          {cooling ? (
+            <div className="mt-1 text-[10px] leading-relaxed text-warning/90">
+              {t('settings.sourceCooling', { wait: formatWait(t, cooling) })} ·{' '}
+              {t('settings.sourceCoolingHint')}
+            </div>
+          ) : null}
         </div>
       </div>
     </div>

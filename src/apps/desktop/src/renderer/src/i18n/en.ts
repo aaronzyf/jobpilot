@@ -409,7 +409,13 @@ export const en: Dict = {
     sourceRunning: 'Syncing',
     sourceError: 'Session expired',
     sourceErrorPublic: 'Fetch failed',
+    sourceRateLimited: 'Rate limited',
     sourcePaused: 'Paused',
+
+    waitSecond: '{n}s',
+    waitMinute: '{n} min',
+    waitHour: '{h}h',
+    waitHourMin: '{h}h {m}m',
 
     authPassword: 'Password',
     authCookie: 'Session reuse',
@@ -1155,6 +1161,11 @@ export const en: Dict = {
     sourceRefreshDone: 'Fetched: {n} new, {u} updated',
     sourceRefreshEmpty: 'Fetch finished, no new jobs',
     sourceRefreshFailed: 'Fetch failed: {e}',
+    /** Throttled: no request went out, so this is "wait" rather than "failed" */
+    sourceThrottled: 'Skipped: {wait} left',
+    sourceThrottledRateLimited: 'Rate limited by the site, retry in {wait}',
+    sourceCooling: 'Cooling {wait}',
+    sourceCoolingHint: 'No requests are sent during this window, so the penalty does not grow',
     networkTitle: 'Network',
     networkProxy: 'Connect through a proxy',
     networkProxyHint: 'Turn off to connect directly, e.g. when the system proxy is already on',
@@ -1172,6 +1183,8 @@ export const en: Dict = {
       'The session has expired. Once the adapter lands this form will start a fresh sign-in; saving settings alone will not restore it.',
     sourceFetchNote:
       'The last fetch did not succeed. This channel needs no sign-in; the usual causes are network errors or site rate limits. Hit Refresh now to see the exact reason.',
+    sourceCoolingNote:
+      'The site is throttling this source. It recovers in {wait}. Refreshes during this window send no requests — clicking again only makes the cooldown longer.',
     refreshHint: 'Time between two fetches',
     nextDue: 'Due now',
     limitUnit: 'items',

@@ -406,7 +406,14 @@ export const zh = {
     sourceRunning: '同步中',
     sourceError: '登录失效',
     sourceErrorPublic: '抓取失败',
+    sourceRateLimited: '限流冷却',
     sourcePaused: '已暂停',
+
+    /** 等待时长的片段，由 formatWait 拼成「3 小时 58 分」这样的整句 */
+    waitSecond: '{n} 秒',
+    waitMinute: '{n} 分钟',
+    waitHour: '{h} 小时',
+    waitHourMin: '{h} 小时 {m} 分',
 
     authPassword: '账号密码',
     authCookie: '会话复用',
@@ -1152,6 +1159,11 @@ export const zh = {
     sourceRefreshDone: '已抓取：新增 {n} 条，更新 {u} 条',
     sourceRefreshEmpty: '抓取完成，没有发现新岗位',
     sourceRefreshFailed: '抓取失败：{e}',
+    /** 被节流拦下：没出网，所以文案不能说「失败」，要说「还要等多久」 */
+    sourceThrottled: '已跳过：还需等待 {wait}',
+    sourceThrottledRateLimited: '站点限流，{wait}后可再试',
+    sourceCooling: '冷却 {wait}',
+    sourceCoolingHint: '这段时间内不会发起请求，避免把限流惩罚越拖越长',
     networkTitle: '网络访问',
     networkProxy: '通过代理访问',
     networkProxyHint: '关闭后直连；本机已挂全局代理时也可以关掉',
@@ -1169,6 +1181,8 @@ export const zh = {
       '登录态已失效。渠道适配器接入后这里会直接发起重新登录，目前只有保存配置不会恢复登录态。',
     sourceFetchNote:
       '上一轮抓取没有成功。这个渠道不需要登录，常见原因是网络不通或站点限流；点「立即刷新」会给出具体原因。',
+    sourceCoolingNote:
+      '站点限制了访问频率，{wait}后恢复。这段时间内的刷新不会发出请求——反过来点，只会把冷却时间拖得更长。',
     refreshHint: '两次抓取之间的间隔',
     nextDue: '待刷新',    limitUnit: '条',
     limitHint: '单次抓取的岗位数量上限',

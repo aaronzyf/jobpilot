@@ -8,7 +8,7 @@
     "build": "pnpm --filter @jobpilot/desktop build",
     "icons": "node scripts/make-icons.cjs",
     "typecheck": "pnpm --filter @jobpilot/desktop typecheck",
-    "test": "node scripts/run-tests.mjs tests/source.test.ts && node scripts/run-tests.mjs tests/dejob.test.ts"
+    "test": "node scripts/run-tests.mjs tests/source.test.ts && node scripts/run-tests.mjs tests/dejob.test.ts && node scripts/run-tests.mjs tests/throttle.test.ts"
   },
   "pnpm": {
     "onlyBuiltDependencies": [
