@@ -865,7 +865,8 @@ export function Dashboard() {
           />
           <div className="flex-1 divide-y divide-line">
             {sources.map((s) => {
-              const meta = sourceStateMeta[s.state]
+              // 库里若出现枚举外的状态（历史数据、手改的库），别让整页跟着白屏
+              const meta = sourceStateMeta[s.state] ?? sourceStateMeta.paused
               return (
                 <div key={s.id} className="flex items-center gap-2 px-4 py-[7px]">
                   <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full', meta.dot)} />
