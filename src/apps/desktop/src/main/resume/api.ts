@@ -1,8 +1,8 @@
-import { app } from 'electron'
 import type { ResumeAnalyzeErrorCode } from '@core'
 import { ensureAccessToken } from '../account/tokens'
 import { localHandle } from '../data'
-import { apiBaseUrl, deviceId } from '../data/remote/session'
+import { clientHeaders } from '../data/remote/headers'
+import { apiBaseUrl } from '../data/remote/session'
 
 /**
  * 简历接口的传输层。
@@ -50,19 +50,6 @@ function normalizeCode(raw: string | undefined, status: number): ResumeAnalyzeEr
       if (status === 422) return 'parse_failed'
       if (status === 400) return 'rejected'
       return 'server'
-  }
-}
-
-function commonHeaders(token: string): Record<string, string> {
-  const handle = localHandle()
-  return {
-    Accept: 'application/json',
-    Authorization: `Bearer ${token}`,
-    'X-Device-Id': deviceId(handle),
-    'X-Client-Version': app.getVersion(),
-    'X-Client-Platform': `${process.platform}-${process.arch}`,
-    'X-Client-Timezone': Intl.DateTimeFormat().resolvedOptions().timeZone ?? 'Asia/Shanghai',
-    'Accept-Language': 'zh-CN'
   }
 }
 
@@ -127,7 +114,7 @@ export async function analyze(
   try {
     res = await fetch(`${apiBaseUrl(localHandle())}/resume/analyze`, {
       method: 'POST',
-      headers: commonHeaders(token),
+      headers: clientHeaders(token),
       body: form,
       signal: AbortSignal.timeout(UPLOAD_TIMEOUT_MS)
     })
@@ -156,7 +143,7 @@ export async function detail(documentId: string): Promise<ServerResumePayload> {
   try {
     res = await fetch(`${apiBaseUrl(localHandle())}/resume/${encodeURIComponent(documentId)}`, {
       method: 'GET',
-      headers: commonHeaders(token),
+      headers: clientHeaders(token),
       signal: AbortSignal.timeout(READ_TIMEOUT_MS)
     })
   } catch {
