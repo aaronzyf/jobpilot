@@ -20,6 +20,8 @@ import type {
   ConversationView,
   LoadResult,
   MatchRunView,
+  ResumeAnalysis,
+  ResumeAnalyzeOutcome,
   ResumeView,
   SidebarSnapshot,
   SourceConfigValues,
@@ -31,6 +33,7 @@ import type { NavKey } from '@/lib/nav'
 import { dbService } from '@/services/db'
 import { ipc } from '@/services/ipc'
 import { subscribeMatchRuns } from '@/services/matching'
+import { resumeService } from '@/services/resume'
 
 type ToastTone = 'default' | 'success' | 'warning' | 'danger'
 
@@ -67,6 +70,7 @@ const EMPTY_CANDIDATE: CandidateView = {
   resumeFile: '',
   resumeUpdatedAt: '',
   resumePages: 0,
+  hasAnalysis: false,
   email: '',
   smtp: null,
   pop3: null,
@@ -143,6 +147,10 @@ interface AppState {
   saveCandidateProfile: (id: string, patch: CandidateProfilePatch) => void
   /** 读简历预览：点开才查库，返回 null 表示这份简历还没解析 */
   loadResume: (candidateId: string) => Promise<ResumeView | null>
+  /** 读本机缓存的结构化分析结果；没上传过返回 null */
+  loadResumeAnalysis: (candidateId: string) => Promise<ResumeAnalysis | null>
+  /** 上传简历并分析：几十秒的长任务，成功后自动刷新当前页 */
+  analyzeResume: (candidateId: string, force?: boolean) => Promise<ResumeAnalyzeOutcome>
   /** 读单个会话：面试详情切到沟通记录时才查库 */
   loadConversation: (conversationId: string) => Promise<ConversationView | null>
   /** 渠道配置：表单字段值按渠道声明读取与保存 */
@@ -337,6 +345,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const refresh = useCallback(() => setReloadKey((k) => k + 1), [])
 
+  /**
+   * 上传并分析。
+   *
+   * 成功后刷新当前页：分析会回填档案抬头上的文件名与页数，
+   * 不刷新的话列表里还是旧文件名，看起来像没生效。
+   */
+  const analyzeResume = useCallback(
+    async (candidateId: string, force = false) => {
+      const outcome = await resumeService.analyze(candidateId, force)
+      if (outcome.ok) refresh()
+      return outcome
+    },
+    [refresh]
+  )
+
   const setCandidateId = useCallback(
     (id: string) => {
       setQuery((prev) => ({ ...prev, candidateId: id }))
@@ -362,6 +385,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
   /** 简历预览按需读取：走统一数据服务，不直接碰 IPC */
   const loadResume = useCallback(
     (candidateId: string) => dbService.loadResume(candidateId),
+    []
+  )
+
+  /** 结构化分析结果同样按需读，但它存在本机缓存里，不发网络请求 */
+  const loadResumeAnalysis = useCallback(
+    (candidateId: string) => resumeService.analysis(candidateId),
     []
   )
 
@@ -527,6 +556,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setCandidateEnabled,
       saveCandidateProfile,
       loadResume,
+      loadResumeAnalysis,
+      analyzeResume,
       loadConversation,
       loadSourceConfig,
       saveSourceConfig,
@@ -573,6 +604,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setCandidateEnabled,
     saveCandidateProfile,
     loadResume,
+    loadResumeAnalysis,
+    analyzeResume,
     loadConversation,
     loadSourceConfig,
     saveSourceConfig,

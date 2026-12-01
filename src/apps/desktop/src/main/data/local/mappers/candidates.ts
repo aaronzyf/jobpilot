@@ -34,7 +34,9 @@ export function candidateStatsOf(
 
 export function toCandidateViews(
   rows: CandidateRow[],
-  stats: Map<string, CandidateStats>
+  stats: Map<string, CandidateStats>,
+  /** 已有结构化分析结果的档案 id；列表用它决定按钮文案与状态点 */
+  analyzed: ReadonlySet<string> = new Set()
 ): CandidateView[] {
   return rows.map((c) => ({
     id: c.id,
@@ -46,6 +48,7 @@ export function toCandidateViews(
     resumeFile: c.resumeFile,
     resumeUpdatedAt: c.resumeUpdatedAt.toISOString(),
     resumePages: c.resumePages,
+    hasAnalysis: analyzed.has(c.id),
     email: c.email,
     smtp:
       c.smtpHost && c.smtpPort

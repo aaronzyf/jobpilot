@@ -6,7 +6,6 @@ import {
   Send,
   SlidersHorizontal,
   Sparkles,
-  Upload,
   UserRound,
   type LucideIcon
 } from 'lucide-react'
@@ -22,6 +21,7 @@ import { useApp } from '@/lib/store'
 import type { Candidate } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { ResumeTrigger } from './ResumePreviewDialog'
+import { ResumeUploadButton } from './ResumeUploadButton'
 
 type SectionKey = 'profile' | 'resume' | 'matching' | 'delivery'
 
@@ -269,10 +269,12 @@ export function CandidateEditorDialog({
                       {t('candidates.resumePages', { n: candidate.resumePages })}
                     </div>
                   </div>
-                  <Button variant="outline" size="sm" className="gap-1.5">
-                    <Upload size={11} />
-                    {t('candidates.replace')}
-                  </Button>
+                  <ResumeUploadButton
+                    candidateId={candidate.id}
+                    hasAnalysis={candidate.hasAnalysis}
+                    variant="outline"
+                    size="sm"
+                  />
                 </div>
               </div>
 

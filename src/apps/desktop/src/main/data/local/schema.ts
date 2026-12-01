@@ -10,7 +10,11 @@ import type {
   RemoteType,
   Region,
   ResumeContact,
+  ResumeDirection,
   ResumeEntryKind,
+  ResumeFact,
+  ResumeQuality,
+  ResumeSkill,
   ResumeSkillGroup,
   SubmitChannel,
   Verdict
@@ -108,6 +112,46 @@ export const resumeItems = sqliteTable(
     position: integer('position').notNull().default(0)
   },
   (t) => [index('idx_resume_items_candidate').on(t.candidateId, t.position)]
+)
+
+// ---------------------------------------------------------------- 简历分析
+
+/**
+ * 服务端简历分析的本地快照。
+ *
+ * 真源在服务端（`biz` 下的四层表），这里只存一份投影，原因有两个：
+ * 一是离线时预览还能看，二是每次打开弹窗不必再打一次网络。
+ *
+ * 与上面的 `resume_documents` / `resume_items` 并存而不是替换：那两张表存的是
+ * 早期直接写在种子里的展示数据，用来保住示例档案的预览；有真实分析时以本表为准。
+ * 两份数据不合并——一个是示例，一个是真实结论，混在一起没法判断哪条可信。
+ */
+export const resumeAnalyses = sqliteTable(
+  'resume_analyses',
+  {
+    candidateId: text('candidate_id')
+      .primaryKey()
+      .references(() => candidates.id, { onDelete: 'cascade' }),
+    /** 服务端文档 id：重拉与回查都用它 */
+    documentId: text('document_id').notNull(),
+    fileName: text('file_name').notNull(),
+    mime: text('mime').notNull().default(''),
+    sizeBytes: integer('size_bytes').notNull().default(0),
+    pageCount: integer('page_count').notNull().default(0),
+    charCount: integer('char_count').notNull().default(0),
+    /** 形如 pdfjs/1；换解析器后可据此判断要不要重抽 */
+    parser: text('parser').notNull().default(''),
+    model: text('model'),
+    summary: text('summary').notNull().default(''),
+    quality: text('quality', { mode: 'json' }).$type<ResumeQuality>().notNull(),
+    facts: text('facts', { mode: 'json' }).$type<ResumeFact[]>().notNull(),
+    skills: text('skills', { mode: 'json' }).$type<ResumeSkill[]>().notNull(),
+    directions: text('directions', { mode: 'json' }).$type<ResumeDirection[]>().notNull(),
+    /** 服务端完成抽取的时刻，ISO 字符串 */
+    extractedAt: text('extracted_at').notNull(),
+    syncedAt: integer('synced_at', { mode: 'timestamp_ms' }).notNull()
+  },
+  (t) => [index('idx_resume_analyses_doc').on(t.documentId)]
 )
 
 // ---------------------------------------------------------------- 渠道

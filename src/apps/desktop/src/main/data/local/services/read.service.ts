@@ -5,6 +5,7 @@ import type {
   JobRoleOption,
   JobViewFilter,
   LoadResult,
+  ResumeAnalysis,
   ResumeView,
   SidebarSnapshot,
   SourceConfigValues,
@@ -25,6 +26,7 @@ import {
   toLlmUsageViews,
   toMatchRunViews,
   toMetrics,
+  toResumeAnalysis,
   toResumeView,
   toSavedViewViews,
   toSourceViews
@@ -42,12 +44,14 @@ import {
   candidateApplicationRows,
   candidateInterviewRows,
   getConversation,
+  getResumeAnalysis,
   getResumeDocument,
   listCandidates,
   listConversationMessages,
   listConversations,
   listInterviewers,
   listInterviews,
+  listAnalyzedCandidateIds,
   listJobDiscovery,
   listJobScores,
   listLlmUsage,
@@ -116,7 +120,11 @@ export function readSidebar(handle: DatabaseHandle): SidebarSnapshot {
     candidateApplicationRows(handle),
     candidateInterviewRows(handle)
   )
-  const candidates = toCandidateViews(listCandidates(handle), stats)
+  const candidates = toCandidateViews(
+    listCandidates(handle),
+    stats,
+    new Set(listAnalyzedCandidateIds(handle))
+  )
   const active = getSetting<string>(handle, 'active_candidate_id')
   const activeCandidateId =
     active && candidates.some((c) => c.id === active) ? active : (candidates[0]?.id ?? '')
@@ -275,6 +283,20 @@ export function readResume(handle: DatabaseHandle, candidateId: string): ResumeV
 }
 
 /**
+ * 读某位求职者的结构化分析快照。
+ *
+ * 与 `readResume` 并存：那份是早期的示例数据（种子直接写进库的展示内容），
+ * 这份是真实上传分析出来的结论。哪个有就展示哪个，由界面决定优先级。
+ */
+export function readResumeAnalysis(
+  handle: DatabaseHandle,
+  candidateId: string
+): ResumeAnalysis | null {
+  const row = getResumeAnalysis(handle, candidateId)
+  return row ? toResumeAnalysis(row) : null
+}
+
+/**
  * 读单个会话。
  *
  * 面试详情切到「沟通记录」时才调用：消息正文只在这时进内存，
@@ -296,7 +318,8 @@ export function readSnapshot(handle: DatabaseHandle): AppSnapshot {
   const active = getSetting<string>(handle, 'active_candidate_id')
   const candidates = toCandidateViews(
     listCandidates(handle),
-    candidateStatsOf(candidateApplicationRows(handle), candidateInterviewRows(handle))
+    candidateStatsOf(candidateApplicationRows(handle), candidateInterviewRows(handle)),
+    new Set(listAnalyzedCandidateIds(handle))
   )
   return {
     candidates,

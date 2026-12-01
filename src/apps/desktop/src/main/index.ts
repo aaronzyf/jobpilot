@@ -5,6 +5,7 @@ import type { AppInfo, LlmMode } from '@core'
 import * as account from './account/service'
 import { closeStore, databaseTarget, initStore } from './data'
 import { registerDataChannels } from './ipc/data-channels'
+import { registerResumeChannels } from './ipc/resume-channels'
 import { registerStorageChannels } from './ipc/storage-channels'
 import { clearEntries, isEnabled, listEntries, setEnabled, subscribe } from './data/local/sqlLog'
 import { emit, registerInvoke, registerSend } from './ipc'
@@ -222,6 +223,7 @@ function createSqlLogWindow(): void {
 /** 所有 IPC 通道都在这里注册，渲染层只认 main/ipc 暴露的契约 */
 function registerIpc(): void {
   registerDataChannels()
+  registerResumeChannels()
   registerStorageChannels()
 
   registerInvoke('auth:status', () => account.status())

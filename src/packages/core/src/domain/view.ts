@@ -45,6 +45,8 @@ export interface CandidateView {
   resumeFile: string
   resumeUpdatedAt: string
   resumePages: number
+  /** 是否已有结构化分析结果（本机缓存里有 `resume_analyses` 那一行） */
+  hasAnalysis: boolean
   email: string
   smtp: { host: string; port: number; verified: boolean } | null
   /** POP3 收信配置；未配置时为 null */

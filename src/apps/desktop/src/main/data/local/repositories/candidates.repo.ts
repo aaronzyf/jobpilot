@@ -49,6 +49,52 @@ export function setCandidateEnabled(
 }
 
 /**
+ * 换简历后更新档案抬头上的三件事：文件名、页数、更新时间。
+ *
+ * 分开一个函数而不是塞进 `updateCandidateProfile`：那份是「用户在弹窗里编辑档案」，
+ * 这个是「系统分析完之后回填」，触发者不同，将来要加的字段也不同。
+ */
+export function setCandidateResume(
+  handle: DatabaseHandle,
+  id: string,
+  meta: { fileName: string; pages: number; updatedAt: Date }
+): void {
+  handle.db
+    .update(schema.candidates)
+    .set({
+      resumeFile: meta.fileName,
+      resumePages: meta.pages,
+      resumeUpdatedAt: meta.updatedAt,
+      updatedAt: new Date()
+    })
+    .where(eq(schema.candidates.id, id))
+    .run()
+}
+
+/**
+ * 回填「解析出多少条」的统计。
+ *
+ * 这三列原本由种子写入，换成真实分析后不同步就会自相矛盾：
+ * 简历卡上写着 45 个技能，点进去只有 13 个。数字以最近一次分析为准。
+ */
+export function setCandidateResumeFacts(
+  handle: DatabaseHandle,
+  id: string,
+  counts: { projects: number; experiences: number; skills: number }
+): void {
+  handle.db
+    .update(schema.candidates)
+    .set({
+      factProjects: counts.projects,
+      factExperiences: counts.experiences,
+      factSkills: counts.skills,
+      updatedAt: new Date()
+    })
+    .where(eq(schema.candidates.id, id))
+    .run()
+}
+
+/**
  * 写档案配置：只改弹窗里可编辑的字段。
  * smtp / pop3 的 host 为空时落 null，表示「未配置」而不是空字符串。
  */

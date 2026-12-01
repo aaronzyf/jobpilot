@@ -4,6 +4,11 @@ import type {
   InterviewStatus
 } from '../domain/types'
 import type { AppSnapshot, ConversationView, LoadResult, MatchRunView, ResumeView, ViewQuery } from '../domain/view'
+import type {
+  ResumeAnalysis,
+  ResumeAnalyzeOutcome,
+  ResumeAnalyzePhase
+} from '../domain/resumeAnalysis'
 import type { SourceConfigValues } from '../source/config'
 import type { StorageMode } from '../storage/port'
 import type { MigrationProgress, MigrationResult } from '../storage/migration'
@@ -154,6 +159,21 @@ export interface InvokeContract {
     res: ResumeView | null
   }
   /**
+   * 选一份简历文件交给服务端分析，成功后结果落到本机缓存。
+   *
+   * 文件选择在主进程弹系统对话框：渲染层拿不到绝对路径，也不该读盘。
+   * 分析本身要几十秒，进度经 `resume:progress` 事件推送，界面据此显示阶段。
+   */
+  'resume:analyze': {
+    req: { candidateId: string; force?: boolean }
+    res: ResumeAnalyzeOutcome
+  }
+  /** 读本机缓存的分析结果；没有则回 null，界面提示去上传 */
+  'resume:analysis': {
+    req: { candidateId: string }
+    res: ResumeAnalysis | null
+  }
+  /**
    * 单个会话与消息。
    *
    * 面试详情里切到「沟通记录」时才读：面试页的默认切片不带消息正文，
@@ -279,6 +299,13 @@ export interface EventContract {
   'auth:show': void
   /** 存储迁移进度：切换期间持续推送，界面据此显示阶段与条数 */
   'storage:progress': MigrationProgress
+  /**
+   * 简历分析阶段。
+   *
+   * 一次分析要经历读盘、上传、等模型三段，加起来几十秒。
+   * 没有进度的话界面只能干转，用户不知道是在等他还是在等网络。
+   */
+  'resume:progress': { candidateId: string; phase: ResumeAnalyzePhase }
 }
 
 export type InvokeChannel = keyof InvokeContract

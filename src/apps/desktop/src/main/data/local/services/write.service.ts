@@ -3,6 +3,7 @@ import type {
   CandidateProfilePatch,
   InterviewStatus,
   LoadResult,
+  ResumeAnalysis,
   SourceConfigValues,
   ViewQuery
 } from '@core'
@@ -18,12 +19,16 @@ import {
   setBookmark,
   setCandidateEnabled as updateCandidateEnabled,
   setSetting,
+  setCandidateResume,
+  setCandidateResumeFacts,
   setSourceRuntime,
   sourceConfigKey,
   updateApplicationStatus,
   updateCandidateProfile,
+  upsertResumeAnalysis,
   updateInterviewStatus
 } from '../repositories'
+import { fromResumeAnalysis } from '../mappers'
 import { readAfterWrite } from './read.service'
 
 /**
@@ -121,6 +126,28 @@ export function setCandidateProfile(
   patch: CandidateProfilePatch
 ): LoadResult {
   return after(handle, query, () => updateCandidateProfile(handle, id, patch))
+}
+
+/**
+ * 落一份简历分析快照，并回填档案抬头上的文件名与页数。
+ *
+ * 不回 `LoadResult`：这不是页面上的某次编辑，而是几十秒后才有结果的异步任务。
+ * 调用方（IPC 通道）拿到结果后让渲染层自己 `refresh()`，避免把「刷新哪一页」
+ * 这件事塞进一次上传里——上传时用户可能已经切到别的页面了。
+ */
+export function saveResumeAnalysis(handle: DatabaseHandle, analysis: ResumeAnalysis): void {
+  upsertResumeAnalysis(handle, fromResumeAnalysis(analysis))
+  setCandidateResume(handle, analysis.candidateId, {
+    fileName: analysis.fileName,
+    pages: analysis.pageCount,
+    updatedAt: new Date(analysis.syncedAt)
+  })
+  setCandidateResumeFacts(handle, analysis.candidateId, {
+    projects: analysis.facts.filter((f) => f.kind === 'project').length,
+    experiences: analysis.facts.filter((f) => f.kind === 'experience').length,
+    skills: analysis.skills.length
+  })
+  bumpRevision(handle)
 }
 
 /** 保存渠道配置：字段值存键值表，启用状态与刷新间隔写回渠道表本身 */
