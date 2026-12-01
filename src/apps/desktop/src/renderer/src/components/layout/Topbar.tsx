@@ -9,7 +9,7 @@ import { Kbd } from '@/components/ui/misc'
 import { MenuItem, Popover } from '@/components/ui/overlay'
 import { ThemeSwitch } from '@/components/layout/ThemeSwitch'
 import { LANGS, useI18n } from '@/i18n'
-import { dayLabel, tokenLabel } from '@/lib/meta'
+import { tokenLabel } from '@/lib/meta'
 import { pageInfo } from '@/lib/nav'
 import { useApp } from '@/lib/store'
 import { ipc } from '@/services/ipc'
@@ -54,7 +54,7 @@ export function LanguageSwitch() {
  * 扫一眼就移开，不会把界面留在一个人为必须点关的浮层上。
  *
  * 面板底部两行都是点击项：用户中心管「我是谁」（资料、邮箱、设备），
- * 订阅管「还能用多少」。两种问题分开入口，免得想改昵称的人先撞上一屏计费。
+ * 额度管「还能用多少」。两种问题分开入口，免得想改昵称的人先撞上一屏计费。
  */
 function AccountMenu() {
   const { auth, go, toast } = useApp()
@@ -84,10 +84,12 @@ function AccountMenu() {
   const account = auth.account
   // 顶栏放昵称；账号与邮箱不是用户认自己的方式，留在面板里
   const nickname = auth.displayName || account || t('membership.accountFallback')
-  const total = quota?.includedTokens ?? 0
+  const total = quota?.grantedTokens ?? 0
   const used = quota?.usedTokens ?? 0
   // 用「已用比例」画条：额度条从左往右长，比剩余条更符合直觉
   const pct = total > 0 ? Math.min(100, Math.max(0, Math.round((used / total) * 100))) : 0
+  // 余额制：扣到 0 就没有下一次调用，界面要说清楚是「停了」而不是「用完了」
+  const exhausted = quota !== null && quota.remainingTokens <= 0
 
   /**
    * 退出登录。
@@ -109,7 +111,12 @@ function AccountMenu() {
       trigger={({ toggle, open }) => (
         <button
           data-account-menu
-          onClick={toggle}
+          onClick={() => {
+            toggle()
+            // 点击展开也要读一次：只在悬停时拉的话，用键盘或触摸打开的面板
+            // 会一直停在「额度暂时读不到」，看起来像服务端挂了
+            void loadQuota()
+          }}
           onMouseEnter={() => void loadQuota()}
           onFocus={() => void loadQuota()}
           title={account || t('account.menuTitle')}
@@ -150,13 +157,25 @@ function AccountMenu() {
       <div className="mx-2.5 rounded-md border border-line bg-surface px-2.5 py-2">
         <div className="flex items-baseline justify-between gap-2">
           <span className="text-[10px] text-fg-subtle">{t('account.quotaRemaining')}</span>
-          <span className="text-[12px] font-medium tabular-nums text-fg">
-            {quota ? tokenLabel(lang, quota.remainingTokens) : '—'}
+          <span
+            className={cn(
+              'text-[12px] font-medium tabular-nums',
+              exhausted ? 'text-danger' : 'text-fg'
+            )}
+          >
+            {quota
+              ? exhausted
+                ? t('account.quotaExhausted')
+                : tokenLabel(lang, quota.remainingTokens)
+              : '—'}
           </span>
         </div>
         <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-4">
           <div
-            className={cn('h-full rounded-full', pct >= 90 ? 'bg-warning' : 'bg-accent')}
+            className={cn(
+              'h-full rounded-full',
+              exhausted ? 'bg-danger' : pct >= 90 ? 'bg-warning' : 'bg-accent'
+            )}
             style={{ width: `${pct}%` }}
           />
         </div>
@@ -179,12 +198,6 @@ function AccountMenu() {
               {quota
                 ? t('account.quotaTimes', { used: quota.dailyUsed, limit: quota.dailyLimit })
                 : '—'}
-            </span>
-          </div>
-          <div className="flex items-center justify-between gap-2 text-[10px]">
-            <span className="text-fg-subtle">{t('account.quotaResetLabel')}</span>
-            <span className="tabular-nums text-fg-muted">
-              {quota ? dayLabel(lang, quota.periodEnd) : '—'}
             </span>
           </div>
         </div>
