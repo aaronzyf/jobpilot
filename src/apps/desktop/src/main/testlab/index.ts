@@ -44,6 +44,8 @@ function createPanel(): void {
     minHeight: 480,
     title: '测试面板',
     show: false,
+    // 主窗口可能比面板晚建，只在 ready-to-show 里抬一次会被后来的主窗口盖住
+    alwaysOnTop: true,
     backgroundColor: CHROME[tone].bg,
     titleBarStyle: isMac ? 'hiddenInset' : 'hidden',
     ...(isMac
