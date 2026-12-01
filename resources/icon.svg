@@ -1,11 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
-  <rect x="0" y="0" width="1024" height="1024" rx="232" fill="#7133ea"/>
-  <!-- 描边的纸飞机，尖端朝右上；下方一道浅紫弧线表示起飞轨迹 -->
-  <g transform="translate(238 276) scale(21.6)" fill="none" stroke="#ffffff"
-     stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">
-    <path d="M22 2 L15 22 L11 13 L2 9 Z"/>
-    <path d="M22 2 L11 13"/>
+  <!-- macOS / Windows 图标网格：1024 画布中主体占 824×824，四周各留 100 透明边距。
+       少了这层边距，Dock 里会比系统里其他应用大一圈（约 1.24 倍）。 -->
+  <g transform="translate(100 100) scale(0.8046875)">
+    <rect x="0" y="0" width="1024" height="1024" rx="230.4" fill="#7133ea"/>
+    <!-- 描边的纸飞机，尖端朝右上；下方一道浅紫弧线表示起飞轨迹 -->
+    <g transform="translate(238 276) scale(21.6)" fill="none" stroke="#ffffff"
+       stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M22 2 L15 22 L11 13 L2 9 Z"/>
+      <path d="M22 2 L11 13"/>
+    </g>
+    <path d="M314 830 Q511 958 708 830" fill="none" stroke="#bc9bff"
+          stroke-width="30" stroke-linecap="round"/>
   </g>
-  <path d="M314 830 Q511 958 708 830" fill="none" stroke="#bc9bff"
-        stroke-width="30" stroke-linecap="round"/>
 </svg>
