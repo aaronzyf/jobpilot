@@ -80,11 +80,35 @@ export interface NormalizedJob {
   salaryMin?: number
   salaryMax?: number
   salaryCurrency?: string
+  /** 薪资原文。区间折算成月薪后仍保留人写的那一句，展示以它为准 */
+  salaryText?: string
   description?: string
   contactEmails?: string[]
   externalUrl?: string
   submitChannel?: SubmitChannel
   postedAt?: Date
+  /** 渠道自定义标签，例如「内推」「外包」。筛选与打标都用它，不参与语义解析 */
+  tags?: string[]
+  /** 正文里能抽出来的职责条目。抽不到就是空数组，不是错误 */
+  responsibilities?: string[]
+  requirements?: string[]
+  /** 一句话摘要。列表页只显示这个，正文留在证据层 */
+  jdSummary?: string
+}
+
+/**
+ * 落库前的原始记录。
+ *
+ * 与 NormalizedJob 分开传：抽取规则一定会改，原文不可重建（帖子会编辑、会删），
+ * 所以原文先落一层，抽取产物再落一层。改规则时对着原文重跑，不必重新抓。
+ */
+export interface RawSourcePost {
+  sourceId: string
+  externalId: string
+  url: string
+  title: string
+  body: string
+  fetchedAt: number
 }
 
 // ---------------------------------------------------------------- 查询条件

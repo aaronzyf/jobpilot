@@ -3,6 +3,7 @@ import type {
   NormalizedJob,
   RawJobDetail,
   RawJobSummary,
+  RawSourcePost,
   SourceMeta
 } from '../domain/types'
 import type { SourceConfigSchema } from './config'
@@ -88,6 +89,14 @@ export type AuthRequirement =
 /** R1：取列表。异步迭代器天然支持分页与断点续爬 */
 export interface ListProvider {
   fetchList(ctx: SourceContext, query: ListQuery): AsyncIterable<RawJobSummary>
+  /**
+   * 本轮之后的新游标。
+   *
+   * 由渠道自己算而不是让调用方「取最大 externalId」：id 的可比性是渠道契约的一部分，
+   * 论坛是递增整数，ATS 是字符串 slug，用同一套规则去比较只会错。不实现表示
+   * 该渠道每次全量抓，游标始终为空。
+   */
+  nextCursor?(seen: RawJobSummary[], previous?: string): string
 }
 
 /** R1：取详情。JD 全文、联系方式、投递线索 */
@@ -135,6 +144,14 @@ export interface JobSource {
   readonly normalizer: JobNormalizer
   readonly apply?: ApplyProvider
   /**
+   * 把渠道原始数据落成证据层记录。
+   *
+   * 结构化渠道（ATS 的 JSON）本身就是证据，不必另存；论坛与 IM 必须先存原文——
+   * 抽取规则一定会改，而帖子会被编辑或删除，改规则时没有原文就只能重新抓，
+   * 抓不到的那部分永久丢失。
+   */
+  readonly evidence?: (raw: RawJobDetail) => RawSourcePost
+  /**
    * 渠道自己的配置表单。界面按它渲染「专属配置」分组，
    * 新增渠道只需在这里声明字段，设置页无需改动。
    */
@@ -153,7 +170,10 @@ export function assertSourceContract(source: JobSource): void {
 
   if (declared.list && !source.list) missing.push('list')
   if (declared.detail && !source.detail) missing.push('detail')
-  if (declared.apply !== 'none' && !source.apply) missing.push('apply')
+  // 'manual' 表示「投递要靠人自己去平台点」，不是程序能力，自然没有实现可检查
+  if (declared.apply !== 'none' && declared.apply !== 'manual' && !source.apply) {
+    missing.push('apply')
+  }
 
   if (missing.length > 0) {
     throw new Error(

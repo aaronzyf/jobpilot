@@ -372,6 +372,41 @@ export const SOURCE_CONFIG_SCHEMAS: Record<string, SourceConfigSchema> = {
     ]
   },
 
+  v2ex: {
+    title: { zh: 'V2EX 专属配置', en: 'V2EX options' },
+    desc: {
+      zh: '抓取酷工作节点的公开帖子，不需要登录。',
+      en: 'Reads public posts from the Jobs node; no sign-in needed.'
+    },
+    groups: [
+      {
+        fields: [
+          {
+            key: 'node',
+            label: { zh: '节点', en: 'Node' },
+            type: 'text',
+            fallback: 'jobs',
+            placeholder: { zh: 'jobs', en: 'jobs' },
+            help: {
+              zh: '默认酷工作（jobs）。换其他节点也能抓，但抽取规则只对招聘帖调过',
+              en: 'Defaults to jobs. Other nodes work, but the extractor is tuned for hiring posts'
+            }
+          },
+          {
+            key: 'onlyWithContact',
+            label: { zh: '只保留有联系方式的帖子', en: 'Only posts with contact info' },
+            type: 'switch',
+            fallback: false,
+            help: {
+              zh: '跳过既没有邮箱也没有外链的帖子——它们只能人工去原帖投递',
+              en: 'Skips posts with neither email nor link; those can only be applied to by hand'
+            }
+          }
+        ]
+      }
+    ]
+  },
+
   zhilian: {
     title: { zh: '智联招聘专属配置', en: 'Zhaopin options' },
     groups: [
