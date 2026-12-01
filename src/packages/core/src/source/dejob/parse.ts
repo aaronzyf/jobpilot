@@ -61,28 +61,102 @@ export function employmentTypeOf(topic: DejobTopic): EmploymentType | undefined 
 /**
  * 城市。
  *
- * `base` 是自由文本，三种形态混在一起：
- * - 纯城市：`深圳` / `杭州` → 直接用
- * - 远程标记：`远程` / `online` / `Remote` → 没有城市
- * - 带地区的远程：`Remote - USA` → 取破折号后面的地区
- * - 整句描述：`Remote (Europe) or hybrid from our Paris office.` → 判不出来，留空
+ * `base` 是自由文本，实测 120 条里混着六种形态，只有前两种能直接当城市：
+ * - 纯城市：`深圳` / `杭州` / `San Francisco` → 直接用
+ * - 带地区的远程：`Remote - USA` / `Remote (US)` / `Remote/HK` / `远程 / 香港` → 取地区
+ * - 远程标记：`远程` / `online` / `线上` / `Remote/HK` 的 HK 之外那种 → 没有城市
+ * - 多地区列举：`Germany, SEA, US, EU, MENA, CIS,South Korea,` → 留空，一格放不下
+ * - 整句描述：`Remote (Europe) or hybrid from our Paris office.` → 取 Europe
+ * - 填错字段：`高级业务安全工程师（（渗透测试 / 代码审计 ）`、`区块链开发工程师` → 留空
+ *
+ * 最后一种不是猜得出错的个例：表单里 `base` 是必填，有人会把岗位名填进去。
+ * 这种值一旦进了 city，按城市分组就会冒出一个以岗位名命名的地方，
+ * 而且它会和真实城市一起参与筛选——比留空坏得多。
  */
-const REMOTE_WORDS = /远程|remote|online|anywhere|全球/i
+const REMOTE_WORDS = /远程|remote|online|anywhere|全球|线上/i
+/** 地名里不会出现的字符：括号、斜杠、顿号、逗号。多地区列举和填错字段都靠它拦 */
+const NOT_A_PLACE = /[（）()\[\]【】，,、/\\]/
+/** 斜杠/括号里是办公方式时，那不是地区（如 `Remote/On-site`） */
+const OFFICE_WORD = /^(?:remote|on-?site|hybrid|office|anywhere|远程|现场|坐班|混合|全职|兼职)$/i
+/** 填成岗位名时，末尾通常是职位词。判错最多丢一个城市，不判会多一个假城市 */
+const TITLE_WORD =
+  /(工程师|经理|设计师|运营|开发|专员|总监|助理|顾问|主管|架构师|分析师|实习生|负责人|专家|backend|frontend|engineer|manager|designer|developer|specialist|analyst|director|intern|officer|lead)$/i
+
+/** 从「Remote (US)」「Remote/HK」「远程 / 香港」里取出地区；取不到返回 undefined */
+function regionOf(base: string): string | undefined {
+  const matched =
+    base.match(/remote\s*[-–—]\s*(.+)$/i) ||
+    base.match(/remote\s*[（(]\s*([^)）]+)\s*[)）]/i) ||
+    base.match(/remote\s*\/\s*([^/]+)$/i) ||
+    base.match(/^(?:线上|远程)[^/]*\/\s*(.+)$/)
+  if (!matched) return undefined
+
+  const region = oneLine(matched[1])
+  if (!region || region.length > 24) return undefined
+  if (OFFICE_WORD.test(region)) return undefined
+  if (NOT_A_PLACE.test(region)) return undefined
+  return region
+}
 
 export function cityOf(topic: DejobTopic): string | undefined {
   const base = oneLine(topic.base)
   if (!base) return undefined
 
-  // 「Remote - USA」这类：破折号后是地区，能当城市/国家用
-  const tail = base.match(/remote\s*[-–—]\s*(.+)$/i)
-  if (tail) {
-    const region = oneLine(tail[1])
-    return region && region.length <= 24 ? region : undefined
-  }
+  const region = regionOf(base)
+  if (region) return canonicalCity(region)
 
   if (REMOTE_WORDS.test(base)) return undefined
+  if (NOT_A_PLACE.test(base)) return undefined
+  if (TITLE_WORD.test(base)) return undefined
   // 超过 24 字基本是句子而不是地名，宁可不填
-  return base.length <= 24 ? base : undefined
+  return base.length <= 24 ? canonicalCity(base) : undefined
+}
+
+/**
+ * 地名的别名折叠。
+ *
+ * `base` 是发帖人自由填写的，同一个地方会写出不同形状：`HK` 与 `香港`、
+ * `US` 与 `USA`、`KR` 与 `South Korea`。不做折叠，按城市筛选时这几组会各算一组，
+ * 用户看到「香港 2 条、HK 3 条」会以为漏了。
+ *
+ * 这张表**不是地理词典**，只收实测里真的出现两种写法的条目。要加新行之前先确认
+ * 重复是真实存在的——凭想象往里补地名，等于用一张永远不全的表去猜用户的意图。
+ */
+const CITY_ALIAS: Record<string, string> = {
+  hk: '香港',
+  'hong kong': '香港',
+  usa: 'US',
+  'united states': 'US',
+  kr: 'South Korea',
+  'korea': 'South Korea',
+  sg: '新加坡',
+  jp: 'Japan'
+}
+
+function canonicalCity(raw: string): string {
+  const name = raw.replace(/市$/, '').trim()
+  return CITY_ALIAS[name.toLowerCase()] ?? name
+}
+
+/**
+ * 国别。
+ *
+ * 不能用「含中文即中国」：`新加坡`、`迪拜`、`越南胡志明` 全是中文，那样会把
+ * 海外岗位整批标成国内，用户按国家筛「中国」时就会捞出一堆假岗位。
+ *
+ * 这里只做单向上确认：命中中国城市白名单才填「中国」，其余一律留空。
+ * 留空的代价是少一个筛选维度，填错的代价是让人基于错误信息做决定。
+ */
+const CN_CITIES = new Set([
+  '北京', '上海', '广州', '深圳', '杭州', '成都', '南京', '武汉', '西安', '重庆',
+  '天津', '苏州', '长沙', '厦门', '珠海', '南宁', '青岛', '大连', '合肥', '郑州',
+  '济南', '福州', '东莞', '佛山', '宁波', '无锡', '南昌', '昆明', '贵阳', '石家庄',
+  '太原', '沈阳', '长春', '哈尔滨', '海口', '兰州', '乌鲁木齐', '香港', '澳门', '台北'
+])
+
+export function countryOf(city: string | undefined): string | undefined {
+  if (!city) return undefined
+  return CN_CITIES.has(canonicalCity(city)) ? '中国' : undefined
 }
 
 // ---------------------------------------------------------------- 薪资

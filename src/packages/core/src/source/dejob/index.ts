@@ -31,14 +31,17 @@ import { sourceConfigSchemaOf } from '../config'
 import type { DetailProvider, JobNormalizer, JobSource, ListProvider, SourceContext } from '../types'
 import {
   MAX_PAGE_SIZE,
+  PAGE_GAP_MS,
   fetchTopic,
   fetchTopics,
+  sleep,
   type DejobTopic,
   type HttpGet
 } from './feed'
 import {
   bullets,
   cityOf,
+  countryOf,
   employmentTypeOf,
   oneLine,
   remoteTypeOf,
@@ -181,8 +184,9 @@ function normalize(topic: DejobTopic): NormalizedJob {
     company: oneLine(topic.company) || 'DeJob',
     title: truncate(headingOf(topic), 140),
     city,
-    // 城市是中文名时基本能确定在中国；其余留空，不替用户猜国别
-    country: city && /[\u4e00-\u9fa5]/.test(city) ? '中国' : undefined,
+    // 只有命中中国城市白名单才填「中国」，其余留空。含中文不等于在中国——
+    // 新加坡、迪拜、越南胡志明都是中文写法，按字符集判会把海外岗位标成国内
+    country: countryOf(city),
     remoteType,
     employmentType: employmentTypeOf(topic),
     salaryMin: salary?.min,
@@ -204,17 +208,21 @@ function normalize(topic: DejobTopic): NormalizedJob {
 export interface DejobOptions {
   /** 注入 HTTP 实现，测试用 */
   fetchImpl?: HttpGet
+  /** 翻页间隔，测试传 0 */
+  pageGapMs?: number
 }
 
 export function createDejobSource(options: DejobOptions = {}): JobSource {
   const fetchImpl = options.fetchImpl ?? globalFetch
+  const pageGapMs = options.pageGapMs ?? PAGE_GAP_MS
   const cache = createCache()
 
   const list: ListProvider = {
     async *fetchList(ctx: SourceContext, query: ListQuery) {
       const cursor = Number(query.cursor) || 0
-      // 每轮翻几页由配置决定：首次要铺基线，之后一般第一页就够了
-      const pages = Math.max(1, Math.min(3, Number(ctx.config.credentials.pages) || 2))
+      // 默认只翻一页：站点限流按小时计（429 的 Retry-After 是 4 小时量级），
+      // 一次请求就能拿到最新 60 条，够日常增量；首轮铺基线再手动调页数。
+      const pages = Math.max(1, Math.min(3, Number(ctx.config.credentials.pages) || 1))
       // 条目上限跟着页数走，两个旋钮各自独立会让人对不上（改了页数却被上限截断）
       const maxItems = pages * MAX_PAGE_SIZE
 
@@ -223,6 +231,8 @@ export function createDejobSource(options: DejobOptions = {}): JobSource {
       let yielded = 0
       for (let page = 1; page <= pages; page++) {
         if (ctx.signal.aborted) return
+        // 页与页之间留间隔，连续打两下就可能触发限流
+        if (page > 1) await sleep(pageGapMs, ctx.signal)
 
         const result = await fetchTopics(fetchImpl, {
           page,
@@ -314,7 +324,8 @@ export function createDejobSource(options: DejobOptions = {}): JobSource {
       region: 'global',
       homepage: 'https://www.dejob.ai',
       capabilities: { list: true, detail: true, apply: 'manual' },
-      // 每天个位数新岗位，两小时一轮足够；上限按 3 页（180 条）留，够铺基线
+      // 站点限流很硬：429 的冷却按小时算，所以间隔放长到 2 小时一轮。
+      // 上限 180 是给「首轮铺基线」留的（3 页），日常增量一页 60 条就够。
       defaults: { refreshIntervalMin: 120, maxItemsPerRun: 180 }
     },
     // 列表与详情都不需要凭据；联系方式那一层需要登录，但我们不做，见文件头

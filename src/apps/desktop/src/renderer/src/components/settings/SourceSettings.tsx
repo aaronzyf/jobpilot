@@ -14,7 +14,7 @@ import { Card } from '@/components/ui/card'
 import { Field, Input, Select, Textarea } from '@/components/ui/form'
 import { Switch } from '@/components/ui/switch'
 import { useI18n, type Lang, type TKey } from '@/i18n'
-import { authMeta, relativeLabel, sourceStateMeta } from '@/lib/meta'
+import { authMeta, relativeLabel, sourceStateLabelKey, sourceStateMeta } from '@/lib/meta'
 import { useApp } from '@/lib/store'
 import { cn } from '@/lib/utils'
 
@@ -400,7 +400,7 @@ export function SourceSettings({ onAddSource }: { onAddSource: () => void }) {
                   {active.region === 'cn' ? t('meta.regionCn') : t('meta.regionGlobal')}
                 </Badge>
                 <Badge tone={sourceStateMeta[active.state].tone} dot>
-                  {t(sourceStateMeta[active.state].labelKey)}
+                  {t(sourceStateLabelKey(active.state, active.auth))}
                 </Badge>
               </div>
               <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[10.5px] text-fg-subtle">
@@ -438,7 +438,7 @@ export function SourceSettings({ onAddSource }: { onAddSource: () => void }) {
 
           {active.state === 'error' ? (
             <div className="border-b border-line bg-danger/8 px-4 py-2 text-[10.5px] leading-relaxed text-danger/90">
-              {t('settings.sourceReloginNote')}
+              {t(active.auth === 'none' ? 'settings.sourceFetchNote' : 'settings.sourceReloginNote')}
             </div>
           ) : null}
 
@@ -657,6 +657,9 @@ function SourceRow({
 }) {
   const { t, lang } = useI18n()
   const meta = source.enabled ? sourceStateMeta[source.state] : sourceStateMeta.paused
+  const stateLabel = source.enabled
+    ? sourceStateLabelKey(source.state, source.auth)
+    : sourceStateMeta.paused.labelKey
   /** 只在展开态出现的外围元素：宽度收成 0，不参与窄栏排版 */
   const aside = (max: number): CSSProperties => ({
     maxWidth: expanded ? max : 0,
@@ -713,7 +716,7 @@ function SourceRow({
             {source.region === 'cn' ? t('meta.regionCn') : t('meta.regionGlobal')}
           </Badge>
           <Badge tone={meta.tone} dot>
-            {t(meta.labelKey)}
+            {t(stateLabel)}
           </Badge>
         </div>
 

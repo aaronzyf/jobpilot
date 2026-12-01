@@ -375,8 +375,8 @@ export const SOURCE_CONFIG_SCHEMAS: Record<string, SourceConfigSchema> = {
   dejob: {
     title: { zh: 'DeJob 专属配置', en: 'DeJob options' },
     desc: {
-      zh: '读取 DeJob 的公开接口，不需要登录。岗位的联系方式只有登录后才给，这里不取。',
-      en: 'Reads the public DeJob API without signing in. Job contacts need a login, so they are not fetched.'
+      zh: '读取 DeJob 的公开接口，不需要登录。岗位的联系方式只有登录后才给，这里不取。站点限流很紧，抓太频繁会被锁几个小时。',
+      en: 'Reads the public DeJob API without signing in. Job contacts need a login, so they are not fetched. The site rate-limits hard: too many requests locks you out for hours.'
     },
     groups: [
       {
@@ -385,13 +385,13 @@ export const SOURCE_CONFIG_SCHEMAS: Record<string, SourceConfigSchema> = {
             key: 'pages',
             label: { zh: '每轮翻几页', en: 'Pages per run' },
             type: 'number',
-            fallback: 2,
+            fallback: 1,
             min: 1,
             max: 3,
             unit: { zh: '页', en: 'pages' },
             help: {
-              zh: '一页 60 条。首次接入调大一点铺基线，之后每天只有个位数新岗位，一页就够',
-              en: '60 jobs a page. Raise it for the first run; afterwards a few new jobs appear per day, so one page is enough'
+              zh: '一页 60 条，页间会停 1.5 秒。日常增量一页就够；只有首次铺基线才调到 2–3 页，翻多了会触发 429（冷却可能长达数小时）',
+              en: '60 jobs a page, with a 1.5s pause between pages. One page covers daily changes; use 2-3 only for the first baseline, since more can trigger a 429 (cool-down may last hours)'
             }
           }
         ]

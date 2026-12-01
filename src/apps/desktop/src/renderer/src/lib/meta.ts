@@ -108,11 +108,22 @@ export const sourceStateMeta: Record<SourceState, { labelKey: TKey; tone: Tone; 
 }
 
 export type AuthKind = 'password' | 'cookie' | 'none'
-
 export const authMeta: Record<AuthKind, TKey> = {
   password: 'meta.authPassword',
   cookie: 'meta.authCookie',
   none: 'meta.authNone'
+}
+
+/**
+ * 失败状态的文案要看渠道需不需要登录。
+ *
+ * `error` 只说明这一轮没跑成，原因可能是会话过期，也可能是网络、限流、接口改版。
+ * 对不需要登录的渠道（DeJob / V2EX 这类公开接口）说「登录失效」是错的——用户会
+ * 去找一个根本不存在的登录入口。DeJob 撞限流时就是这样被标成「登录失效」的。
+ */
+export function sourceStateLabelKey(state: SourceState, auth: AuthKind): TKey {
+  if (state === 'error' && auth === 'none') return 'meta.sourceErrorPublic'
+  return sourceStateMeta[state].labelKey
 }
 
 export function scoreTone(score: number, thresholds: { auto: number; reject: number }): Tone {

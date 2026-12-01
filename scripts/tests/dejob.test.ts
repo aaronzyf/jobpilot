@@ -12,9 +12,11 @@
 import assert from 'node:assert/strict'
 import { createDejobSource } from '../../src/packages/core/src/index.ts'
 import type { HttpGet } from '../../src/packages/core/src/source/dejob/feed.ts'
+import { describeWait } from '../../src/packages/core/src/source/dejob/feed.ts'
 import {
   bullets,
   cityOf,
+  countryOf,
   employmentTypeOf,
   remoteTypeOf,
   salaryOf
@@ -164,10 +166,54 @@ async function main(): Promise<void> {
     assert.equal(cityOf({ ...SAMPLE, base: '远程' }), undefined)
     assert.equal(cityOf({ ...SAMPLE, base: 'online' }), undefined)
     assert.equal(cityOf({ ...SAMPLE, base: 'Remote' }), undefined)
-    // 带地区的远程取破折号后面的地区
-    assert.equal(cityOf({ ...SAMPLE, base: 'Remote - USA' }), 'USA')
-    // 整句描述判不出来就留空，不能塞进 city
-    assert.equal(cityOf({ ...SAMPLE, base: 'Remote (Europe) or hybrid from our Paris office.' }), undefined)
+    // 线上就是远程的另一种写法，不能变成城市名
+    assert.equal(cityOf({ ...SAMPLE, base: '线上' }), undefined)
+    assert.equal(cityOf({ ...SAMPLE, base: '远程线上' }), undefined)
+    // 带地区的远程取破折号后面的地区（USA 折叠成 US）
+    assert.equal(cityOf({ ...SAMPLE, base: 'Remote - USA' }), 'US')
+  })
+
+  await it('远程的地区信息还有其他三种写法，都要取得到', () => {
+    assert.equal(cityOf({ ...SAMPLE, base: 'Remote (US)' }), 'US')
+    assert.equal(cityOf({ ...SAMPLE, base: 'Remote/HK' }), '香港')
+    assert.equal(cityOf({ ...SAMPLE, base: '远程 / 香港' }), '香港')
+    // 斜杠后面是办公方式而不是地区时，留空
+    assert.equal(cityOf({ ...SAMPLE, base: 'Remote/On-site' }), undefined)
+    // 整句描述里唯一能确定的是括号里的地区，比留空多给一点信息
+    assert.equal(cityOf({ ...SAMPLE, base: 'Remote (Europe) or hybrid from our Paris office.' }), 'Europe')
+  })
+
+  await it('base 填错字段时不当地名用', () => {
+    // 表单里 base 必填，有人把岗位名写了进去：一旦进城就会冒出一个以岗位名命名的「城市」
+    assert.equal(cityOf({ ...SAMPLE, base: '高级业务安全工程师（（渗透测试 / 代码审计 ）' }), undefined)
+    assert.equal(cityOf({ ...SAMPLE, base: '区块链开发工程师' }), undefined)
+    assert.equal(cityOf({ ...SAMPLE, base: 'Product / Product Manager' }), undefined)
+    // 多地区列举一格放不下，留空而不是截一半
+    assert.equal(cityOf({ ...SAMPLE, base: 'Poland (Remote); Sliema, Malta' }), undefined)
+    assert.equal(cityOf({ ...SAMPLE, base: 'Worldwide / Global' }), undefined)
+  })
+
+  await it('同一地方的两种写法折叠成一条，否则筛选会拆成两组', () => {
+    assert.equal(cityOf({ ...SAMPLE, base: 'HK' }), '香港')
+    assert.equal(cityOf({ ...SAMPLE, base: 'Hong Kong' }), '香港')
+    assert.equal(cityOf({ ...SAMPLE, base: 'Remote/HK' }), '香港')
+    assert.equal(cityOf({ ...SAMPLE, base: 'USA' }), 'US')
+    assert.equal(cityOf({ ...SAMPLE, base: 'KR' }), 'South Korea')
+    // 「市」是后缀不是名字的一部分
+    assert.equal(cityOf({ ...SAMPLE, base: '北京市' }), '北京')
+    assert.equal(countryOf('HK'), '中国')
+  })
+
+  await it('国别只做单向上确认：中文写法不等于在中国', () => {
+    assert.equal(countryOf('深圳'), '中国')
+    assert.equal(countryOf('北京市'), '中国')
+    assert.equal(countryOf('香港'), '中国')
+    // 这几个都是中文写作，但都不是中国城市——按字符集判会整批标错
+    assert.equal(countryOf('新加坡'), undefined)
+    assert.equal(countryOf('迪拜'), undefined)
+    assert.equal(countryOf('越南胡志明'), undefined)
+    assert.equal(countryOf(''), undefined)
+    assert.equal(countryOf(undefined), undefined)
   })
 
   await it('用工类型枚举', () => {
@@ -228,7 +274,7 @@ async function main(): Promise<void> {
         { ...SAMPLE, topicId: 1000 }
       ]
     })
-    const source = createDejobSource({ fetchImpl: impl })
+    const source = createDejobSource({ fetchImpl: impl, pageGapMs: 0 })
     const seen: RawJobSummary[] = []
     for await (const item of source.list!.fetchList(ctxOf(), {})) seen.push(item)
 
@@ -243,7 +289,7 @@ async function main(): Promise<void> {
       1: sixty,
       2: Array.from({ length: 60 }, (_, i) => ({ ...SAMPLE, topicId: 1940 - i }))
     })
-    const source = createDejobSource({ fetchImpl: impl })
+    const source = createDejobSource({ fetchImpl: impl, pageGapMs: 0 })
 
     const seen: RawJobSummary[] = []
     // 游标 1997：本页从 2000 起倒序，2000/1999/1998 是新的，1997 及以下都算旧
@@ -259,7 +305,7 @@ async function main(): Promise<void> {
 
   await it('详情命中列表缓存，不再出网', async () => {
     const { impl, calls } = fakeFetch({ 1: [{ ...SAMPLE, topicId: 3001 }] })
-    const source = createDejobSource({ fetchImpl: impl })
+    const source = createDejobSource({ fetchImpl: impl, pageGapMs: 0 })
 
     for await (const _ of source.list!.fetchList(ctxOf(), {})) void _
     const afterList = calls.length
@@ -292,6 +338,35 @@ async function main(): Promise<void> {
     await assert.rejects(async () => {
       for await (const _ of source.list!.fetchList(ctxOf(), {})) void _
     }, /Error Not Login/)
+  })
+
+  await it('429 时把冷却时间翻成人话报出来，而不是只说失败', async () => {
+    // 站点实际返回的 Retry-After 是 14392 秒，四个多小时的量级
+    const limited = (async () => ({
+      ok: false,
+      status: 429,
+      text: async () => '',
+      headers: { get: (name: string) => (name === 'Retry-After' ? '14392' : null) }
+    })) as unknown as HttpGet
+    const source = createDejobSource({ fetchImpl: limited })
+    await assert.rejects(
+      async () => {
+        for await (const _ of source.list!.fetchList(ctxOf(), {})) void _
+      },
+      (error: unknown) => {
+        const message = (error as Error).message
+        assert.ok(message.includes('限流'), message)
+        assert.ok(message.includes('4.0 小时'), message)
+        return true
+      }
+    )
+  })
+
+  await it('冷却时长按量级换单位', () => {
+    assert.equal(describeWait(30), '30 秒')
+    assert.equal(describeWait(120), '2 分钟')
+    assert.equal(describeWait(14392), '4.0 小时')
+    assert.equal(describeWait(86400), '24 小时')
   })
 
   console.log(`\n${passed} 项通过，${failed} 项失败`)

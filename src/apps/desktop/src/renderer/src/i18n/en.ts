@@ -408,6 +408,7 @@ export const en: Dict = {
     sourceOk: 'Healthy',
     sourceRunning: 'Syncing',
     sourceError: 'Session expired',
+    sourceErrorPublic: 'Fetch failed',
     sourcePaused: 'Paused',
 
     authPassword: 'Password',
@@ -503,6 +504,7 @@ export const en: Dict = {
     sourceStatusSubtitle: 'Refreshing at their own intervals',
     sourceFound: '{n}',
     sourceNeedLogin: 'Sign in',
+    sourceFetchFailed: 'Fetch failed',
     toastConfirmedAll: '{n} cover letter{p} cleared from the list — sending is not wired up yet',
     toastConfirmedOne: 'Not sent: {company} · {title} — sending is not wired up yet',
     toastSkipped: 'Skipped — the job stays in the review queue',
@@ -1168,6 +1170,8 @@ export const en: Dict = {
     sourceRequired: 'Fill in: {v}',
     sourceReloginNote:
       'The session has expired. Once the adapter lands this form will start a fresh sign-in; saving settings alone will not restore it.',
+    sourceFetchNote:
+      'The last fetch did not succeed. This channel needs no sign-in; the usual causes are network errors or site rate limits. Hit Refresh now to see the exact reason.',
     refreshHint: 'Time between two fetches',
     nextDue: 'Due now',
     limitUnit: 'items',

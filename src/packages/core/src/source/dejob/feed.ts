@@ -23,6 +23,8 @@ export interface HttpResponse {
   ok: boolean
   status: number
   text(): Promise<string>
+  /** 真实 fetch 的 Response 有；测试的假实现可以不给 */
+  headers?: { get(name: string): string | null }
 }
 
 export type HttpGet = (
@@ -128,13 +130,46 @@ const HEADERS: Record<string, string> = {
   Accept: 'application/json'
 }
 
+/**
+ * 渠道侧的请求节奏。
+ *
+ * 站点对频率极敏感：实测连续拉几页之后就会回 429，并且 `Retry-After` 给的是
+ * **四个多小时**（14392 秒），不是几十秒。这种量级下重试没有意义——重试只会在
+ * 冷却期内再撞一次，可能把窗口推得更远。所以这里的选择是「一开始就别打太快」：
+ * 两页之间留出间隔，撞上 429 立刻停下并把冷却时间如实报给用户。
+ */
+export const PAGE_GAP_MS = 1500
+
 export class DejobHttpError extends Error {
   readonly status: number
-  constructor(status: number, url: string) {
-    super(`DeJob 请求失败：${status} ${url}`)
+  /** 429 时服务端给的冷却秒数；可能长达数小时 */
+  readonly retryAfterSec?: number
+
+  constructor(status: number, url: string, retryAfterSec?: number) {
+    super(
+      status === 429 && retryAfterSec
+        ? `DeJob 限流：需要等 ${describeWait(retryAfterSec)}（服务端 Retry-After ${retryAfterSec} 秒）`
+        : `DeJob 请求失败：${status} ${url}`
+    )
     this.name = 'DejobHttpError'
     this.status = status
+    this.retryAfterSec = retryAfterSec
   }
+}
+
+/** 秒数转人话：界面上的错误提示要能直接读，而不是让人自己算 14392 秒是多久 */
+export function describeWait(seconds: number): string {
+  if (seconds < 60) return `${Math.max(1, Math.round(seconds))} 秒`
+  if (seconds < 3600) return `${Math.round(seconds / 60)} 分钟`
+  const hours = seconds / 3600
+  return `${hours.toFixed(hours < 10 ? 1 : 0)} 小时`
+}
+
+function retryAfterOf(res: HttpResponse): number | undefined {
+  const raw = res.headers?.get('Retry-After')
+  if (!raw) return undefined
+  const value = Number(raw)
+  return Number.isFinite(value) && value > 0 ? value : undefined
 }
 
 async function requestJson<T>(
@@ -143,7 +178,7 @@ async function requestJson<T>(
   signal?: AbortSignal
 ): Promise<T> {
   const res = await fetchImpl(url, { headers: HEADERS, signal })
-  if (!res.ok) throw new DejobHttpError(res.status, url)
+  if (!res.ok) throw new DejobHttpError(res.status, url, retryAfterOf(res))
   const text = await res.text()
   let body: Envelope<T>
   try {
@@ -166,6 +201,27 @@ export function fetchTopics(
   const limit = Math.min(MAX_PAGE_SIZE, Math.max(1, options.limit ?? MAX_PAGE_SIZE))
   const url = `${BASE}/worker/topics?page=${page}&limit=${limit}`
   return requestJson<DejobPage>(fetchImpl, url, options.signal)
+}
+
+/**
+ * 翻页间隔。
+ *
+ * 抽成独立函数是为了让测试传 0——真等 1.5 秒不会让人更相信这段逻辑，
+ * 只会让测试慢到没人愿意跑。
+ */
+export function sleep(ms: number, signal?: AbortSignal): Promise<void> {
+  if (ms <= 0 || signal?.aborted) return Promise.resolve()
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => {
+      signal?.removeEventListener('abort', onAbort)
+      resolve()
+    }, ms)
+    function onAbort(): void {
+      clearTimeout(timer)
+      resolve()
+    }
+    signal?.addEventListener('abort', onAbort, { once: true })
+  })
 }
 
 export function fetchTopic(

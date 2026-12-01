@@ -405,6 +405,7 @@ export const zh = {
     sourceOk: '正常',
     sourceRunning: '同步中',
     sourceError: '登录失效',
+    sourceErrorPublic: '抓取失败',
     sourcePaused: '已暂停',
 
     authPassword: '账号密码',
@@ -500,6 +501,7 @@ export const zh = {
     sourceStatusSubtitle: '按各自频率刷新',
     sourceFound: '{n} 个',
     sourceNeedLogin: '需登录',
+    sourceFetchFailed: '抓取失败',
     toastConfirmedAll: '{n} 封求职信已从列表清掉，但发送还没接通，不会真的发出',
     toastConfirmedOne: '发送还没接通，{company} · {title} 这条不会真的发出',
     toastSkipped: '已跳过，该岗位保留在待确认列表中',
@@ -1165,6 +1167,8 @@ export const zh = {
     sourceRequired: '请填写：{v}',
     sourceReloginNote:
       '登录态已失效。渠道适配器接入后这里会直接发起重新登录，目前只有保存配置不会恢复登录态。',
+    sourceFetchNote:
+      '上一轮抓取没有成功。这个渠道不需要登录，常见原因是网络不通或站点限流；点「立即刷新」会给出具体原因。',
     refreshHint: '两次抓取之间的间隔',
     nextDue: '待刷新',    limitUnit: '条',
     limitHint: '单次抓取的岗位数量上限',

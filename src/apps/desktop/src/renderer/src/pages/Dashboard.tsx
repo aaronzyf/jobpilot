@@ -876,7 +876,7 @@ export function Dashboard() {
                   </span>
                   <span className="w-14 shrink-0 text-right text-[10px] text-fg-subtle">
                     {s.state === 'error'
-                      ? t('dashboard.sourceNeedLogin')
+                      ? t(s.auth === 'none' ? 'dashboard.sourceFetchFailed' : 'dashboard.sourceNeedLogin')
                       : s.nextRunAt
                         ? relativeLabel(lang, s.nextRunAt)
                         : '—'}
