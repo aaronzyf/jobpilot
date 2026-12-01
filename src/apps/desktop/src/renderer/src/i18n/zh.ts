@@ -231,14 +231,10 @@ export const zh = {
 
   userCenter: {
     title: '用户中心',
-    desc: '账号资料、邮箱验证与登录设备',
+    desc: '账号、邮箱验证与登录设备',
     profileCard: '个人资料',
-    profileHint: '改完立刻同步到服务端',
-    displayName: '昵称',
-    displayNameHint: '显示在顶栏与账号菜单',
-    displayNameEmpty: '昵称不能为空',
+    profileHint: '邮箱改动会立即写回服务端',
     save: '保存',
-    saved: '已保存',
     accountLabel: '登录账号',
     accountHint: '账号是登录凭据，不可修改',
     emailLabel: '绑定邮箱',
@@ -286,7 +282,7 @@ export const zh = {
     deleteConfirm: '确认注销',
     deleted: '账号已注销',
     notLoaded: '资料暂时读不到，检查网络或登录状态后重试',
-    notSignedIn: '还没有登录。登录后可以在这里管理昵称、邮箱与登录设备。',
+    notSignedIn: '还没有登录。登录后可以在这里管理邮箱与登录设备。',
     signIn: '登录',
     reload: '重新读取'
   },

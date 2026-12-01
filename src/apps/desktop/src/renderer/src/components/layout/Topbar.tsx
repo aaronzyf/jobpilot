@@ -48,13 +48,13 @@ export function LanguageSwitch() {
 }
 
 /**
- * 已登录才出现的账号入口：头像 + 昵称，悬停展开用量面板。
+ * 已登录才出现的账号入口：头像 + 账号，悬停展开用量面板。
  *
  * 这里放的是「这个月还能用多少」这类随时想看两眼的信息，所以做成悬停：
  * 扫一眼就移开，不会把界面留在一个人为必须点关的浮层上。
  *
- * 面板底部两行都是点击项：用户中心管「我是谁」（资料、邮箱、设备），
- * 额度管「还能用多少」。两种问题分开入口，免得想改昵称的人先撞上一屏计费。
+ * 面板底部两行都是点击项：用户中心管「我是谁」（邮箱、设备），
+ * 额度管「还能用多少」。两种问题分开入口，免得想看设备的人先撞上一屏计费。
  */
 function AccountMenu() {
   const { auth, go, toast } = useApp()
@@ -82,8 +82,8 @@ function AccountMenu() {
   if (!auth.signedIn) return null
 
   const account = auth.account
-  // 顶栏放昵称；账号与邮箱不是用户认自己的方式，留在面板里
-  const nickname = auth.displayName || account || t('membership.accountFallback')
+  // 没有昵称这一层了，账号就是显示名；空账号只在极早期的会话里出现
+  const name = account || t('membership.accountFallback')
   const total = quota?.grantedTokens ?? 0
   const used = quota?.usedTokens ?? 0
   // 用「已用比例」画条：额度条从左往右长，比剩余条更符合直觉
@@ -122,12 +122,13 @@ function AccountMenu() {
           title={account || t('account.menuTitle')}
           aria-label={t('account.menuTitle')}
           className={cn(
-            'flex h-7 max-w-[164px] items-center gap-1.5 rounded-md border bg-surface-2 pl-1 pr-1.5 transition-colors hover:border-accent/40',
+            'flex h-7 max-w-[196px] items-center gap-1.5 rounded-md border bg-surface-2 pl-1 pr-1.5 transition-colors hover:border-accent/40',
             open ? 'border-accent/50 bg-accent/[0.06]' : 'border-line'
           )}
         >
-          <PersonAvatar name={nickname} hue={262} size={20} />
-          <span className="max-w-[100px] truncate text-[11px] font-medium text-fg">{nickname}</span>
+          <PersonAvatar name={name} hue={262} size={20} />
+          {/* 账号最长 32 位，超出部分截断成省略号，完整值在 title 里 */}
+          <span className="max-w-[132px] truncate text-[11px] font-medium text-fg">{name}</span>
           <ChevronDown
             size={11}
             strokeWidth={1.8}
@@ -140,11 +141,11 @@ function AccountMenu() {
       )}
     >
       <div className="flex items-center gap-2.5 px-2.5 py-2">
-        <PersonAvatar name={nickname} hue={262} size={30} />
+        <PersonAvatar name={name} hue={262} size={30} />
         <div className="min-w-0 flex-1">
-          <div className="truncate text-[11.5px] font-medium text-fg">{nickname}</div>
+          <div className="truncate text-[11.5px] font-medium text-fg">{name}</div>
           <div className="mt-0.5 truncate text-[10px] text-fg-subtle">
-            {account && account !== nickname ? `@${account}` : t('account.signedInAs')}
+            {auth.email || t('account.signedInAs')}
           </div>
         </div>
         {quota ? (

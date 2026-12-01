@@ -81,7 +81,7 @@ export interface InvokeContract {
     req: void
     res: AccountDetail | null
   }
-  /** 改昵称、绑定/换绑邮箱、语言、时区 */
+  /** 绑定/换绑邮箱、语言、时区 */
   'account:update': {
     req: AccountPatch
     res: AccountActionResult
@@ -404,12 +404,10 @@ export type LlmMode = 'built-in' | 'custom'
  */
 export type AuthStatus = {
   signedIn: boolean
-  /** 登录账号（用户名），不是邮箱；未登录为空串 */
+  /** 登录账号（用户名），也是界面上唯一的显示名；未登录为空串 */
   account: string
   /** 绑定的邮箱，注册时可不填；未绑定或未登录为空串 */
   email: string
-  /** 界面展示用的昵称，服务端给的 displayName；未登录或旧会话为空串，由界面回退到账号 */
-  displayName: string
   userId: string | null
   emailVerified: boolean
   plan: string
@@ -468,17 +466,16 @@ export type AuthOutcome =
  * 用户中心的一次账号资料。
  *
  * 与 `AuthStatus` 分开：那个是「本机缓存的登录态」，离线也要能显示；
- * 这里是服务端的实时资料，用来编辑昵称、绑邮箱、看注册时间，
+ * 这里是服务端的实时资料，用来绑邮箱、看注册时间与登录设备，
  * 读不到就让界面显示「暂时读不到」，不拿旧值冒充。
  */
 export type AccountDetail = {
   id: string
-  /** 登录账号，不可改 */
+  /** 登录账号，不可改；界面上也直接拿它当显示名 */
   account: string
   /** 未绑定为空串 */
   email: string
   emailVerified: boolean
-  displayName: string
   locale: string
   timezone: string
   plan: string
@@ -490,7 +487,6 @@ export type AccountDetail = {
 
 /** 可改的资料字段。只传要改的那几项，缺省表示不动 */
 export type AccountPatch = {
-  displayName?: string
   email?: string
   locale?: 'zh-CN' | 'en'
   timezone?: string

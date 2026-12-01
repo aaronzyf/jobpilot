@@ -53,12 +53,12 @@ function pastIso(iso: string): string {
 /**
  * 用户中心。
  *
- * 这一页管的是「这个账号是谁」：昵称、邮箱与验证状态、登录设备、注销。
+ * 这一页管的是「这个账号是谁」：账号本身（只读）、邮箱与验证状态、登录设备、注销。
  * 余额与单价属于额度页，不放在这里——那是另一个问题，混在一起会让
- * 想改昵称的人先撞上一屏计费信息。
+ * 想看设备的人先撞上一屏计费信息。
  *
  * 资料来自服务端，读不到就显示占位并给重试：不拿本地会话快照冒充实时资料，
- * 否则改完昵称刷新后看到的还是旧值，用户会以为没保存成功。
+ * 否则绑完邮箱刷新后看到的还是旧值，用户会以为没保存成功。
  */
 export function Account() {
   const { auth, go, toast } = useApp()
@@ -68,9 +68,6 @@ export function Account() {
   const [sessions, setSessions] = useState<AccountSession[] | null>(null)
   const [quota, setQuota] = useState<AuthQuota | null>(null)
   const [loading, setLoading] = useState(true)
-
-  const [nickname, setNickname] = useState('')
-  const [nameBusy, setNameBusy] = useState(false)
 
   const [emailEditing, setEmailEditing] = useState(false)
   const [emailDraft, setEmailDraft] = useState('')
@@ -96,7 +93,6 @@ export function Account() {
       ipc.call('auth:quota').catch(() => null)
     ])
     setProfile(me)
-    setNickname(me?.displayName ?? '')
     setEmailDraft(me?.email ?? '')
     setSessions(list)
     setQuota(q)
@@ -145,24 +141,6 @@ export function Account() {
     }
     setError(t(authErrorKey(result.code)))
     return false
-  }
-
-  const saveName = async () => {
-    const next = nickname.trim()
-    if (!next) {
-      setError(t('userCenter.displayNameEmpty'))
-      return
-    }
-    if (next === profile?.displayName) return
-    setNameBusy(true)
-    await run(
-      () => ipc.call('account:update', { displayName: next }),
-      () => {
-        setProfile((prev) => (prev ? { ...prev, displayName: next } : prev))
-        toast(t('userCenter.saved'))
-      }
-    )
-    setNameBusy(false)
   }
 
   /**
@@ -316,7 +294,7 @@ export function Account() {
                 subtitle={t('userCenter.profileHint')}
                 action={
                   <PersonAvatar
-                    name={profile?.displayName || auth.displayName || auth.account}
+                    name={profile?.account ?? auth.account}
                     hue={262}
                     size={30}
                   />
@@ -328,39 +306,16 @@ export function Account() {
                     <div className="text-[10.5px] text-fg-subtle">
                       {t('userCenter.accountLabel')}
                     </div>
-                    <div className="mt-0.5 truncate text-[12.5px] font-medium text-fg">
-                      @{profile?.account ?? auth.account}
+                    <div
+                      className="mt-0.5 truncate text-[12.5px] font-medium text-fg"
+                      title={profile?.account ?? auth.account}
+                    >
+                      {profile?.account ?? auth.account}
                     </div>
                   </div>
                   <span className="shrink-0 text-[10.5px] text-fg-subtle">
                     {t('userCenter.accountHint')}
                   </span>
-                </div>
-
-                <div className="flex items-end gap-2">
-                  <Field
-                    label={t('userCenter.displayName')}
-                    hint={t('userCenter.displayNameHint')}
-                    className="min-w-0 flex-1"
-                  >
-                    <Input
-                      value={nickname}
-                      maxLength={32}
-                      placeholder={profile?.account ?? auth.account}
-                      onChange={(e) => setNickname(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') void saveName()
-                      }}
-                    />
-                  </Field>
-                  <Button
-                    size="sm"
-                    variant="primary"
-                    disabled={nameBusy || !profile}
-                    onClick={() => void saveName()}
-                  >
-                    {t('userCenter.save')}
-                  </Button>
                 </div>
 
                 {/* 邮箱：未绑定 → 输入框；已绑未验 → 验证码；已验证 → 只读展示 */}

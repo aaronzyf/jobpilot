@@ -30,8 +30,6 @@ type PersistedSession = {
   account: string
   /** 绑定邮箱，注册时可不填 */
   email: string
-  /** 服务端给的昵称；旧版本写入的会话没有这一项，读出来是空串 */
-  displayName: string
   emailVerified: boolean
   plan: string
 }
@@ -86,7 +84,6 @@ function read(): PersistedSession | null {
     userId: typeof raw.userId === 'string' ? raw.userId : '',
     account: typeof raw.account === 'string' ? raw.account : '',
     email: typeof raw.email === 'string' ? raw.email : '',
-    displayName: typeof raw.displayName === 'string' ? raw.displayName : '',
     emailVerified: raw.emailVerified === true,
     plan: typeof raw.plan === 'string' ? raw.plan : 'free'
   }
@@ -118,7 +115,6 @@ export function saveSession(input: {
   userId: string
   account: string
   email: string
-  displayName: string
   emailVerified: boolean
   plan: string
 }): void {
@@ -127,7 +123,6 @@ export function saveSession(input: {
     userId: input.userId,
     account: input.account,
     email: input.email,
-    displayName: input.displayName,
     emailVerified: input.emailVerified,
     plan: input.plan
   }
@@ -135,9 +130,9 @@ export function saveSession(input: {
   cached = stored
 }
 
-/** 只更新会话里的可变部分（昵称、邮箱、验证状态、账户类型），不碰 refresh */
+/** 只更新会话里的可变部分（邮箱、验证状态、账户类型），不碰 refresh */
 export function patchSession(
-  patch: Partial<Pick<PersistedSession, 'displayName' | 'email' | 'emailVerified' | 'plan'>>
+  patch: Partial<Pick<PersistedSession, 'email' | 'emailVerified' | 'plan'>>
 ): void {
   const session = read()
   if (!session) return

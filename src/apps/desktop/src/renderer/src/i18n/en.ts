@@ -234,14 +234,10 @@ export const en: Dict = {
 
   userCenter: {
     title: 'User center',
-    desc: 'Profile, email verification and signed-in devices',
+    desc: 'Account, email verification and signed-in devices',
     profileCard: 'Profile',
-    profileHint: 'Changes sync to the server right away',
-    displayName: 'Display name',
-    displayNameHint: 'Shown in the top bar and account menu',
-    displayNameEmpty: 'Display name cannot be empty',
+    profileHint: 'Email changes sync to the server right away',
     save: 'Save',
-    saved: 'Saved',
     accountLabel: 'Account',
     accountHint: 'Your sign-in name, not editable',
     emailLabel: 'Email',
@@ -289,7 +285,7 @@ export const en: Dict = {
     deleteConfirm: 'Delete my account',
     deleted: 'Account deleted',
     notLoaded: 'Profile unavailable — check your network or sign-in, then retry',
-    notSignedIn: 'You are not signed in. Sign in to manage your profile, email and devices.',
+    notSignedIn: 'You are not signed in. Sign in to manage your email and devices.',
     signIn: 'Sign in',
     reload: 'Reload'
   },

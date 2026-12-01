@@ -39,7 +39,6 @@ type UserView = {
   account: string
   email: string | null
   emailVerified: boolean
-  displayName: string
   locale: string
   timezone: string
   plan: string
@@ -86,7 +85,6 @@ export function status(): AuthStatus {
       signedIn: false,
       account: '',
       email: '',
-      displayName: '',
       userId: null,
       emailVerified: false,
       plan: 'free'
@@ -97,8 +95,6 @@ export function status(): AuthStatus {
     // 旧版本会话只存了邮箱：退回去用它，界面至少不会显示空账号
     account: session.account || session.email,
     email: session.email,
-    // 昵称可能为空（旧会话，或服务端没设），界面自己回退到账号
-    displayName: session.displayName,
     userId: session.userId || null,
     emailVerified: session.emailVerified,
     plan: session.plan
@@ -113,7 +109,6 @@ function accept(result: AuthResult): AuthOutcome {
     userId: result.user.id,
     account: result.user.account,
     email: result.user.email ?? '',
-    displayName: result.user.displayName,
     emailVerified: result.user.emailVerified,
     plan: result.user.plan
   })
@@ -192,7 +187,6 @@ async function refreshAccess(): Promise<string | null> {
         userId: snapshot.userId,
         account: snapshot.account,
         email: snapshot.email,
-        displayName: snapshot.displayName,
         emailVerified: snapshot.emailVerified,
         plan: snapshot.plan
       })
@@ -250,11 +244,10 @@ type MeView = {
  * 把服务端资料同步进本地快照。
  *
  * 本地这份只是「界面不用等网络」的缓存，服务端才是权威，所以每次
- * 拿到真资料都顺手覆盖一遍，顶栏昵称与离线展示就不会长期停在旧值。
+ * 拿到真资料都顺手覆盖一遍，顶栏与离线展示就不会长期停在旧值。
  */
 function syncSession(user: UserView): void {
   patchSession({
-    displayName: user.displayName,
     email: user.email ?? '',
     emailVerified: user.emailVerified,
     plan: user.plan
