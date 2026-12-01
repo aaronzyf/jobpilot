@@ -218,9 +218,48 @@ export function atLabel(lang: Lang, iso: string): string {
   return `${relativeLabel(lang, iso)} ${clockLabel(lang, iso)}`
 }
 
+/**
+ * 岗位列表的发布时间：今天也带前缀。
+ *
+ * 列表里只写「09:42」会让人分不清是今天九点还是昨天九点，
+ * 这一列又要单独承担「这条岗位还新不新鲜」，所以两天内给「今天 / 昨天 + 时刻」，
+ * 一周内给「3 天前 + 时刻」，再往前是具体日期（带年份，免得跨年看不出来）。
+ */
+export function postedLabel(lang: Lang, iso: string): string {
+  const date = parseIso(iso)
+  if (!date) return '—'
+  const diff = dayDiff(iso)
+  const clock = clockLabel(lang, iso)
+  if (diff === 0 || diff === 1) {
+    const rtf = new Intl.RelativeTimeFormat(locale(lang), { numeric: 'auto', style: 'long' })
+    return `${rtf.format(-diff, 'day')} ${clock}`
+  }
+  if (diff > 1 && diff <= 6) return `${relativeLabel(lang, iso)} ${clock}`
+  // 一周以上只给日子，带年份会撑破列宽；跨年了才补年份
+  const sameYear = date.getFullYear() === new Date().getFullYear()
+  return new Intl.DateTimeFormat(
+    locale(lang),
+    sameYear
+      ? { month: 'numeric', day: 'numeric' }
+      : { year: 'numeric', month: 'numeric', day: 'numeric' }
+  ).format(date)
+}
+
+/** 完整到分钟的时间（含年份）。列表放不下，留给悬停提示 */
+export function fullLabel(lang: Lang, iso: string): string {
+  const date = parseIso(iso)
+  if (!date) return '—'
+  return new Intl.DateTimeFormat(locale(lang), {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit'
+  }).format(date)
+}
+
 /** 按本地日历算天数差：0 = 今天，1 = 昨天。用于消息流里的日期分隔 */
-export function dayDiff(iso: string): number {
-  const then = parseIso(iso)
+export function dayDiff(iso: string): number {  const then = parseIso(iso)
   if (!then) return Number.NaN
   then.setHours(0, 0, 0, 0)
   const now = new Date()

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { ArrowUpDown, Check, ChevronDown, Columns3, Filter, Search, X } from 'lucide-react'
+import { ArrowUpDown, Check, ChevronDown, Clock, Columns3, Filter, Search, X } from 'lucide-react'
 import { Mark } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/form'
@@ -18,11 +18,13 @@ import {
 } from '@/components/jobs/FilterSheet'
 import { useI18n } from '@/i18n'
 import { scoreFor, verdictFor } from '@/lib/match'
+import { POSTED_OPTIONS, postedOption, postedSinceOf } from '@/lib/posted'
 import {
   channelMeta,
   employmentMeta,
+  fullLabel,
   matchDotClass,
-  relativeLabel,
+  postedLabel,
   scoreBarClass,
   workModeMeta
 } from '@/lib/meta'
@@ -40,8 +42,7 @@ const allColumns = {
   salary: 'jobs.colSalary',
   score: 'jobs.colScore',
   channel: 'jobs.colChannel',
-  source: 'jobs.colSource',
-  posted: 'jobs.colPosted'
+  source: 'jobs.colSource'
 } as const
 
 type ColumnKey = keyof typeof allColumns
@@ -74,6 +75,12 @@ export function Jobs() {
   const [columns, setColumns] = useState<ColumnKey[]>(Object.keys(allColumns) as ColumnKey[])
   const [analyzing, setAnalyzing] = useState(false)
 
+  /**
+   * 发布时间下界：档位按本地自然日折算成绝对时间点再下推。
+   * 只依赖档位，同一天内值不变，不会因为每次渲染都新造时间戳而反复查库。
+   */
+  const postedSince = useMemo(() => postedSinceOf(filters.postedPreset), [filters.postedPreset])
+
   useEffect(() => {
     if (focusJobId) {
       setSelectedId(focusJobId)
@@ -90,7 +97,7 @@ export function Jobs() {
         region: filters.region,
         employment: filters.employment,
         minScore: filters.minScore,
-        postedWithin: filters.postedWithin,
+        postedSince: postedSince ?? undefined,
         keyword: filters.keyword,
         excludeOutsource: filters.excludeOutsource,
         visa: filters.visa,
@@ -104,6 +111,7 @@ export function Jobs() {
   }, [
     tab,
     filters,
+    postedSince,
     candidateId,
     candidate.thresholds.auto,
     candidate.thresholds.reject,
@@ -135,8 +143,9 @@ export function Jobs() {
       if (filters.workModes.length && !filters.workModes.includes(job.workMode)) return false
       if (filters.region !== 'all' && job.region !== filters.region) return false
       if (filters.employment !== 'all' && job.employment !== filters.employment) return false
-      if (score < filters.minScore) return false
-      if (filters.postedWithin > 0 && job.postedHours > filters.postedWithin) return false
+      if (filters.minScore > 0 && score < filters.minScore) return false
+      // 库里已经按同一条下界筛过，这里保留一次同样的判断，防止别的读取路径漏带条件
+      if (postedSince && Date.parse(job.postedAt) < Date.parse(postedSince)) return false
       if (filters.visa && !job.companyMeta.visa) return false
       if (filters.excludeOutsource && (job.tags.includes('外包') || job.tags.includes('驻场'))) return false
       if (filters.keyword.trim()) {
@@ -150,7 +159,7 @@ export function Jobs() {
     return filtered.sort((a, b) =>
       sort === 'score' ? b.score - a.score : a.job.postedHours - b.job.postedHours
     )
-  }, [tab, filters, sort, candidate])
+  }, [tab, filters, sort, candidate, postedSince])
 
   const counts = useMemo(() => {
     const base = jobs
@@ -171,8 +180,8 @@ export function Jobs() {
   }, [candidate, filters.excludeOutsource])
 
   const selected = rows.find((r) => r.job.id === selectedId)?.job ?? null
-  // 并排显示详情时，表格空间变小，先收起信息量最低的两列
-  const cols = wide && selected ? columns.filter((c) => c !== 'source' && c !== 'posted') : columns
+  // 并排显示详情时表格变窄，只收起渠道列；发布时间是判断「值不值得点开」的关键信息，任何宽度下都留
+  const cols = wide && selected ? columns.filter((c) => c !== 'source') : columns
   const filterCount = activeFilterCount(filters)
   /** 渠道 / 岗位方向不生成 chip，由两个下拉自己显示，这里只用于判断是否已有筛选 */
   const facetActive = filters.sourceIds.length + filters.roleIds.length > 0
@@ -201,15 +210,10 @@ export function Jobs() {
       label: t('jobs.shipChipScore', { n: filters.minScore }),
       onClear: () => setFilters((f) => ({ ...f, minScore: 0 }))
     })
-  if (filters.postedWithin > 0)
+  if (filters.postedPreset !== 'any')
     chips.push({
-      label:
-        filters.postedWithin === 24
-          ? t('filters.posted24')
-          : filters.postedWithin === 72
-            ? t('filters.posted72')
-            : t('filters.posted168'),
-      onClear: () => setFilters((f) => ({ ...f, postedWithin: 0 }))
+      label: t(postedOption(filters.postedPreset).labelKey),
+      onClear: () => setFilters((f) => ({ ...f, postedPreset: 'any' }))
     })
   if (filters.excludeOutsource)
     chips.push({
@@ -279,6 +283,39 @@ export function Jobs() {
           />
 
           <div className="ml-auto flex items-center gap-1.5">
+            {/*
+              发布时间快捷筛选。
+              按钮上直接写当前档位（默认「发布时间」），点开一点即中，
+              不为了省地方缩成一个看不出含义的图标。
+            */}
+            <Popover
+              closeOnItemClick
+              trigger={({ toggle }) => (
+                <Button
+                  variant={filters.postedPreset === 'any' ? 'ghost' : 'subtle'}
+                  size="sm"
+                  className="gap-1.5"
+                  onClick={toggle}
+                >
+                  <Clock size={12} strokeWidth={1.8} />
+                  {filters.postedPreset === 'any'
+                    ? t('filters.posted')
+                    : t(postedOption(filters.postedPreset).labelKey)}
+                </Button>
+              )}
+            >
+              <MenuLabel>{t('filters.posted')}</MenuLabel>
+              {POSTED_OPTIONS.map((o) => (
+                <MenuItem
+                  key={o.value}
+                  selected={filters.postedPreset === o.value}
+                  onClick={() => setFilters((f) => ({ ...f, postedPreset: o.value }))}
+                >
+                  {t(o.labelKey)}
+                </MenuItem>
+              ))}
+            </Popover>
+
             <div className="relative">
               <Search
                 size={12}
@@ -462,7 +499,7 @@ export function Jobs() {
 
         {/* 表格 */}
         <div className="min-h-0 flex-1 overflow-auto">
-          <table className="w-full min-w-[720px] table-fixed border-collapse text-[12px]">
+          <table className="w-full min-w-[764px] table-fixed border-collapse text-[12px]">
             <thead className="sticky top-0 z-10 bg-bg/95 backdrop-blur">
               <tr className="border-b border-line text-left text-[10.5px] text-fg-subtle">
                 <th className="w-9 py-2 pl-4 pr-1 font-normal">
@@ -493,9 +530,8 @@ export function Jobs() {
                 {cols.includes('source') ? (
                   <th className="w-[84px] px-2 font-normal">{t(allColumns.source)}</th>
                 ) : null}
-                {cols.includes('posted') ? (
-                  <th className="w-[60px] px-2 font-normal">{t(allColumns.posted)}</th>
-                ) : null}
+                {/* 发布时间固定展示，不进列开关：判断一条岗位还值不值得看，先看它多久之前发的 */}
+                <th className="w-[104px] px-2 font-normal">{t('jobs.colPosted')}</th>
                 <th className="w-8 pr-4" />
               </tr>
             </thead>
@@ -600,11 +636,12 @@ export function Jobs() {
                         <span className="truncate text-[11px] text-fg-subtle">{job.sourceName}</span>
                       </td>
                     ) : null}
-                    {cols.includes('posted') ? (
-                      <td className="whitespace-nowrap px-2 text-[10.5px] text-fg-subtle">
-                        {relativeLabel(lang, job.postedAt)}
-                      </td>
-                    ) : null}
+                    <td
+                      className="whitespace-nowrap px-2 text-[10.5px] text-fg-subtle"
+                      title={fullLabel(lang, job.postedAt)}
+                    >
+                      {postedLabel(lang, job.postedAt)}
+                    </td>
                     <td className="pr-3" />
                   </tr>
                 )

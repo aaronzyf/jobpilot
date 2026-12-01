@@ -282,7 +282,13 @@ export interface JobViewFilter {
   region?: 'all' | 'cn' | 'global'
   employment?: 'all' | 'fulltime' | 'contract'
   minScore?: number
-  postedWithin?: number
+  /**
+   * 发布时间下界（ISO 时间点），null / 缺省表示不限。
+   *
+   * 传绝对时间而不是「最近 N 小时」：界面上的「今天」按本地自然日算，
+   * 边界一旦在渲染层确定，这层只做比较，不必知道用户在哪个时区。
+   */
+  postedSince?: string
   keyword?: string
   excludeOutsource?: boolean
   visa?: boolean

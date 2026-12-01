@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { RotateCcw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Input, Select } from '@/components/ui/form'
+import { Input } from '@/components/ui/form'
 import { Sheet } from '@/components/ui/overlay'
 import { Checkbox } from '@/components/ui/switch'
 import { useT } from '@/i18n'
+import { POSTED_OPTIONS, type PostedPreset } from '@/lib/posted'
 import type { Candidate } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
@@ -15,7 +16,8 @@ export interface Filters {
   region: 'all' | 'cn' | 'global'
   employment: 'all' | 'fulltime' | 'contract'
   minScore: number
-  postedWithin: 0 | 24 | 72 | 168
+  /** 发布时间档位：按本地自然日，不是滚动小时数 */
+  postedPreset: PostedPreset
   keyword: string
   excludeOutsource: boolean
   visa: boolean
@@ -30,7 +32,7 @@ export const defaultFilters: Filters = {
   region: 'all',
   employment: 'all',
   minScore: 0,
-  postedWithin: 0,
+  postedPreset: 'any',
   keyword: '',
   excludeOutsource: true,
   visa: false,
@@ -44,7 +46,7 @@ export function activeFilterCount(f: Filters): number {
   if (f.region !== 'all') n += 1
   if (f.employment !== 'all') n += 1
   if (f.minScore > 0) n += 1
-  if (f.postedWithin > 0) n += 1
+  if (f.postedPreset !== 'any') n += 1
   if (f.keyword.trim()) n += 1
   if (f.excludeOutsource) n += 1
   if (f.visa) n += 1
@@ -219,21 +221,18 @@ export function FilterSheet({
         </div>
       </Group>
 
-      <Group title={t('filters.posted')}>
-        <Select
-          value={String(draft.postedWithin)}
-          onChange={(e) =>
-            setDraft((d) => ({
-              ...d,
-              postedWithin: Number(e.target.value) as Filters['postedWithin']
-            }))
-          }
-        >
-          <option value="0">{t('filters.postedUnlimited')}</option>
-          <option value="24">{t('filters.posted24')}</option>
-          <option value="72">{t('filters.posted72')}</option>
-          <option value="168">{t('filters.posted168')}</option>
-        </Select>
+      <Group title={t('filters.posted')} hint={t('filters.postedHint')}>
+        <div className="flex flex-wrap gap-1.5">
+          {POSTED_OPTIONS.map((o) => (
+            <Chip
+              key={o.value}
+              active={draft.postedPreset === o.value}
+              onClick={() => setDraft((d) => ({ ...d, postedPreset: o.value }))}
+            >
+              {t(o.labelKey)}
+            </Chip>
+          ))}
+        </div>
       </Group>
 
       <Group title={t('filters.keywords')} hint={t('filters.keywordsHint')}>

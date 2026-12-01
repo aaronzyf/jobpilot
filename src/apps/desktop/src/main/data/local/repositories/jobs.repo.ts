@@ -38,10 +38,9 @@ export function queryJobs(handle: DatabaseHandle, filter?: JobQuery): JobRow[] {
       conds.push(eq(schema.jobs.employmentType, filter.employment))
     }
     if (filter.visa) conds.push(eq(schema.jobs.companyVisa, true))
-    if (filter.postedWithin && filter.postedWithin > 0) {
-      conds.push(
-        gte(schema.jobs.postedAt, new Date(Date.now() - filter.postedWithin * 3_600_000))
-      )
+    // 下界由渲染层按本地日历算好再传进来（「今天」= 今天 0 点），这一层不猜时区
+    if (filter.postedSince) {
+      conds.push(gte(schema.jobs.postedAt, new Date(filter.postedSince)))
     }
     if (filter.excludeOutsource) {
       conds.push(

@@ -9,7 +9,7 @@ import { useI18n } from '@/i18n'
 import type { JobAnalysisResult } from '@core'
 import type { Candidate, Job } from '@/lib/types'
 import { scoreFor, verdictFor } from '@/lib/match'
-import { channelMeta, employmentMeta, relativeLabel, verdictMeta, workModeMeta } from '@/lib/meta'
+import { channelMeta, employmentMeta, postedLabel, verdictMeta, workModeMeta } from '@/lib/meta'
 import { cn } from '@/lib/utils'
 
 export function JobDetail({
@@ -50,7 +50,8 @@ export function JobDetail({
           <div className="min-w-0 flex-1">
             <h2 className="text-[13.5px] font-medium leading-snug text-fg">{job.title}</h2>
             <div className="mt-0.5 truncate text-[11px] text-fg-subtle">
-              {job.company} · {job.city} · {t('jobDetail.postedAt', { date: relativeLabel(lang, job.postedAt) })}
+              {job.company} · {job.city} ·{' '}
+              {t('jobDetail.postedAt', { date: postedLabel(lang, job.postedAt) })}
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-0.5">
