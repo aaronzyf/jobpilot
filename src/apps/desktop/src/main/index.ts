@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import type { AppInfo, LlmMode } from '@core'
 import * as account from './account/service'
-import { closeStore, databaseTarget, initStore } from './data'
+import { closeStore, databaseTarget, initStore, localHandle, store } from './data'
 import { registerDataChannels } from './ipc/data-channels'
 import { registerResumeChannels } from './ipc/resume-channels'
 import { registerStorageChannels } from './ipc/storage-channels'
@@ -11,6 +11,7 @@ import { clearEntries, isEnabled, listEntries, setEnabled, subscribe } from './d
 import { emit, registerInvoke, registerSend } from './ipc'
 import { backupDatabase, openDataDir, saveText } from './files'
 import { startMatching, stopMatching } from './matching/engine'
+import { syncSources } from './sources/sync'
 
 const isMac = process.platform === 'darwin'
 
@@ -337,6 +338,8 @@ void app.whenReady().then(() => {
 
   // 数据库先就绪：窗口一打开就要渲染数据，晚于 createWindow 会闪一帧空列表
   initStore()
+  // 渠道注册表镜像进库：新渠道随代码上线后不必再改种子数据
+  if (store().mode === 'local') syncSources(localHandle())
   // 账号模块要读写会话（在本地库里），必须等库就绪；续期回调也在这里挂上
   account.initAccount()
   registerIpc()

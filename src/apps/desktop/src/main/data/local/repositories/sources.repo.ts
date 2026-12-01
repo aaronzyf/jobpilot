@@ -32,3 +32,34 @@ export function setSourceRuntime(
     .where(eq(schema.sources.id, id))
     .run()
 }
+
+/**
+ * 写渠道的运行态：上次运行时间、下次计划、游标、已发现数。
+ *
+ * 与 setSourceRuntime 分开：那两个字段（enabled / interval）是用户设置的，
+ * 这几个是抓取结果，混在一个函数里会让「用户改设置」和「程序跑完一轮」
+ * 两条路径互相覆盖对方的写入。
+ */
+export function setSourceRunState(
+  handle: DatabaseHandle,
+  id: string,
+  patch: {
+    lastRunAt?: Date
+    nextRunAt?: Date | null
+    state?: 'ok' | 'running' | 'error' | 'paused'
+    cursor?: string | null
+    foundCount?: number
+  }
+): void {
+  handle.db
+    .update(schema.sources)
+    .set({
+      ...(patch.lastRunAt === undefined ? {} : { lastRunAt: patch.lastRunAt }),
+      ...(patch.nextRunAt === undefined ? {} : { nextRunAt: patch.nextRunAt }),
+      ...(patch.state === undefined ? {} : { state: patch.state }),
+      ...(patch.cursor === undefined ? {} : { cursor: patch.cursor }),
+      ...(patch.foundCount === undefined ? {} : { foundCount: patch.foundCount })
+    })
+    .where(eq(schema.sources.id, id))
+    .run()
+}

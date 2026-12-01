@@ -1,5 +1,5 @@
 import { and, eq, gte, inArray, like, lt, notLike, or, sql, type SQL } from 'drizzle-orm'
-import type { JobViewFilter } from '@core'
+import type { JobViewFilter, NormalizedJob, Region } from '@core'
 import type { DatabaseHandle } from '../index'
 import { schema } from '../index'
 
@@ -145,4 +145,140 @@ export function setBookmark(handle: DatabaseHandle, jobId: string, saved: boolea
   } else {
     db.delete(schema.jobBookmarks).where(eq(schema.jobBookmarks.jobId, jobId)).run()
   }
+}
+
+// ---------------------------------------------------------------- 采集写入
+
+export interface UpsertStat {
+  inserted: number
+  updated: number
+  unchanged: number
+}
+
+/** 公司名 → 色相。只求稳定（同名同色），不求均匀分布 */
+function hueOf(name: string): number {
+  let h = 0
+  for (const ch of name) h = (h * 31 + (ch.codePointAt(0) ?? 0)) % 360
+  return h
+}
+
+/** 归一结果 → 岗位行。抽取不到的可选字段一律落成空值/空串，不让 NULL 漏进 NOT NULL 列 */
+function toJobRow(job: NormalizedJob, region: Region, at: number): typeof schema.jobs.$inferInsert {
+  return {
+    id: job.externalId ? `${job.sourceId}:${job.externalId}` : crypto.randomUUID(),
+    sourceId: job.sourceId,
+    externalId: job.externalId,
+    company: job.company || '未知公司',
+    companyHue: hueOf(job.company || job.sourceId),
+    title: job.title || '（无标题）',
+    city: job.city ?? '',
+    country: job.country ?? '',
+    workMode: job.remoteType ?? 'onsite',
+    employmentType: job.employmentType ?? 'fulltime',
+    salaryText: job.salaryText ?? '',
+    salaryMin: job.salaryMin ?? null,
+    salaryMax: job.salaryMax ?? null,
+    salaryCurrency: job.salaryCurrency ?? null,
+    region,
+    submitChannel: job.submitChannel ?? 'manual',
+    postedAt: job.postedAt ?? new Date(at),
+    discoveredAt: new Date(at),
+    tags: job.tags ?? [],
+    jdSummary: job.jdSummary ?? '',
+    responsibilities: job.responsibilities ?? [],
+    requirements: job.requirements ?? [],
+    contactEmail: job.contactEmails?.[0] ?? null,
+    status: 'open',
+    createdAt: new Date(at)
+  }
+}
+
+/**
+ * 按 (sourceId, externalId) 写入岗位。
+ *
+ * 用「先查再决定 insert/update/跳过」而不是一条 upsert：需要区分「新发现」
+ * 与「帖子被编辑过」，渠道面板上这两个数字含义不同，混成一个「写入 N 条」
+ * 会让人误以为每次刷新都在发现新岗位。
+ *
+ * id 用 `sourceId:externalId` 拼接而不是随机 UUID：这样重跑同一轮采集
+ * 不会因为 id 变了而留下孤儿分数行（job_scores 以 jobId 为外键）。
+ */
+export function upsertJobsFromSource(
+  handle: DatabaseHandle,
+  region: Region,
+  jobs: NormalizedJob[],
+  at: number
+): UpsertStat {
+  const { db } = handle
+  const stat: UpsertStat = { inserted: 0, updated: 0, unchanged: 0 }
+
+  for (const job of jobs) {
+    const row = toJobRow(job, region, at)
+    const existing = db
+      .select()
+      .from(schema.jobs)
+      .where(
+        and(eq(schema.jobs.sourceId, job.sourceId), eq(schema.jobs.externalId, job.externalId))
+      )
+      .get()
+
+    if (!existing) {
+      db.insert(schema.jobs).values(row).run()
+      stat.inserted += 1
+      continue
+    }
+
+    // 「有没有变」只看会被抽取改写的字段。discoveredAt / createdAt 不参与判断，
+    // 否则每轮都算更新。
+    const same =
+      existing.title === row.title &&
+      existing.company === row.company &&
+      existing.salaryText === row.salaryText &&
+      existing.city === row.city &&
+      existing.jdSummary === row.jdSummary &&
+      existing.workMode === row.workMode &&
+      JSON.stringify(existing.tags) === JSON.stringify(row.tags)
+
+    if (same) {
+      stat.unchanged += 1
+      continue
+    }
+
+    db.update(schema.jobs)
+      .set({
+        company: row.company,
+        companyHue: row.companyHue,
+        title: row.title,
+        city: row.city,
+        country: row.country,
+        workMode: row.workMode,
+        employmentType: row.employmentType,
+        salaryText: row.salaryText,
+        salaryMin: row.salaryMin,
+        salaryMax: row.salaryMax,
+        salaryCurrency: row.salaryCurrency,
+        submitChannel: row.submitChannel,
+        postedAt: row.postedAt,
+        tags: row.tags,
+        jdSummary: row.jdSummary,
+        responsibilities: row.responsibilities,
+        requirements: row.requirements,
+        contactEmail: row.contactEmail
+      })
+      .where(eq(schema.jobs.id, existing.id))
+      .run()
+    stat.updated += 1
+  }
+
+  return stat
+}
+
+/** 某渠道已入库的岗位数，用于渠道面板的「已发现」 */
+export function countJobsOfSource(handle: DatabaseHandle, sourceId: string): number {
+  const row = handle.db
+    .select({ n: sql<number>`count(*)` })
+    .from(schema.jobs)
+    .where(eq(schema.jobs.sourceId, sourceId))
+    .get()
+  return row?.n ?? 0
 }

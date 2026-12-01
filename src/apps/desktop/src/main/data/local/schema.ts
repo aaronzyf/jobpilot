@@ -1,4 +1,4 @@
-import { index, integer, primaryKey, sqliteTable, text } from 'drizzle-orm/sqlite-core'
+import { index, integer, primaryKey, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core'
 import type {
   ApplicationStatus,
   CommStage,
@@ -170,8 +170,41 @@ export const sources = sqliteTable('sources', {
   /** 能力声明。列表/详情/投递方式由适配器上报，UI 只读 */
   capabilities: text('capabilities', { mode: 'json' }).$type<string[]>().notNull(),
   enabled: integer('enabled', { mode: 'boolean' }).notNull().default(true),
-  sort: integer('sort').notNull().default(0)
+  sort: integer('sort').notNull().default(0),
+  /**
+   * 抓取游标：该渠道已见过的最大 external_id。
+   *
+   * 与 lastRunAt 分开存：断点续爬要靠「上次看到哪一条」，而不是「上次什么时候跑的」。
+   * 时间戳无法区分「这一轮没新帖」和「这一轮漏了帖」。
+   */
+  cursor: text('cursor')
 })
+
+/**
+ * 渠道原文（证据层）。
+ *
+ * 与 jobs 分开的核心理由：抽取规则一定会改，原文却不可重建——帖子会被编辑、被删、
+ * 会被作者关闭。先落原文再落抽取产物，规则升级时可以对着原文重跑，不必重新抓；
+ * 抓不到了也还能复盘「当时这条信息是怎么被理解成那个岗位的」。
+ *
+ * 主键用 (source_id, external_id)：这是渠道内的唯一标识，与 jobs 的去重键一致。
+ */
+export const rawPosts = sqliteTable(
+  'raw_posts',
+  {
+    sourceId: text('source_id')
+      .notNull()
+      .references(() => sources.id, { onDelete: 'cascade' }),
+    externalId: text('external_id').notNull(),
+    url: text('url').notNull().default(''),
+    title: text('title').notNull().default(''),
+    body: text('body').notNull().default(''),
+    fetchedAt: integer('fetched_at', { mode: 'timestamp_ms' }).notNull(),
+    /** 最近一次从这个原文抽取出岗位的时间；重跑抽取时据此判断是否需要更新 */
+    extractedAt: integer('extracted_at', { mode: 'timestamp_ms' })
+  },
+  (t) => [primaryKey({ columns: [t.sourceId, t.externalId] })]
+)
 
 // ---------------------------------------------------------------- 岗位（池）
 
@@ -219,7 +252,10 @@ export const jobs = sqliteTable(
   (t) => [
     index('idx_jobs_posted_at').on(t.postedAt),
     index('idx_jobs_source').on(t.sourceId),
-    index('idx_jobs_company').on(t.company)
+    index('idx_jobs_company').on(t.company),
+    // 采集去重键：同一渠道的同一条帖子只能有一行。external_id 为空的旧种子数据
+    // 不受约束（SQLite 的唯一索引不比较 NULL），正好给没有渠道 id 的样本留了口子。
+    uniqueIndex('idx_jobs_source_external').on(t.sourceId, t.externalId)
   ]
 )
 

@@ -10,6 +10,8 @@ import type {
   ApplicationStatus,
   CandidateProfilePatch,
   InterviewStatus,
+  NormalizedJob,
+  RawSourcePost,
   RemoteType,
   Verdict
 } from '../domain/types'
@@ -90,6 +92,13 @@ export interface StoreReader {
   /** 渠道配置值：键由渠道自己的表单声明，端口不认字段含义 */
   sourceConfig(sourceId: string): Promise<SourceConfigValues>
   /**
+   * 渠道的抓取游标（上次见到的最后一条）。
+   *
+   * 单独开一个读方法而不是塞进快照：采集任务在后台跑，拿整份快照只为读一个字符串
+   * 会把岗位页要用的全部数据也一起组装出来。
+   */
+  sourceCursor(sourceId: string): Promise<string | null>
+  /**
    * 后台匹配的输入：启用中的档案、在架岗位、以及已打过分的主键对。
    * 分数是本地算的（将来换 LLM 也由客户端发起），所以读输入与写结果都要经端口。
    */
@@ -169,9 +178,37 @@ export interface StoreWriter {
     scores: MatchScoreDraft[]
     runs: Record<string, MatchRunDraft>
   }): Promise<Record<string, MatchRunView>>
+  /**
+   * 写入一轮采集结果。
+   *
+   * 整轮一次提交而不是逐条写：一次抓取通常是几十条，逐条一个请求会把一轮变成
+   * 几十次往返，中途失败还会留下「抓了一半」的状态，游标该不该前移说不清。
+   */
+  ingestJobs(input: IngestInput): Promise<IngestResult>
 }
 
 /** 端口本身：读写合一，外加一个只读的落点标记，供状态栏与设置页展示 */
+/** 一轮采集的产物。原文与抽取结果一起提交，避免半轮数据落库 */
+export interface IngestInput {
+  sourceId: string
+  jobs: NormalizedJob[]
+  raws: RawSourcePost[]
+  /** 本轮时间；同时作为原文的 fetchedAt 与渠道的 lastRunAt */
+  at: number
+  /** 本轮之后的游标，通常是本轮见到的最小 externalId 之前的位置 */
+  cursor?: string
+}
+
+export interface IngestResult {
+  inserted: number
+  /** 已存在但内容有变化（薪资改了、帖子被编辑过）的条数 */
+  updated: number
+  /** 已存在且内容一致，本次什么都没写 */
+  unchanged: number
+  /** 本轮结束后的游标，界面与下一轮都用它 */
+  cursor: string | null
+}
+
 export interface StorePort extends StoreReader, StoreWriter {
   readonly mode: StorageMode
 }

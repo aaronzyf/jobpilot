@@ -3,6 +3,7 @@ import type { DatabaseHandle } from './index'
 import { toMatchRunViews } from './mappers'
 import {
   bumpRevision,
+  getSource,
   insertJobScore,
   listEnabledCandidates,
   listJobScores,
@@ -12,6 +13,7 @@ import {
 } from './repositories'
 import * as read from './services/read.service'
 import * as write from './services/write.service'
+import { ingest } from './services/ingest.service'
 
 /**
  * 本地实现：SQLite。
@@ -32,6 +34,7 @@ export function createLocalStore(handle: DatabaseHandle): StorePort {
     resume: async (candidateId) => read.readResume(handle, candidateId),
     conversation: async (conversationId) => read.readConversation(handle, conversationId),
     sourceConfig: async (sourceId) => read.readSourceConfig(handle, sourceId),
+    sourceCursor: async (sourceId) => getSource(handle, sourceId)?.cursor ?? null,
 
     markConversationRead: async ({ query, conversationId }) =>
       write.markRead(handle, query, conversationId),
@@ -76,6 +79,8 @@ export function createLocalStore(handle: DatabaseHandle): StorePort {
       })),
       scoredKeys: listJobScores(handle).map((s) => `${s.jobId}|${s.candidateId}`)
     }),
+
+    ingestJobs: async (input) => ingest(handle, input),
 
     saveMatchRun: async ({ at, model, scores, runs }) => {
       // 一轮扫描的结果整批落库：中途失败宁可整轮不算，也不要留下半轮分数

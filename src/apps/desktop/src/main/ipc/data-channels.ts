@@ -9,7 +9,9 @@ import type {
 import { requestMatching } from '../matching/engine'
 import { getLlmSettings, setLlmSettings } from '../settings/llm'
 import { probeLlm } from '../settings/llmProbe'
+import { sourceOf } from '@core'
 import { store } from '../data'
+import { collectSource } from '../sources/collector'
 import { registerInvoke } from './registry'
 
 /**
@@ -251,6 +253,39 @@ export function registerDataChannels(): void {
     const values = configValuesOf(payload.values)
     if (!values) return store().load(query)
     return store().setSourceConfig({ query, sourceId: payload.sourceId, values })
+  })
+
+  registerInvoke('source:refresh', async (_e, payload) => {
+    const single = payload && typeof payload.sourceId === 'string' ? payload.sourceId : undefined
+
+    // 不指定渠道时跑「已启用且真的注册过适配器」的那些：种子里还有 BOSS / LinkedIn
+    // 这类占位行，它们没有适配器，跑起来只会得到一条「未注册」的失败记录。
+    const sourceIds = single
+      ? [single]
+      : (await store().snapshot()).sources
+          .filter((s) => s.enabled && sourceOf(s.id))
+          .map((s) => s.id)
+
+    const outcomes = []
+    // 串行而不是并发：这几个渠道多数要打同一个站点的接口，并发不省时间，
+    // 只会把限流一起触发
+    for (const sourceId of sourceIds) {
+      const outcome = await collectSource(sourceId)
+      outcomes.push({
+        sourceId: outcome.sourceId,
+        ok: outcome.ok,
+        inserted: outcome.inserted,
+        updated: outcome.updated,
+        unchanged: outcome.unchanged,
+        ...(outcome.error ? { error: outcome.error } : {})
+      })
+    }
+
+    return {
+      outcomes,
+      inserted: outcomes.reduce((n, o) => n + o.inserted, 0),
+      updated: outcomes.reduce((n, o) => n + o.updated, 0)
+    }
   })
 
   registerInvoke('db:set-source-enabled', (_e, payload) => {

@@ -26,6 +26,22 @@ import type { MigrationProgress, MigrationResult } from '../storage/migration'
  */
 
 /** 请求-响应通道 */
+/** 一轮采集的结果。失败时 error 有值，计数保持 0 */
+export interface SourceRefreshResult {
+  /** 本次涉及的所有渠道各自的结果 */
+  outcomes: {
+    sourceId: string
+    ok: boolean
+    inserted: number
+    updated: number
+    unchanged: number
+    error?: string
+  }[]
+  /** 汇总，省得界面自己加起来 */
+  inserted: number
+  updated: number
+}
+
 export interface InvokeContract {
   /** 内置服务登录态与账号：只读本机，不发网络请求，离线也必须可用 */
   'auth:status': {
@@ -222,6 +238,17 @@ export interface InvokeContract {
   'db:reset': {
     req: ViewQuery
     res: LoadResult
+  }
+  /**
+   * 立即抓取渠道。
+   *
+   * 不传 sourceId 表示跑所有启用的渠道。返回的是本轮统计而不是整份视图，
+   * 界面拿它显示「新发现 N 条」，随后自己再拉一次当前页即可——采集可能跑几十秒，
+   * 让它顺带回传视图会让一个请求承担两件不同的事。
+   */
+  'source:refresh': {
+    req: { sourceId?: string }
+    res: SourceRefreshResult
   }
   /** 渠道配置：表单里的字段值，键由渠道自己的表单声明决定 */
   'db:get-source-config': {

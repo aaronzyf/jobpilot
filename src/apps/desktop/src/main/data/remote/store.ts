@@ -30,6 +30,20 @@ export function createRemoteStore(client: ApiClient): StorePort {
   return {
     mode: 'cloud',
 
+    /**
+     * 云端模式暂不支持采集。
+     *
+     * 采集要写原文与岗位两张表，而云端数据平面的写入接口（V2 契约里的 /raw-posts 与
+     * /jobs）还没实现。与其在这里拼一个半截请求，不如明确拒绝——界面会按 rejected
+     * 提示「切回本地存储后再抓」。
+     */
+    // 云端不落采集游标：采集只在本地库上跑，见 ingestJobs
+    sourceCursor: async () => null,
+
+    ingestJobs: async () => {
+      throw new StoreError('rejected', '云端存储模式下暂不支持渠道采集')
+    },
+
     snapshot: () => client.request('GET', '/snapshot'),
 
     load: (query: ViewQuery) =>
