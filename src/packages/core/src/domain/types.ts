@@ -1,3 +1,5 @@
+import type { ThrottlePolicy } from '../source/throttle'
+
 export type Region = 'cn' | 'global'
 export type EmploymentType = 'fulltime' | 'parttime' | 'intern' | 'contract'
 export type RemoteType = 'remote' | 'hybrid' | 'onsite'
@@ -31,8 +33,16 @@ export interface SourceMeta {
     apply: SubmitChannel | 'none'
   }
   defaults: {
+    /** 计划频率：多久跑一轮。是排期，不是闸门，手动刷新可以突破 */
     refreshIntervalMin: number
     maxItemsPerRun: number
+    /**
+     * 抓取节流参数。只声明在乎的项，其余走 DEFAULT_THROTTLE。
+     *
+     * 与 refreshIntervalMin 的分工：那个是「正常情况下多久跑一次」，这个是
+     * 「无论如何不许比这更密」外加失败退避。限流紧的站点必须自己声明。
+     */
+    throttle?: Partial<ThrottlePolicy>
   }
 }
 

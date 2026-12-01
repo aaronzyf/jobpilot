@@ -37,6 +37,15 @@ export interface SourceRefreshResult {
     updated: number
     unchanged: number
     error?: string
+    /**
+     * 被节流拦下、**没有出网**。与 ok=false 分开：失败是「试了但没成」，
+     * 跳过是「压根没试」。界面上前者要说错误原因，后者只需说还要等多久。
+     */
+    skipped?: boolean
+    /** 跳过时要等多久，仅 skipped 时有值 */
+    retryAfterMs?: number
+    /** 跳过的成因：站点限流 / 本地退避 / 刚抓过 */
+    reason?: 'rate_limited' | 'backoff' | 'interval'
   }[]
   /** 汇总，省得界面自己加起来 */
   inserted: number

@@ -278,7 +278,16 @@ export function registerDataChannels(): void {
         inserted: outcome.inserted,
         updated: outcome.updated,
         unchanged: outcome.unchanged,
-        ...(outcome.error ? { error: outcome.error } : {})
+        ...(outcome.error ? { error: outcome.error } : {}),
+        // 跳过要单独透传：渲染层拿 retryAfterMs 生成「还需等待 X」，
+        // 比把中文文案从主进程塞过去更能配合界面语言
+        ...(outcome.skipped
+          ? {
+              skipped: true,
+              ...(outcome.retryAfterMs ? { retryAfterMs: outcome.retryAfterMs } : {}),
+              ...(outcome.reason ? { reason: outcome.reason } : {})
+            }
+          : {})
       })
     }
 

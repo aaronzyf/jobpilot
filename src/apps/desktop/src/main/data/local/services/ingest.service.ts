@@ -1,4 +1,4 @@
-import type { IngestInput, IngestResult } from '@core'
+import type { IngestInput, IngestResult, ThrottleState } from '@core'
 import type { DatabaseHandle } from '../index'
 import {
   bumpRevision,
@@ -57,7 +57,51 @@ export function markSourceRunning(handle: DatabaseHandle, sourceId: string): voi
   setSourceRunState(handle, sourceId, { state: 'running' })
 }
 
-/** 抓取失败：只改状态，不动 lastRunAt——「上次成功」比「上次尝试」更有信息量 */
-export function markSourceFailed(handle: DatabaseHandle, sourceId: string): void {
-  setSourceRunState(handle, sourceId, { state: 'error' })
+/**
+ * 读节流运行态。
+ *
+ * 时间戳在这里统一转成毫秒数：节流判定是纯函数，不该认识 Date 对象，
+ * 否则测「4 小时冷却」还得造 Date 并考虑时区。
+ */
+export function readSourceThrottle(handle: DatabaseHandle, sourceId: string): ThrottleState {
+  const row = getSource(handle, sourceId)
+  if (!row) throw new Error(`渠道不存在：${sourceId}`)
+  return {
+    lastRunAt: row.lastRunAt?.getTime() ?? null,
+    cooldownUntil: row.cooldownUntil?.getTime() ?? null,
+    cooldownReason: row.cooldownReason ?? null,
+    failStreak: row.failStreak
+  }
+}
+
+/**
+ * 抓取失败：改状态 + 记冷却。
+ *
+ * 不动 lastRunAt——「上次成功」比「上次尝试」更有信息量，连续失败时前者
+ * 才能告诉你数据到底有多旧。
+ */
+export function markSourceFailed(
+  handle: DatabaseHandle,
+  sourceId: string,
+  cooldown?: Pick<ThrottleState, 'cooldownUntil' | 'cooldownReason' | 'failStreak'>
+): void {
+  setSourceRunState(handle, sourceId, {
+    state: 'error',
+    ...(cooldown
+      ? {
+          cooldownUntil: cooldown.cooldownUntil === null ? null : new Date(cooldown.cooldownUntil),
+          cooldownReason: cooldown.cooldownReason,
+          failStreak: cooldown.failStreak
+        }
+      : {})
+  })
+}
+
+/** 抓取成功：清冷却与失败计数 */
+export function markSourceSucceeded(handle: DatabaseHandle, sourceId: string): void {
+  setSourceRunState(handle, sourceId, {
+    cooldownUntil: null,
+    cooldownReason: null,
+    failStreak: 0
+  })
 }

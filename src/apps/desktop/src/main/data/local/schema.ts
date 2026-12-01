@@ -19,7 +19,8 @@ import type {
   SubmitChannel,
   Verdict,
   JobAnalysisResult,
-  JobAnalysisStatus
+  JobAnalysisStatus,
+  ThrottleReason
 } from '@core'
 
 // 表结构即契约：列名 snake_case（给 SQL 看），TS 字段 camelCase（给代码看）。
@@ -179,7 +180,20 @@ export const sources = sqliteTable('sources', {
    * 与 lastRunAt 分开存：断点续爬要靠「上次看到哪一条」，而不是「上次什么时候跑的」。
    * 时间戳无法区分「这一轮没新帖」和「这一轮漏了帖」。
    */
-  cursor: text('cursor')
+  cursor: text('cursor'),
+  /**
+   * 冷却截止时刻：这段时间内任何刷新都不出网。
+   *
+   * 与 nextRunAt 分开存，两者语义完全不同：nextRunAt 是「计划下次何时跑」，
+   * 由用户设的频率推出来；cooldownUntil 是「不许跑」，由站点限流或连续失败推出来。
+   * 混用一个字段会让界面把「被限流锁住 4 小时」显示成「计划 4 小时后刷新」，
+   * 用户以为等一会儿就会自动跑，其实是撞了墙。
+   */
+  cooldownUntil: integer('cooldown_until', { mode: 'timestamp_ms' }),
+  /** 冷却成因：区分「站点让等」和「我们在退避」，前者只能等，后者值得查日志 */
+  cooldownReason: text('cooldown_reason').$type<ThrottleReason>(),
+  /** 连续失败次数。成功清零，退避时长按它取 2 的幂 */
+  failStreak: integer('fail_streak').notNull().default(0)
 })
 
 /**

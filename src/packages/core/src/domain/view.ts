@@ -187,6 +187,13 @@ export interface SourceView {
   account: string
   enabled: boolean
   capabilities: string[]
+  /**
+   * 冷却截止时刻与成因。与 state 正交：state 说「上一轮结果如何」，
+   * 冷却说「现在能不能再跑」。两者不合并——冷却期间 state 仍然是 error，
+   * 但界面该显示「限流冷却中，还需 3 小时」而不是干巴巴的「抓取失败」。
+   */
+  cooldownUntil: string | null
+  cooldownReason: 'rate_limited' | 'backoff' | 'interval' | null
 }
 
 export interface ConversationView {

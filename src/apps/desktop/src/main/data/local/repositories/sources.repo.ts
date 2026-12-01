@@ -49,6 +49,9 @@ export function setSourceRunState(
     state?: 'ok' | 'running' | 'error' | 'paused'
     cursor?: string | null
     foundCount?: number
+    cooldownUntil?: Date | null
+    cooldownReason?: 'rate_limited' | 'backoff' | 'interval' | null
+    failStreak?: number
   }
 ): void {
   handle.db
@@ -58,7 +61,10 @@ export function setSourceRunState(
       ...(patch.nextRunAt === undefined ? {} : { nextRunAt: patch.nextRunAt }),
       ...(patch.state === undefined ? {} : { state: patch.state }),
       ...(patch.cursor === undefined ? {} : { cursor: patch.cursor }),
-      ...(patch.foundCount === undefined ? {} : { foundCount: patch.foundCount })
+      ...(patch.foundCount === undefined ? {} : { foundCount: patch.foundCount }),
+      ...(patch.cooldownUntil === undefined ? {} : { cooldownUntil: patch.cooldownUntil }),
+      ...(patch.cooldownReason === undefined ? {} : { cooldownReason: patch.cooldownReason }),
+      ...(patch.failStreak === undefined ? {} : { failStreak: patch.failStreak })
     })
     .where(eq(schema.sources.id, id))
     .run()

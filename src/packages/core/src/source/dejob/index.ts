@@ -326,7 +326,20 @@ export function createDejobSource(options: DejobOptions = {}): JobSource {
       capabilities: { list: true, detail: true, apply: 'manual' },
       // 站点限流很硬：429 的冷却按小时算，所以间隔放长到 2 小时一轮。
       // 上限 180 是给「首轮铺基线」留的（3 页），日常增量一页 60 条就够。
-      defaults: { refreshIntervalMin: 120, maxItemsPerRun: 180 }
+      defaults: {
+        refreshIntervalMin: 120,
+        maxItemsPerRun: 180,
+        /**
+         * DeJob 实测 429 会给 `Retry-After: 14392`（≈4 小时）。
+         *
+         * 最小间隔给到 3 分钟：它一轮只有 1 页（60 条）+ 1.5 秒翻页间隔，跑完
+         * 也就几秒，真正拉开距离靠的是「每轮 1 页」和 2 小时的排期。这里防的是
+         * 用户连点「立即刷新」——每点一次都是 60 条详情的机会。
+         *
+         * 退避从 5 分钟起步、封顶 1 小时：能连撞三次 429 说明不只是手抖。
+         */
+        throttle: { minIntervalSec: 180, backoffBaseMs: 5 * 60_000, backoffMaxMs: 60 * 60_000 }
+      }
     },
     // 列表与详情都不需要凭据；联系方式那一层需要登录，但我们不做，见文件头
     auth: { kind: 'none' },

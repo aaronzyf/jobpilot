@@ -3,11 +3,18 @@ import type {
   RawJobSummary,
   RawSourcePost,
   SourceConfigValues,
-  SourceContext
+  SourceContext,
+  ThrottleReason,
+  ThrottleState
 } from '@core'
-import { sourceOf } from '@core'
+import { describeWait, decideThrottle, failureThrottle, resolveThrottle, retryAfterOf, sourceOf } from '@core'
 import { localHandle, store } from '../data'
-import { markSourceFailed, markSourceRunning } from '../data/local/services/ingest.service'
+import {
+  markSourceFailed,
+  markSourceRunning,
+  markSourceSucceeded,
+  readSourceThrottle
+} from '../data/local/services/ingest.service'
 
 /**
  * 渠道采集器。
@@ -26,6 +33,11 @@ export interface CollectOutcome {
   /** 本轮之后的新游标，失败时为空 */
   cursor: string | null
   error?: string
+  /** 被节流拦下、没有出网。与 ok=false 不是一回事：那个是试了没成 */
+  skipped?: boolean
+  /** 跳过时要等多久 */
+  retryAfterMs?: number
+  reason?: ThrottleReason
 }
 
 /** 同一渠道不并发跑：两次抓取同时前移游标会互相覆盖，游标就失去意义了 */
@@ -88,11 +100,47 @@ export async function collectSource(sourceId: string): Promise<CollectOutcome> {
   running.add(sourceId)
   const handle = localHandle()
   const controller = new AbortController()
-  // 单项超时：卡住的请求要让这一轮失败并释放锁，否则渠道会永远停在「抓取中」
-  const timeout = setTimeout(() => controller.abort(), 2 * 60_000)
-  markSourceRunning(handle, sourceId)
+  const policy = resolveThrottle(source.meta.defaults.throttle)
+
+  // 读库失败时也要有兜底值：catch 分支会拿它算退避，不能是 undefined
+  let throttleBefore: ThrottleState = {
+    lastRunAt: null,
+    cooldownUntil: null,
+    cooldownReason: null,
+    failStreak: 0
+  }
+  let timeout: ReturnType<typeof setTimeout> | undefined
 
   try {
+    /**
+     * 节流闸门：在开销最大的动作（建连接、开浏览器）之前判断。
+     *
+     * 上游要求的等待（429 的 Retry-After）与连续失败的退避都落在这里，被拦下时
+     * **一次网络请求都不发**——否则用户连点几下就会把 4 小时的冷却越推越远，
+     * 这正是「防止拉取太频繁」要解决的原始问题，而不是只在界面上禁用按钮。
+     */
+    throttleBefore = readSourceThrottle(handle, sourceId)
+    const decision = decideThrottle(Date.now(), throttleBefore, policy)
+    if (!decision.allowed) {
+      console.log(
+        `[${sourceId}] 节流跳过（${decision.reason}）：还需等待 ${describeWait(
+          decision.retryAfterMs
+        )}`
+      )
+      return {
+        ...empty,
+        ok: false,
+        skipped: true,
+        retryAfterMs: decision.retryAfterMs,
+        reason: decision.reason,
+        error: `抓取已暂停，还需等待 ${describeWait(decision.retryAfterMs)}`
+      }
+    }
+
+    // 单项超时：卡住的请求要让这一轮失败并释放锁，否则渠道会永远停在「抓取中」
+    timeout = setTimeout(() => controller.abort(), 2 * 60_000)
+    markSourceRunning(handle, sourceId)
+
     const config = await store().sourceConfig(sourceId)
     const cursor = await store().sourceCursor(sourceId)
     const ctx = createContext(sourceId, config, controller.signal)
@@ -140,14 +188,29 @@ export async function collectSource(sourceId: string): Promise<CollectOutcome> {
         (skipped ? ` / 过滤 ${skipped}` : '')
     )
 
+    // 成功即清冷却：一次跑通足以证明渠道是通的，失败计数要从零开始
+    markSourceSucceeded(handle, sourceId)
+
     return { sourceId, ok: true, ...result }
   } catch (error) {
-    markSourceFailed(handle, sourceId)
+    /**
+     * 失败分两种：
+     * - 上游明确说了要等（429 / 503 的 Retry-After）→ 完全采信它的时长；
+     * - 说不清原因的（超时、解析错、断网）→ 本地指数退避，避免一直打。
+     * 两种都要落库：只放内存的话，重启应用就能绕过冷却，等于没有冷却。
+     */
     const message = messageOf(error)
-    console.error(`[${sourceId}] 采集失败：${message}`)
+    const next = failureThrottle(Date.now(), throttleBefore, policy, retryAfterOf(error))
+    markSourceFailed(handle, sourceId, next)
+    console.error(
+      `[${sourceId}] 采集失败：${message}（冷却 ${describeWait(
+        (next.cooldownUntil ?? 0) - Date.now()
+      )}，成因 ${next.cooldownReason}，连续失败 ${next.failStreak} 次）`
+    )
     return { ...empty, ok: false, error: message }
   } finally {
-    clearTimeout(timeout)
+    // timeout 可能是 undefined：节流跳过时根本没装定时器
+    if (timeout) clearTimeout(timeout)
     running.delete(sourceId)
   }
 }

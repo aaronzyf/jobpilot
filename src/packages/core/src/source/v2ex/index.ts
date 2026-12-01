@@ -285,7 +285,16 @@ export function createV2exSource(options: V2exOptions = {}): JobSource {
       homepage: 'https://www.v2ex.com/go/jobs',
       capabilities: { list: true, detail: true, apply: 'manual' },
       // 节点日均 1-3 帖，一小时一轮已经足够密；再快只是白烧请求
-      defaults: { refreshIntervalMin: 60, maxItemsPerRun: 50 }
+      defaults: {
+        refreshIntervalMin: 60,
+        maxItemsPerRun: 50,
+        /**
+         * V2EX 对普通请求比较宽容，但它的 `/go/jobs` 是整页 HTML，一条帖还要
+         * 再取一次详情。30 秒硬下限足够防手抖，退避封顶 10 分钟——它不像 DeJob
+         * 会把账号锁几小时，没必要把用户挡太久。
+         */
+        throttle: { minIntervalSec: 30, backoffBaseMs: 60_000, backoffMaxMs: 10 * 60_000 }
+      }
     },
     // 公开接口，不需要任何登录凭据
     auth: { kind: 'none' },

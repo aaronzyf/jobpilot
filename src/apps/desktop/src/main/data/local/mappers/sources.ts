@@ -15,6 +15,8 @@ export function toSourceViews(rows: SourceRow[]): SourceView[] {
     auth: s.auth,
     account: s.account,
     enabled: s.enabled,
-    capabilities: s.capabilities
+    capabilities: s.capabilities,
+    cooldownUntil: iso(s.cooldownUntil),
+    cooldownReason: s.cooldownReason ?? null
   }))
 }
