@@ -19,6 +19,16 @@ import { ipc } from './ipc'
  * 以后要加缓存、请求去重或换成别的传输方式，改这一层即可，页面与状态层不用动。
  */
 export const dbService = {
+  /**
+   * 订阅数据变化。
+   *
+   * 主进程只推版本号，不推数据：同一轮采集可能改几十行、一次解析只改一行，
+   * 对界面的含义都是「你手上那份过期了」。要不要重读、读哪一页，
+   * 由收到的一方按自己的查询条件决定。
+   */
+  onChanged: (cb: (revision: number) => void): (() => void) =>
+    ipc.on('db:changed', ({ revision }) => cb(revision)),
+
   /** 一次性全量快照，仅脚本 / 兼容旧调用使用 */
   snapshot: (): Promise<AppSnapshot> => ipc.call('db:snapshot'),
 

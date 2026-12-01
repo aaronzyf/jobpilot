@@ -33,6 +33,7 @@ import { useI18n } from '@/i18n'
 import type { NavKey } from '@/lib/nav'
 import { dbService } from '@/services/db'
 import { ipc } from '@/services/ipc'
+import { jobsService } from '@/services/jobs'
 import { subscribeMatchRuns } from '@/services/matching'
 import { resumeService } from '@/services/resume'
 
@@ -160,6 +161,8 @@ interface AppState {
   setSourceEnabled: (sourceId: string, enabled: boolean) => void
   /** 立即抓取渠道：返回本轮统计，随后自动刷新当前视图 */
   refreshSource: (sourceId?: string) => Promise<SourceRefreshResult | null>
+  /** 岗位解析入队：只入队不等结果，状态由主进程推送后自动刷新 */
+  analyzeJobs: (jobIds: string[]) => Promise<{ queued: number; skipped: number }>
 
   readIds: string[]
   markRead: (ids: string[]) => void
@@ -238,11 +241,44 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([])
   const [matchRuns, setMatchRuns] = useState<Record<string, MatchRunView>>({})
   const seq = useRef(0)
+  /**
+   * 本地快照对应的数据版本号。
+   *
+   * 主进程推来的事件只跟它比较：自己发起的写操作已经把新快照带回来了，
+   * 事件到达时版本号相同就跳过，不会出现「一次点击读两遍库」。
+   */
+  const revisionRef = useRef(0)
+  const reloadTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const queryRef = useRef(query)
   queryRef.current = query
 
   /** 后台匹配不受页面读影响：主进程推一轮就更新一轮摘要 */
   useEffect(() => subscribeMatchRuns((runs) => setMatchRuns((prev) => ({ ...prev, ...runs }))), [])
+
+  /**
+   * 主进程说数据变了。
+   *
+   * 不认来源：界面上的写操作、渠道采集、后台匹配、简历分析与岗位解析
+   * 最终都走同一条路。这里只做两件事——比版本号去重、合并同一批变更，
+   * 然后让当前页重读一次。
+   */
+  useEffect(() => {
+    const off = dbService.onChanged((revision) => {
+      if (revision <= revisionRef.current) return
+      if (reloadTimer.current) clearTimeout(reloadTimer.current)
+      reloadTimer.current = setTimeout(() => {
+        reloadTimer.current = null
+        setReloadKey((k) => k + 1)
+      }, 60)
+    })
+    return () => {
+      off()
+      if (reloadTimer.current) {
+        clearTimeout(reloadTimer.current)
+        reloadTimer.current = null
+      }
+    }
+  }, [])
 
   /** 账号信息只由主进程维护：启动时读一次，登录或登出后重新读一次 */
   useEffect(() => {
@@ -274,6 +310,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setSidebar(result.sidebar)
         setView(result.view)
         setMatchRuns(result.sidebar.matchRuns)
+        revisionRef.current = result.sidebar.revision
         // 空库没有档案时 activeCandidateId 是空串：若照常写回会产生新对象，
         // 触发 effect 再次读库，形成无限循环而永远停在加载态。
         const activeId = result.sidebar.activeCandidateId
@@ -294,6 +331,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (next) {
         setSidebar(next.sidebar)
         setView(next.view)
+        revisionRef.current = next.sidebar.revision
       }
     } catch (e) {
       console.error('[db]', e)
@@ -440,6 +478,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [apply]
   )
 
+  /**
+   * 岗位解析入队。
+   *
+   * 不等结果：解析在后台串行跑，每完成一条主进程就推一次版本号，
+   * 列表上的状态自己跟着变。等它返回再刷新就成了「全跑完才更新」。
+   */
+  const analyzeJobs = useCallback((jobIds: string[]) => jobsService.analyze(jobIds), [])
+
   const setSourceEnabled = useCallback(
     (sourceId: string, enabled: boolean) => {
       void apply((q) => dbService.setSourceEnabled(q, sourceId, enabled))
@@ -581,6 +627,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       saveSourceConfig,
       setSourceEnabled,
       refreshSource,
+      analyzeJobs,
       readIds,
       markRead,
       markAllRead,
@@ -629,6 +676,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     loadSourceConfig,
     saveSourceConfig,
     setSourceEnabled,
+    analyzeJobs,
     readIds,
     markRead,
     markAllRead,

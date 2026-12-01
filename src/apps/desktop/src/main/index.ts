@@ -4,12 +4,14 @@ import { join } from 'node:path'
 import type { AppInfo, LlmMode } from '@core'
 import * as account from './account/service'
 import { closeStore, databaseTarget, initStore, localHandle, store } from './data'
+import { startDataBroadcast } from './ipc/broadcast'
 import { registerDataChannels } from './ipc/data-channels'
 import { registerResumeChannels } from './ipc/resume-channels'
 import { registerStorageChannels } from './ipc/storage-channels'
 import { clearEntries, isEnabled, listEntries, setEnabled, subscribe } from './data/local/sqlLog'
 import { emit, registerInvoke, registerSend } from './ipc'
 import { backupDatabase, openDataDir, saveText } from './files'
+import { recoverJobAnalyses } from './jobs/analyzer'
 import { startMatching, stopMatching } from './matching/engine'
 import { syncSources } from './sources/sync'
 
@@ -223,6 +225,8 @@ function createSqlLogWindow(): void {
 
 /** 所有 IPC 通道都在这里注册，渲染层只认 main/ipc 暴露的契约 */
 function registerIpc(): void {
+  // 广播先挂上：后面任何通道里的写操作都会自动带上通知
+  startDataBroadcast()
   registerDataChannels()
   registerResumeChannels()
   registerStorageChannels()
@@ -344,6 +348,8 @@ void app.whenReady().then(() => {
   account.initAccount()
   registerIpc()
   startMatching()
+  // 上次运行留下的排队 / 执行中任务，重启后接着跑，避免界面停在「解析中」
+  recoverJobAnalyses()
 
   // 默认直接进主界面，登录浮层只在引导 / 设置里选「内置」时按需打开
   mainWin = createWindow()

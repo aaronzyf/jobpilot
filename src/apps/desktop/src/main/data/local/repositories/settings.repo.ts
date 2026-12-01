@@ -1,6 +1,7 @@
 import { and, eq, isNull, sql } from 'drizzle-orm'
 import type { DatabaseHandle } from '../index'
 import { schema } from '../index'
+import { notifyRevision } from '../../revision'
 
 export const LLM_SETTINGS_KEY = 'llm_settings'
 
@@ -43,10 +44,16 @@ export function deleteSetting(handle: DatabaseHandle, key: string): void {
   handle.db.delete(schema.settings).where(eq(schema.settings.key, key)).run()
 }
 
-/** 数据版本号：每次写操作自增，渲染层用它识别外部改动 */
+/**
+ * 数据版本号：每次写操作自增，渲染层用它识别外部改动。
+ *
+ * 顺带广播出去——业务数据的所有写入路径最后都会落到这里，把通知挂在这一个点上，
+ * 就不会出现「某个后台任务改了数据但界面不知道」的情况。
+ */
 export function bumpRevision(handle: DatabaseHandle): void {
-  const cur = getSetting<number>(handle, 'revision') ?? 0
-  setSetting(handle, 'revision', cur + 1)
+  const next = (getSetting<number>(handle, 'revision') ?? 0) + 1
+  setSetting(handle, 'revision', next)
+  notifyRevision(next)
 }
 
 /** 全库未读消息数——不随当前页筛选变化 */

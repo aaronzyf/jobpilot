@@ -581,6 +581,34 @@ export const zh = {
     toastMailSent: '求职信已发送至 {email}，主题校验通过'
   },
 
+  jobAnalysis: {
+    title: '岗位解析',
+    pending: '待解析',
+    queued: '排队中',
+    running: '解析中',
+    done: '已解析',
+    failed: '解析失败',
+    hint: '解析会把 JD 拆成技能、年限、薪资等结构化字段，供匹配与筛选复用。',
+    failedHint: '解析没有完成，可以重新试一次。',
+    analyze: '解析岗位',
+    analyzeOne: '解析',
+    reanalyze: '重新解析',
+    enqueueing: '入队中…',
+    toastQueued: '{n} 条岗位已加入解析队列，会一条条依次执行',
+    toastSkipped: '{n} 条已经在队列里，不重复提交',
+    toastFailed: '入队失败，请稍后重试',
+    years: '{n} 年以上',
+    yearsLine: '经验 {v}',
+    salaryLine: '薪资 {v}',
+    levelLine: '职级 {v}',
+    remoteLine: '远程 {v}',
+    remoteYes: '接受',
+    unspecified: '未写明',
+    noSkills: '正文里没识别出具体技术栈',
+    summary: '{done}/{total} 已解析',
+    inFlight: '{n} 条在队列中'
+  },
+
   filters: {
     title: '筛选岗位',
     desc: '条件分两层：抓取期过滤省流量，展示期过滤随时改',

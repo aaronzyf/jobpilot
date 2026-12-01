@@ -1,10 +1,12 @@
-import { Bookmark, BookmarkCheck, ExternalLink, Mail, Send, TriangleAlert, X } from 'lucide-react'
+import { Bookmark, BookmarkCheck, ExternalLink, Mail, Send, Sparkles, TriangleAlert, X } from 'lucide-react'
+import { AnalysisBadge } from './AnalysisBadge'
 import { Mark } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { KeyValue } from '@/components/ui/misc'
 import { Bar, ScoreRing } from '@/components/ui/viz'
 import { useI18n } from '@/i18n'
+import type { JobAnalysisResult } from '@core'
 import type { Candidate, Job } from '@/lib/types'
 import { scoreFor, verdictFor } from '@/lib/match'
 import { channelMeta, employmentMeta, relativeLabel, verdictMeta, workModeMeta } from '@/lib/meta'
@@ -17,7 +19,8 @@ export function JobDetail({
   onClose,
   onCompose,
   onApply,
-  onToggleSave
+  onToggleSave,
+  onAnalyze
 }: {
   job: Job
   candidate: Candidate
@@ -26,6 +29,7 @@ export function JobDetail({
   onCompose: () => void
   onApply: () => void
   onToggleSave: () => void
+  onAnalyze: () => void
 }) {
   const { t, lang } = useI18n()
   const match = job.matches[candidate.id]
@@ -217,6 +221,35 @@ export function JobDetail({
             <span>{t('jobDetail.applicants', { n: job.applicants })}</span>
           </div>
         </div>
+
+        {/* 岗位解析：结构化字段供匹配与筛选复用，不必每次重新读正文 */}
+        <div className="border-t border-line px-4 py-3">
+          <div className="mb-1.5 flex items-center gap-2">
+            <span className="text-[11px] font-medium text-fg">{t('jobAnalysis.title')}</span>
+            <AnalysisBadge analysis={job.analysis} showPending />
+            <Button
+              size="xs"
+              variant="ghost"
+              className="ml-auto gap-1"
+              disabled={job.analysis?.status === 'queued' || job.analysis?.status === 'running'}
+              onClick={onAnalyze}
+            >
+              <Sparkles size={11} strokeWidth={1.8} />
+              {job.analysis?.status === 'done' || job.analysis?.status === 'failed'
+                ? t('jobAnalysis.reanalyze')
+                : t('jobAnalysis.analyzeOne')}
+            </Button>
+          </div>
+          {job.analysis?.status === 'done' && job.analysis.result ? (
+            <AnalysisFacts result={job.analysis.result} />
+          ) : job.analysis?.status === 'failed' ? (
+            <p className="text-[10.5px] leading-relaxed text-danger">
+              {job.analysis.error ?? t('jobAnalysis.failedHint')}
+            </p>
+          ) : (
+            <p className="text-[10.5px] leading-relaxed text-fg-subtle">{t('jobAnalysis.hint')}</p>
+          )}
+        </div>
       </div>
 
       {/* 底部操作 */}
@@ -246,5 +279,46 @@ export function JobDetail({
         </div>
       </div>
     </aside>
+  )
+}
+
+/**
+ * 解析产出的展示。
+ *
+ * 只显示抽出来的事实，不显示得分：分数是「这份简历 × 这个岗位」的判断，
+ * 换人就要重算，放在岗位详情里会被误读成岗位自身属性。
+ */
+function AnalysisFacts({ result }: { result: JobAnalysisResult }) {
+  const { t } = useI18n()
+  const salary =
+    result.salaryMin != null && result.salaryMax != null
+      ? `${result.salaryMin}–${result.salaryMax}k`
+      : t('jobAnalysis.unspecified')
+  const years = result.yearsMin != null ? t('jobAnalysis.years', { n: result.yearsMin }) : t('jobAnalysis.unspecified')
+  const remote = result.remote ? t('jobAnalysis.remoteYes') : t('jobAnalysis.unspecified')
+
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap gap-1">
+        {result.skills.length > 0 ? (
+          result.skills.map((skill) => (
+            <span
+              key={skill}
+              className="rounded border border-line bg-surface-2 px-1.5 py-0.5 text-[10px] text-fg-muted"
+            >
+              {skill}
+            </span>
+          ))
+        ) : (
+          <span className="text-[10.5px] text-fg-subtle">{t('jobAnalysis.noSkills')}</span>
+        )}
+      </div>
+      <div className="grid grid-cols-2 gap-x-3 gap-y-0.5 text-[10.5px] text-fg-muted">
+        <span>{t('jobAnalysis.yearsLine', { v: years })}</span>
+        <span>{t('jobAnalysis.salaryLine', { v: salary })}</span>
+        <span>{t('jobAnalysis.levelLine', { v: result.seniority ?? t('jobAnalysis.unspecified') })}</span>
+        <span>{t('jobAnalysis.remoteLine', { v: remote })}</span>
+      </div>
+    </div>
   )
 }

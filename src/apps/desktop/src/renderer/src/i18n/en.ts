@@ -584,6 +584,34 @@ export const en: Dict = {
     toastMailSent: 'Cover letter sent to {email}, subject check passed'
   },
 
+  jobAnalysis: {
+    title: 'Job parsing',
+    pending: 'Not parsed',
+    queued: 'Queued',
+    running: 'Parsing',
+    done: 'Parsed',
+    failed: 'Parse failed',
+    hint: 'Parsing splits the JD into skills, years, salary and other fields, reused by matching and filters.',
+    failedHint: 'Parsing did not finish. Try again.',
+    analyze: 'Parse jobs',
+    analyzeOne: 'Parse',
+    reanalyze: 'Parse again',
+    enqueueing: 'Queuing…',
+    toastQueued: '{n} job(s) queued; they run one at a time',
+    toastSkipped: '{n} already queued, not submitted twice',
+    toastFailed: 'Could not queue the jobs, try again later',
+    years: '{n}+ years',
+    yearsLine: 'Experience {v}',
+    salaryLine: 'Salary {v}',
+    levelLine: 'Level {v}',
+    remoteLine: 'Remote {v}',
+    remoteYes: 'Yes',
+    unspecified: 'Not stated',
+    noSkills: 'No specific stack recognised in the text',
+    summary: '{done}/{total} parsed',
+    inFlight: '{n} in queue'
+  },
+
   filters: {
     title: 'Filter jobs',
     desc: 'Two layers: fetch-time filters save bandwidth, view-time filters are free to change',

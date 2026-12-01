@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ArrowUpDown, Check, ChevronDown, Columns3, Filter, Search, X } from 'lucide-react'
 import { Mark } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
@@ -7,6 +7,7 @@ import { Empty } from '@/components/ui/misc'
 import { MenuItem, MenuLabel, MenuSeparator, Popover } from '@/components/ui/overlay'
 import { ROW_FOCUS, rowActivation } from '@/lib/a11y'
 import { Segmented } from '@/components/ui/switch'
+import { AnalysisBadge } from '@/components/jobs/AnalysisBadge'
 import { JobDetail } from '@/components/jobs/JobDetail'
 import { EmailComposer } from '@/components/mail/EmailComposer'
 import {
@@ -57,7 +58,8 @@ export function Jobs() {
     sources,
     savedIds,
     toggleSaved,
-    setViewFilter
+    setViewFilter,
+    analyzeJobs
   } = useApp()
   const { t, lang } = useI18n()
   const wide = useMediaQuery('(min-width: 1260px)')
@@ -69,6 +71,7 @@ export function Jobs() {
   const [checked, setChecked] = useState<string[]>([])
   const [mailJob, setMailJob] = useState<Job | null>(null)
   const [columns, setColumns] = useState<ColumnKey[]>(Object.keys(allColumns) as ColumnKey[])
+  const [analyzing, setAnalyzing] = useState(false)
 
   useEffect(() => {
     if (focusJobId) {
@@ -217,6 +220,47 @@ export function Jobs() {
 
   const allChecked = rows.length > 0 && checked.length === rows.length
 
+  /** 解析进度：只统计有解析记录的岗位，没解析过的不进分母 */
+  const analysisSummary = useMemo(() => {
+    let done = 0
+    let total = 0
+    let inFlight = 0
+    for (const job of jobs) {
+      if (!job.analysis) continue
+      total += 1
+      if (job.analysis.status === 'done') done += 1
+      if (job.analysis.status === 'queued' || job.analysis.status === 'running') inFlight += 1
+    }
+    return { done, total, inFlight }
+  }, [jobs])
+
+  /**
+   * 发起解析。
+   *
+   * 只负责入队并把结果说清楚：真正的进度在后台一条条跑，
+   * 列表上的状态由主进程推送后自动刷新，这里不等结果、不轮询。
+   */
+  const runAnalysis = useCallback(
+    async (ids: string[]) => {
+      if (ids.length === 0) return
+      setAnalyzing(true)
+      try {
+        const result = await analyzeJobs(ids)
+        if (result.queued > 0) {
+          toast(t('jobAnalysis.toastQueued', { n: result.queued }), 'success')
+        } else if (result.skipped > 0) {
+          toast(t('jobAnalysis.toastSkipped', { n: result.skipped }), 'default')
+        }
+        setChecked([])
+      } catch {
+        toast(t('jobAnalysis.toastFailed'), 'danger')
+      } finally {
+        setAnalyzing(false)
+      }
+    },
+    [analyzeJobs, t, toast]
+  )
+
   return (
     <div className="relative flex h-full min-h-0">
       <div className="flex min-w-0 flex-1 flex-col">
@@ -333,6 +377,16 @@ export function Jobs() {
                 }}
               >
                 {t('jobs.batchApply')}
+              </Button>
+              <Button
+                size="xs"
+                variant="subtle"
+                disabled={analyzing}
+                onClick={() => {
+                  void runAnalysis(checked)
+                }}
+              >
+                {analyzing ? t('jobAnalysis.enqueueing') : t('jobAnalysis.analyze')}
               </Button>
               <Button
                 size="xs"
@@ -500,6 +554,7 @@ export function Jobs() {
                                 · {t('jobs.favorited')}
                               </span>
                             ) : null}
+                            <AnalysisBadge analysis={job.analysis} className="ml-auto" />
                           </div>
                           <div className="mt-0.5 flex items-center gap-1.5 text-[10.5px] text-fg-subtle">
                             <span className="truncate">{job.company}</span>
@@ -578,6 +633,17 @@ export function Jobs() {
           <span className="truncate">
             {t('jobs.footerCount', { n: rows.length, name: candidate.name })}
           </span>
+          {analysisSummary.total > 0 ? (
+            <span className="shrink-0 whitespace-nowrap">
+              {t('jobAnalysis.summary', {
+                done: analysisSummary.done,
+                total: analysisSummary.total
+              })}
+              {analysisSummary.inFlight > 0
+                ? ` · ${t('jobAnalysis.inFlight', { n: analysisSummary.inFlight })}`
+                : ''}
+            </span>
+          ) : null}
           <span className="ml-auto shrink-0 whitespace-nowrap">
             {t('jobs.footerSync', {
               reject: candidate.thresholds.reject,
@@ -605,6 +671,9 @@ export function Jobs() {
           onClose={() => setSelectedId(null)}
           onCompose={() => setMailJob(selected)}
           onToggleSave={() => toggleSaved(selected.id)}
+          onAnalyze={() => {
+            void runAnalysis([selected.id])
+          }}
           onApply={() => {
             if (selected.channel === 'email') {
               setMailJob(selected)

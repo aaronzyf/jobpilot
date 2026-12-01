@@ -6,6 +6,7 @@ import type {
   ViewKey,
   ViewQuery
 } from '@core'
+import { enqueueJobAnalyses } from '../jobs/analyzer'
 import { requestMatching } from '../matching/engine'
 import { getLlmSettings, setLlmSettings } from '../settings/llm'
 import { probeLlm } from '../settings/llmProbe'
@@ -286,6 +287,18 @@ export function registerDataChannels(): void {
       inserted: outcomes.reduce((n, o) => n + o.inserted, 0),
       updated: outcomes.reduce((n, o) => n + o.updated, 0)
     }
+  })
+
+  /**
+   * 岗位解析入队。
+   *
+   * 刻意不做成「分析并返回结果」：一条解析要走模型，批量选十条时等它跑完
+   * 界面才更新，等于把逐条状态做废。状态写在库里，界面靠 `db:changed` 刷新。
+   */
+  registerInvoke('job:analyze', (_e, payload) => {
+    if (!payload || !Array.isArray(payload.jobIds)) return { queued: 0, skipped: 0 }
+    const ids = payload.jobIds.filter((id): id is string => typeof id === 'string' && id.length > 0)
+    return enqueueJobAnalyses(ids)
   })
 
   registerInvoke('db:set-source-enabled', (_e, payload) => {
