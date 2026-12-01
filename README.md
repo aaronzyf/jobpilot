@@ -10,6 +10,8 @@ A desktop job-hunting assistant that keeps job discovery, match scoring, applica
 
 No account and no subscription: bring your own model endpoint and everything stays on your own machine.
 
+**Website** → [jobpilot product site (English)](https://aaronzyf.github.io/jobpilot-website/en/)
+
 ## Features
 
 - **Overview** — 7-day trends for jobs discovered, matched, applied and replied, plus today's discovery breakdown
