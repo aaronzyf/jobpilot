@@ -3,6 +3,8 @@ import type { DatabaseHandle } from './index'
 import { toMatchRunViews } from './mappers'
 import {
   bumpRevision,
+  countModelScoresSince,
+  getResumeAnalysis,
   getSource,
   insertJobScore,
   listEnabledCandidates,
@@ -66,7 +68,9 @@ export function createLocalStore(handle: DatabaseHandle): StorePort {
         location: c.location,
         years: c.years,
         thresholdAuto: c.thresholdAuto,
-        thresholdReject: c.thresholdReject
+        thresholdReject: c.thresholdReject,
+        // 没有分析记录就是没传过简历，模型那边没有事实可依据，只能本地初筛
+        documentId: getResumeAnalysis(handle, c.id)?.documentId ?? null
       })),
       jobs: listOpenJobs(handle).map((j) => ({
         id: j.id,
@@ -76,9 +80,11 @@ export function createLocalStore(handle: DatabaseHandle): StorePort {
         workMode: j.workMode,
         tags: j.tags,
         jdSummary: j.jdSummary,
-        companyVisa: j.companyVisa
+        salaryText: j.salaryText
       })),
-      scoredKeys: listJobScores(handle).map((s) => `${s.jobId}|${s.candidateId}`)
+      scoredKeys: listJobScores(handle).map((s) => `${s.jobId}|${s.candidateId}`),
+      // 按本机自然日的零点起算：额度是按天给的，跨时区用机器本地时间才对得上用户的直觉
+      llmScoresToday: countModelScoresSince(handle, startOfToday())
     }),
 
     ingestJobs: async (input) => ingest(handle, input),
@@ -89,7 +95,8 @@ export function createLocalStore(handle: DatabaseHandle): StorePort {
         for (const score of scores) {
           insertJobScore(handle, {
             ...score,
-            model,
+            // 逐条来源优先：一轮里本地否决与模型精算并存，整轮的 model 只是缺省值
+            model: score.model ?? model,
             scoredAt: new Date(at)
           })
         }
@@ -102,4 +109,15 @@ export function createLocalStore(handle: DatabaseHandle): StorePort {
     }
   }
   return store
+}
+
+/**
+ * 本机今天的零点。
+ *
+ * 不用 UTC：额度上限是给「人」看的，用户在凌晨 8 点跨完时区后发现额度
+ * 在半夜被重置，比多等一天更难解释。
+ */
+function startOfToday(): Date {
+  const now = new Date()
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate())
 }

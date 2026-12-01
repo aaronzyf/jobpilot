@@ -46,11 +46,21 @@ export type StorageMode = 'local' | 'cloud'
 export interface MatchCandidate {
   id: string
   headline: string
+  /**
+   * 求职者的额外说明。**只有模型看得懂它**——本地启发式刻意不读，
+   * 因为「薪资不低于 25K」「不投外包」这类自然语言不是关键词匹配能覆盖的，
+   * 用 `includes` 去猜只会得出看似有理由的错误结论。
+   */
   note: string
   location: string
   years: number
   thresholdAuto: number
   thresholdReject: number
+  /**
+   * 服务端已抽取入库的简历 id。没有它就是没上传过简历，
+   * 无法让模型基于事实打分，只能留在本地初筛。
+   */
+  documentId: string | null
 }
 
 export interface MatchJob {
@@ -61,7 +71,11 @@ export interface MatchJob {
   workMode: RemoteType
   tags: string[]
   jdSummary: string
-  companyVisa: boolean
+  /**
+   * 薪资原文。必须带上：求职者的额外说明里最常写的就是薪资底线，
+   * 而模型要判断「25K 够不够」得先看见岗位写的是什么。
+   */
+  salaryText: string
 }
 
 /** 一条待写入的分数。并发算出来的结果先攒着，最后一并落库 */
@@ -72,6 +86,14 @@ export interface MatchScoreDraft {
   verdict: Verdict
   reasons: { label: string; weight: number; detail: string }[]
   gaps: string[]
+  /**
+   * 这条分数的来源。缺省表示跟随整轮的 `model`。
+   *
+   * 需要逐条区分是因为一轮里两种算法并存：本地初筛直接否决的岗位不花额度，
+   * 过了初筛的才交给模型。界面要能说清某个分数是「模型算的」还是「本地估算」，
+   * 否则用户没法判断该不该信它。
+   */
+  model?: string
 }
 
 /** 单个档案这一轮的扫描摘要 */
@@ -108,6 +130,13 @@ export interface StoreReader {
     jobs: MatchJob[]
     /** `jobId|candidateId`，用来跳过已经算过的组合 */
     scoredKeys: string[]
+    /**
+     * 今天已经花额度算过的条数。
+     *
+     * 由存储层自己数，不放在引擎的内存里：重启、切页、多窗口都不该让
+     * 上限复位——按内存计数的话，用户重启一次就能突破每日预算。
+     */
+    llmScoresToday: number
   }>
 }
 

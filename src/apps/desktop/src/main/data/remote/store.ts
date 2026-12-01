@@ -103,6 +103,13 @@ export function createRemoteStore(client: ApiClient): StorePort {
 
     reset: (query) => client.request('POST', '/data/reset', { query }),
 
+    /**
+     * 云端存储的匹配输入。
+     *
+     * 服务端还没有这个端点（V2 数据平面未做），但接口形状已经定下：
+     * 除了候选人、岗位、已打分的组合，还必须回 `llmScoresToday`——
+     * 每日模型额度是全局预算，交给客户端自己数会在多设备时失效。
+     */
     matchInput: () => client.request('GET', '/match/input'),
 
     // 一轮扫描的结果整批提交：服务端写分数、更新运行摘要，回最新摘要

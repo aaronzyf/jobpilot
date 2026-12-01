@@ -1,5 +1,5 @@
 import { and, eq, gte, inArray, like, lt, notLike, or, sql, type SQL } from 'drizzle-orm'
-import type { JobViewFilter, NormalizedJob, Region } from '@core'
+import { LOCAL_MATCH_MODEL, type JobViewFilter, type NormalizedJob, type Region } from '@core'
 import type { DatabaseHandle } from '../index'
 import { schema } from '../index'
 
@@ -166,6 +166,27 @@ export function insertJobScore(handle: DatabaseHandle, row: JobScoreRow): void {
     .values(row)
     .onConflictDoNothing()
     .run()
+}
+
+/**
+ * 今天已经花额度算过的条数。
+ *
+ * 数千数行而不是数调用次数：主键 `(job_id, candidate_id)` 让同一组合不会重复写入，
+ * 所以这个数等于「今天被模型打过分的不重复岗位数」——正好是用户能理解的预算单位，
+ * 也不会因为重跑一轮就把额度算两遍。
+ */
+export function countModelScoresSince(handle: DatabaseHandle, since: Date): number {
+  const row = handle.db
+    .select({ n: sql<number>`count(*)`.as('n') })
+    .from(schema.jobScores)
+    .where(
+      and(
+        sql`${schema.jobScores.model} <> ${LOCAL_MATCH_MODEL}`,
+        gte(schema.jobScores.scoredAt, since)
+      )
+    )
+    .get()
+  return row?.n ?? 0
 }
 
 export function listBookmarks(handle: DatabaseHandle): BookmarkRow[] {
