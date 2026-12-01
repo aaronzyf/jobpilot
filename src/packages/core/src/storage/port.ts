@@ -197,6 +197,24 @@ export interface IngestInput {
   at: number
   /** 本轮之后的游标，通常是本轮见到的最小 externalId 之前的位置 */
   cursor?: string
+  /**
+   * 本轮用的检索词。
+   *
+   * 带上它之后，这批岗位会记下「是被哪个词抓回来的」，选人时据此反查；
+   * 同时累加该词的实测效果（返回多少条、其中多少条标题真的命中）。
+   * 没带表示这轮是整节点拉（渠道不支持检索），岗位就没有检索溯源。
+   */
+  probe?: IngestProbe
+}
+
+/** 一轮检索的凭据：用了什么词，效果如何 */
+export interface IngestProbe {
+  /** 归一化后的词，与关键词表同一个键 */
+  word: string
+  /** 本轮返回的岗位里，标题或标签真正命中该词的条数 */
+  titled: number
+  /** 本轮该词的断点。与渠道游标分开存：带词之后返回序列换了 */
+  cursor: string | null
 }
 
 export interface IngestResult {

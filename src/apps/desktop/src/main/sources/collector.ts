@@ -7,7 +7,7 @@ import type {
   ThrottleReason,
   ThrottleState
 } from '@core'
-import { describeWait, decideThrottle, failureThrottle, resolveThrottle, retryAfterOf, sourceOf } from '@core'
+import { describeWait, decideThrottle, failureThrottle, resolveThrottle, retryAfterOf, sourceOf, countTitleHits } from '@core'
 import { localHandle, store } from '../data'
 import {
   markSourceFailed,
@@ -15,6 +15,7 @@ import {
   markSourceSucceeded,
   readSourceThrottle
 } from '../data/local/services/ingest.service'
+import { planWords } from '../keywords/service'
 
 /**
  * 渠道采集器。
@@ -142,16 +143,41 @@ export async function collectSource(sourceId: string): Promise<CollectOutcome> {
     markSourceRunning(handle, sourceId)
 
     const config = await store().sourceConfig(sourceId)
-    const cursor = await store().sourceCursor(sourceId)
+    const channelCursor = await store().sourceCursor(sourceId)
     const ctx = createContext(sourceId, config, controller.signal)
     const onlyWithContact = config.onlyWithContact === true || config.onlyWithContact === 'true'
+
+    /**
+     * 定向抓取：先按全体求职者的词表决定这一轮搜什么。
+     *
+     * 渠道声明 `keywordsPerRun` 才走这条路。不声明（例如 V2EX 的节点列表）
+     * 就整节点拉——宁可多抓一批无关岗位，也不要伪造一个渠道并不支持的检索。
+     *
+     * 一轮只用一个词，且优先用该词自己的断点：带上关键词之后返回的是
+     * 「命中该词的最新 N 条」，与全量序列不是一条时间线，共用渠道游标会让
+     * 第二次搜索一上来就判定「全见过了」，看起来像「这个词没有岗位」。
+     */
+    const wordBudget = source.meta.defaults.keywordsPerRun ?? 0
+    const plan = planWords(handle, sourceId, wordBudget)
+    const probe = plan[0] ?? null
+    const startCursor = probe ? probe.cursor : channelCursor
+    if (wordBudget > 0) {
+      console.log(
+        probe
+          ? `[${sourceId}] 本轮检索词：${probe.entry.raw}（词表共 ${plan.length} 个槽位）`
+          : `[${sourceId}] 暂无可用关键词，退回全量抓取`
+      )
+    }
 
     const seen: RawJobSummary[] = []
     const jobs: NormalizedJob[] = []
     const raws: RawSourcePost[] = []
     let skipped = 0
 
-    for await (const summary of source.list.fetchList(ctx, { cursor: cursor ?? undefined })) {
+    for await (const summary of source.list.fetchList(ctx, {
+      cursor: startCursor ?? undefined,
+      ...(probe ? { keywords: [probe.entry.raw] } : {})
+    })) {
       // 先计数再判断上限：游标要覆盖所有「看见过」的条目，包括被过滤掉的，
       // 否则下一轮会重新拉一遍同样被过滤的帖子
       seen.push(summary)
@@ -174,18 +200,32 @@ export async function collectSource(sourceId: string): Promise<CollectOutcome> {
       if (evidence) raws.push(evidence)
     }
 
-    const next = source.list.nextCursor?.(seen, cursor ?? undefined) ?? null
+    const next = source.list.nextCursor?.(seen, startCursor ?? undefined) ?? null
     const result = await store().ingestJobs({
       sourceId,
       jobs,
       raws,
       at: Date.now(),
-      cursor: next ?? undefined
+      /**
+       * 定向抓取时不碰渠道级游标：这一轮的 `next` 是「该词序列」的断点，
+       * 拿它当渠道断点会让下一轮的全量抓取从错误的位置起跑。
+       */
+      cursor: probe ? undefined : next ?? undefined,
+      ...(probe
+        ? {
+            probe: {
+              word: probe.entry.word,
+              titled: countTitleHits(jobs, probe.entry.word),
+              cursor: next
+            }
+          }
+        : {})
     })
 
     console.log(
       `[${sourceId}] 采集完成：新 ${result.inserted} / 更新 ${result.updated} / 未变 ${result.unchanged}` +
-        (skipped ? ` / 过滤 ${skipped}` : '')
+        (skipped ? ` / 过滤 ${skipped}` : '') +
+        (probe ? ` / 检索词 ${probe.entry.raw}` : '')
     )
 
     // 成功即清冷却：一次跑通足以证明渠道是通的，失败计数要从零开始

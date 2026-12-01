@@ -294,9 +294,11 @@ export function createV2exSource(options: V2exOptions = {}): JobSource {
          * 会把账号锁几小时，没必要把用户挡太久。
          */
         throttle: { minIntervalSec: 30, backoffBaseMs: 60_000, backoffMaxMs: 10 * 60_000 }
+        // 不声明 keywordsPerRun：`/go/jobs` 是节点列表，没有任何检索参数，
+        // 只能整节点拉。这类渠道抓回来的岗位没有检索溯源，读取侧会退回按
+        // 标题/标签判断相关度，而不是把它们直接藏起来。
       }
-    },
-    // 公开接口，不需要任何登录凭据
+    },    // 公开接口，不需要任何登录凭据
     auth: { kind: 'none' },
     list,
     detail,

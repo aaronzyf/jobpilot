@@ -220,13 +220,18 @@ export function createDejobSource(options: DejobOptions = {}): JobSource {
   const list: ListProvider = {
     async *fetchList(ctx: SourceContext, query: ListQuery) {
       const cursor = Number(query.cursor) || 0
+      /**
+       * 检索词是单值：站点前端也只传一个 `keyword`，传数组无从拼接。
+       * 采集器已按每轮一个词投喂，这里取第一个即可。
+       */
+      const keyword = query.keywords?.[0]?.trim() || undefined
       // 默认只翻一页：站点限流按小时计（429 的 Retry-After 是 4 小时量级），
       // 一次请求就能拿到最新 60 条，够日常增量；首轮铺基线再手动调页数。
       const pages = Math.max(1, Math.min(3, Number(ctx.config.credentials.pages) || 1))
       // 条目上限跟着页数走，两个旋钮各自独立会让人对不上（改了页数却被上限截断）
       const maxItems = pages * MAX_PAGE_SIZE
 
-      ctx.logger.info('DeJob 拉取列表', { cursor, pages })
+      ctx.logger.info('DeJob 拉取列表', { cursor, pages, keyword: keyword ?? '(全部)' })
 
       let yielded = 0
       for (let page = 1; page <= pages; page++) {
@@ -237,6 +242,7 @@ export function createDejobSource(options: DejobOptions = {}): JobSource {
         const result = await fetchTopics(fetchImpl, {
           page,
           limit: MAX_PAGE_SIZE,
+          keyword,
           signal: ctx.signal
         })
         const items = result.results ?? []
@@ -329,6 +335,14 @@ export function createDejobSource(options: DejobOptions = {}): JobSource {
       defaults: {
         refreshIntervalMin: 120,
         maxItemsPerRun: 180,
+        /**
+         * 一轮只下推一个词。
+         *
+         * 站点接受 `keyword` 但只认单值，多词只能拆成多次请求；而额度按请求计
+         * （429 一次 4 小时），一轮塞三个词等于把仅有的额度摊成三份、每份都浅。
+         * 词表侧的轮转负责让所有求职者的词最终都被跑到。
+         */
+        keywordsPerRun: 1,
         /**
          * DeJob 实测 429 会给 `Retry-After: 14392`（≈4 小时）。
          *

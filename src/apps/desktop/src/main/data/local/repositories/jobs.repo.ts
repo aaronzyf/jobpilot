@@ -16,6 +16,14 @@ export type SavedViewRow = typeof schema.savedViews.$inferSelect
  */
 export interface JobQuery extends JobViewFilter {
   roleKeywords?: string[][]
+  /**
+   * 当前求职者的检索词（归一化后）。
+   *
+   * 传了它才按相关度过滤：岗位被这些词抓过 → 可见；岗位完全没有检索溯源
+   * （整节点拉的渠道、种子数据、手工加的）→ 退回按标题/标签判断。
+   * 空数组表示「这个人没有可用搜索词」，此时**不过滤**——否则他的岗位池是空的。
+   */
+  scopeWords?: string[]
 }
 
 /**
@@ -75,6 +83,36 @@ export function queryJobs(handle: DatabaseHandle, filter?: JobQuery): JobRow[] {
           ) as SQL
       )
       conds.push(or(...groups) as SQL)
+    }
+
+    /**
+     * 相关度：岗位池是多人共用的，但每个人只该看到与自己简历有关的那些。
+     *
+     * 判据优先用检索溯源——「这条岗位是用我的词搜出来的」，比拿 JD 正文跟简历
+     * 比字面更接近事实，也让定向抓取的收益真正落到界面上。没有溯源的岗位
+     * （整节点拉的渠道、历史数据）退回按标题/标签匹配，而不是一律藏起来：
+     * 藏起来会让人以为那些渠道白抓了，宽一点最多是噪音。
+     */
+    if (filter.scopeWords?.length) {
+      const words = filter.scopeWords
+      const wordList = sql.join(
+        words.map((w) => sql`${w}`),
+        sql`, `
+      )
+      conds.push(
+        or(
+          sql`exists (select 1 from job_keywords where job_keywords.job_id = ${schema.jobs.id} and job_keywords.word in (${wordList}))`,
+          and(
+            sql`not exists (select 1 from job_keywords where job_keywords.job_id = ${schema.jobs.id})`,
+            or(
+              ...words.flatMap((w) => [
+                like(schema.jobs.title, `%${w}%`),
+                like(schema.jobs.tags, `%${w}%`)
+              ])
+            )
+          ) as SQL
+        ) as SQL
+      )
     }
 
     // 分数 / 档位依赖当前求职者的阈值，用 exists 子查询下推
@@ -212,12 +250,16 @@ export function upsertJobsFromSource(
   region: Region,
   jobs: NormalizedJob[],
   at: number
-): UpsertStat {
+): UpsertStat & { ids: string[] } {
   const { db } = handle
   const stat: UpsertStat = { inserted: 0, updated: 0, unchanged: 0 }
+  // 一并返回落库的 id：调用方要给这批岗位打检索溯源，重新按
+  // `sourceId:externalId` 拼一遍 id 等于把主键规则复制到第二处
+  const ids: string[] = []
 
   for (const job of jobs) {
     const row = toJobRow(job, region, at)
+    ids.push(row.id)
     const existing = db
       .select()
       .from(schema.jobs)
@@ -274,7 +316,7 @@ export function upsertJobsFromSource(
     stat.updated += 1
   }
 
-  return stat
+  return { ...stat, ids }
 }
 
 /** 某渠道已入库的岗位数，用于渠道面板的「已发现」 */

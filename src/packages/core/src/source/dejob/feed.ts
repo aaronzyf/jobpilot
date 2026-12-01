@@ -195,12 +195,25 @@ async function requestJson<T>(
 
 export function fetchTopics(
   fetchImpl: HttpGet,
-  options: { page?: number; limit?: number; signal?: AbortSignal } = {}
+  options: {
+    page?: number
+    limit?: number
+    /**
+     * 检索词。站点前端首页那个搜索框打的就是这个参数
+     * （`/api/worker/topics?page=1&limit=20&keyword=前端`），
+     * 只是按 `page`/`limit` 拉等于「最新 N 条」，与岗位相关度无关。
+     */
+    keyword?: string
+    signal?: AbortSignal
+  } = {}
 ): Promise<DejobPage> {
   const page = Math.max(1, options.page ?? 1)
   const limit = Math.min(MAX_PAGE_SIZE, Math.max(1, options.limit ?? MAX_PAGE_SIZE))
-  const url = `${BASE}/worker/topics?page=${page}&limit=${limit}`
-  return requestJson<DejobPage>(fetchImpl, url, options.signal)
+  const params = new URLSearchParams({ page: String(page), limit: String(limit) })
+  // 空串不能拼：`keyword=` 与不传不是一回事，前者等于搜空词，可能返回全站
+  const keyword = options.keyword?.trim()
+  if (keyword) params.set('keyword', keyword)
+  return requestJson<DejobPage>(fetchImpl, `${BASE}/worker/topics?${params.toString()}`, options.signal)
 }
 
 /**

@@ -6,6 +6,7 @@ import resumeAnalyses0004 from '../../../../drizzle/0004_resume_analyses.sql?raw
 import v2exIngest0005 from '../../../../drizzle/0005_v2ex_ingest.sql?raw'
 import jobAnalyses0006 from '../../../../drizzle/0006_job_analyses.sql?raw'
 import sourceThrottle0007 from '../../../../drizzle/0007_source_throttle.sql?raw'
+import jobKeywords0008 from '../../../../drizzle/0008_job_keywords.sql?raw'
 
 /**
  * 迁移清单。
@@ -22,5 +23,6 @@ export const migrations: { id: string; sql: string }[] = [
   { id: '0004_resume_analyses', sql: resumeAnalyses0004 },
   { id: '0005_v2ex_ingest', sql: v2exIngest0005 },
   { id: '0006_job_analyses', sql: jobAnalyses0006 },
-  { id: '0007_source_throttle', sql: sourceThrottle0007 }
+  { id: '0007_source_throttle', sql: sourceThrottle0007 },
+  { id: '0008_job_keywords', sql: jobKeywords0008 }
 ]

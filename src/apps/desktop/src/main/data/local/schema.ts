@@ -528,6 +528,66 @@ export const llmUsage = sqliteTable('llm_usage', {
   updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull()
 })
 
+/**
+ * 岗位的检索溯源：这条岗位是被哪个词抓回来的。
+ *
+ * 存在这一层的理由：岗位池由多个求职者共享，抓取请求却是全局的。如果只用
+ * 「谁的简历和这条 JD 像」来判断可见性，就得对每条岗位反复跑文本比对，
+ * 而且无法回答「这条是谁的请求换来的」。记住词之后，选人时的过滤变成一次
+ * join：岗位被我的词抓过 → 我可以看见。
+ *
+ * 一个岗位可以有多行（不同词、不同轮次抓到同一条），所以主键是 (job_id, word)，
+ * **不能只记第一个词**：只记首个会让后续用到别的词的人永远看不到这条，
+ * 而且是静默漏掉，不报错。
+ */
+export const jobKeywords = sqliteTable(
+  'job_keywords',
+  {
+    jobId: text('job_id')
+      .notNull()
+      .references(() => jobs.id, { onDelete: 'cascade' }),
+    /** 归一化后的词，与关键词表同一个键 */
+    word: text('word').notNull(),
+    sourceId: text('source_id').notNull(),
+    fetchedAt: integer('fetched_at', { mode: 'timestamp_ms' }).notNull()
+  },
+  (t) => [
+    primaryKey({ columns: [t.jobId, t.word] }),
+    // 选人时按词反查岗位，这是唯一的热路径
+    index('idx_job_keywords_word').on(t.word),
+    index('idx_job_keywords_source').on(t.sourceId)
+  ]
+)
+
+/**
+ * 每个词在每个渠道上的实测效果与游标。
+ *
+ * **游标必须属于词，不属于渠道**：带上关键词之后，返回序列变成「命中该词的最新
+ * N 条」，与全量序列不是同一条时间线。沿用渠道级游标会让第二次搜索直接判定
+ * 「全见过了」而立刻停手，看起来像「这个词没岗位」，实际是拿错了断点。
+ *
+ * `titled` 记的是返回岗位里标题或标签**真的命中**该词（含同族词）的条数。
+ * 渠道的搜索常常是全文匹配，正文里提一句「配合前端」就返回，用它算命中率
+ * 会发现「构建」「工程化」这类词同样「有效」，从而永远排在前面、持续烧额度。
+ */
+export const keywordStats = sqliteTable(
+  'keyword_stats',
+  {
+    word: text('word').notNull(),
+    sourceId: text('source_id').notNull(),
+    /** 已跑轮数 */
+    runs: integer('runs').notNull().default(0),
+    /** 累计返回条数 */
+    returned: integer('returned').notNull().default(0),
+    /** 累计标题/标签真正命中的条数 */
+    titled: integer('titled').notNull().default(0),
+    /** 该词的断点，与渠道游标分开存 */
+    cursor: text('cursor'),
+    lastUsedAt: integer('last_used_at', { mode: 'timestamp_ms' })
+  },
+  (t) => [primaryKey({ columns: [t.word, t.sourceId] })]
+)
+
 /** 应用级键值设置：当前求职者、自动化档位等。value 统一存 JSON */
 export const settings = sqliteTable('settings', {
   key: text('key').primaryKey(),

@@ -303,6 +303,21 @@ async function main(): Promise<void> {
     assert.equal(calls.length, 1)
   })
 
+  await it('关键词拼进查询串，空词不拼', async () => {
+    const { impl, calls } = fakeFetch({ 1: [{ ...SAMPLE, topicId: 4001 }] })
+    const source = createDejobSource({ fetchImpl: impl, pageGapMs: 0 })
+
+    for await (const _ of source.list!.fetchList(ctxOf(), { keywords: ['前端'] })) void _
+    // 站点首页那个搜索框打的就是同一个接口的这个参数
+    assert.ok(calls[0].includes('keyword=' + encodeURIComponent('前端')), calls[0])
+
+    const second = fakeFetch({ 1: [] })
+    const source2 = createDejobSource({ fetchImpl: second.impl, pageGapMs: 0 })
+    for await (const _ of source2.list!.fetchList(ctxOf(), { keywords: ['   '] })) void _
+    // `keyword=` 与不传不是一回事：前者等于搜空词，可能把全站捞回来
+    assert.ok(!second.calls[0].includes('keyword='), second.calls[0])
+  })
+
   await it('详情命中列表缓存，不再出网', async () => {
     const { impl, calls } = fakeFetch({ 1: [{ ...SAMPLE, topicId: 3001 }] })
     const source = createDejobSource({ fetchImpl: impl, pageGapMs: 0 })
