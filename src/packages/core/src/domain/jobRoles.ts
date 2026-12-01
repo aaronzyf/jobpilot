@@ -147,7 +147,8 @@ export function extractResumeRoles(intent: string | null | undefined): JobRole[]
 }
 
 /** 取最靠前出现的族；同位置取更长的别名，避免「前端」吃掉「前端架构」这类更具体的写法 */
-function matchFamily(segment: string): RoleFamily | null {  const hay = normalize(segment)
+export function matchFamily(segment: string): RoleFamily | null {
+  const hay = normalize(segment)
   let best: { family: RoleFamily; at: number; len: number } | null = null
   for (const family of ROLE_FAMILIES) {
     for (const alias of family.aliases) {
@@ -170,6 +171,20 @@ function matchFamily(segment: string): RoleFamily | null {  const hay = normaliz
  */
 export function roleFamilyIdOf(word: string): string | null {
   return matchFamily(word)?.id ?? null
+}
+
+/**
+ * 与某个词同属一个方向族的其它写法（不含它自己）。
+ *
+ * 判断「这个词真的抓到东西了吗」时要展开同族词：用「前端」搜回来的岗位，
+ * 标题常常写的是「Frontend Engineer」。不展开就会把有效命中算成失败，
+ * 从而错误地把这个词降级。
+ */
+export function roleSynonymsOf(word: string): string[] {
+  const family = matchFamily(word)
+  if (!family) return []
+  const self = normalize(word)
+  return family.keywords.filter((k) => k !== self)
 }
 
 /**

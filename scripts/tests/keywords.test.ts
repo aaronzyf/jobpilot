@@ -9,9 +9,13 @@
 import assert from 'node:assert/strict'
 import {
   buildKeywordTable,
+  countTitleHits,
+  hitsWord,
   isUsableWord,
   normalizeWord,
+  pickWordsForRun,
   rankKeywords,
+  usageAfterRun,
   wordsOf
 } from '../../src/packages/core/src/index.ts'
 import type { KeywordEntry, ResumeAnalysis } from '../../src/packages/core/src/index.ts'
@@ -295,6 +299,125 @@ async function main(): Promise<void> {
       table.map((e) => e.word),
       ['设计师']
     )
+  })
+
+  // ------------------------------------------------------------ 按轮选词
+
+  const entry = (word: string, candidateIds = ['c1']): KeywordEntry => ({
+    word,
+    raw: word,
+    origins: ['title'],
+    candidateIds,
+    stats: null
+  })
+
+  await it('没跑过的词排在有数据的词前面，先把它试一遍', () => {
+    const picked = pickWordsForRun(
+      [entry('前端'), entry('全栈')],
+      [
+        { word: '前端', runs: 2, returned: 100, titled: 40, lastUsedAt: 1000, cursor: '9' }
+      ],
+      1
+    )
+    assert.deepEqual(
+      picked.map((e) => e.word),
+      ['全栈']
+    )
+  })
+
+  await it('都跑过时按最久没用轮转，而不是一直用同一个', () => {
+    const usage = (word: string, lastUsedAt: number) => ({
+      word,
+      runs: 1,
+      returned: 50,
+      titled: 20,
+      lastUsedAt,
+      cursor: null
+    })
+    const picked = pickWordsForRun(
+      [entry('前端'), entry('全栈'), entry('后端')],
+      [usage('前端', 3000), usage('全栈', 1000), usage('后端', 2000)],
+      1
+    )
+    assert.equal(picked[0]?.word, '全栈')
+  })
+
+  await it('连续 3 轮零命中的词排到最后，不再浪费额度', () => {
+    const dead = { word: '工程化', runs: 3, returned: 120, titled: 0, lastUsedAt: 1, cursor: null }
+    const alive = { word: '前端', runs: 3, returned: 120, titled: 30, lastUsedAt: 5000, cursor: null }
+    const picked = pickWordsForRun([entry('工程化'), entry('前端')], [dead, alive], 1)
+    // 前端虽然更久没跑？不，它刚刚跑过；关键是「工程化」再旧也不能占这一轮
+    assert.equal(picked[0]?.word, '前端')
+  })
+
+  await it('零命中但还没到 3 轮的词仍然给机会', () => {
+    const young = { word: '工程化', runs: 2, returned: 80, titled: 0, lastUsedAt: 1, cursor: null }
+    const picked = pickWordsForRun([entry('工程化'), entry('前端')], [young], 1)
+    // 「前端」没跑过，仍然优先；关键是工程化没被直接判死
+    assert.equal(picked[0]?.word, '前端')
+    const only = pickWordsForRun([entry('工程化')], [young], 1)
+    assert.equal(only[0]?.word, '工程化')
+  })
+
+  await it('limit 为 0 时不选词，渠道不支持检索就走这条路', () => {
+    assert.deepEqual(pickWordsForRun([entry('前端')], [], 0), [])
+  })
+
+  await it('usageAfterRun 累加，且本轮没算出断点时保留旧断点', () => {
+    const next = usageAfterRun(
+      { word: '前端', runs: 2, returned: 100, titled: 40, lastUsedAt: 1000, cursor: '7678' },
+      { returned: 60, titled: 12, cursor: null, at: 5000 },
+      '前端'
+    )
+    assert.equal(next.runs, 3)
+    assert.equal(next.returned, 160)
+    assert.equal(next.titled, 52)
+    assert.equal(next.lastUsedAt, 5000)
+    // 清空断点会让下一轮从头再抓一遍，代价是一次完整请求
+    assert.equal(next.cursor, '7678')
+  })
+
+  await it('hitsWord 会展开同族词：用中文搜回来的英文标题也算命中', () => {
+    assert.equal(hitsWord({ title: 'Frontend Engineer', tags: [] }, '前端'), true)
+    assert.equal(hitsWord({ title: '前端工程师', tags: [] }, '前端'), true)
+    // 正文里提一句不算：那正是「构建」「工程化」这类词虚高的原因
+    assert.equal(hitsWord({ title: '后端工程师', tags: ['golang'] }, '前端'), false)
+  })
+
+  await it('countTitleHits 只数标题/标签命中的条数', () => {
+    const n = countTitleHits(
+      [
+        { title: 'Frontend Engineer', tags: [] },
+        { title: '前端工程师', tags: ['react'] },
+        { title: 'Golang 后端', tags: ['go'] }
+      ],
+      '前端'
+    )
+    assert.equal(n, 2)
+  })
+
+  await it('传入实测数据后 stats 被填上，排序切到命中率', () => {
+    const table = buildKeywordTable(
+      [
+        {
+          candidateId: 'c1',
+          analysis: analysisOf([
+            { label: 'a', title: ['前端'], skills: [] },
+            { label: 'b', title: ['工程化'], skills: [] }
+          ]),
+          intent: null
+        }
+      ],
+      [
+        { word: '前端', runs: 2, returned: 100, titled: 40, lastUsedAt: 1, cursor: null },
+        { word: '工程化', runs: 2, returned: 120, titled: 1, lastUsedAt: 2, cursor: null }
+      ]
+    )
+    assert.deepEqual(
+      table.map((e) => e.word),
+      ['前端', '工程化']
+    )
+    assert.equal(table[0]?.stats?.kept, 40)
   })
 
   console.log(`\n${passed} 项通过，${failed} 项失败`)
