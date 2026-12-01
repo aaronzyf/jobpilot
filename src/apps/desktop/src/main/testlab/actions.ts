@@ -280,7 +280,7 @@ export async function runAction(action: string, ctx: TestLabContext): Promise<Te
       const candidateId = lab.activeCandidateId(handle)
       if (!candidateId) return fail('没有当前求职者')
       saveResumeAnalysis(handle, fakeAnalysis(candidateId))
-      return ok('已写入一份示例分析（5 条事实 / 4 项技能 / 2 个方向）', '不调用模型，用来核对展示：项目挂在经历下、技能按类别分组、方向带置信度')
+      return ok('已落库 5 条事实 / 4 项技能 / 2 个方向', '不调用模型，用来核对展示：项目挂在经历下、技能按类别分组、方向带置信度')
     }
 
     /* ---------------------------------------------------------- 数据与窗口 */
