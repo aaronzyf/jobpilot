@@ -10,7 +10,7 @@ import {
 import { store } from '../data'
 import { createTaskQueue } from '../lib/taskQueue'
 import { emit } from '../ipc'
-import { MatchApiError, analyze as analyzeMatch } from './api'
+import { MatchApiError, assess } from './api'
 
 /**
  * 后台匹配调度。
@@ -172,7 +172,7 @@ async function refine(pending: Pending, budget: Budget): Promise<Draft & { model
   budget.left -= 1
 
   try {
-    const result = await analyzeMatch({
+    const result = await assess({
       resume: {
         documentId: candidate.documentId ?? undefined,
         // 求职者的额外说明：这条路径存在的全部理由就是让它进模型

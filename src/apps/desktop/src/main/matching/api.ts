@@ -5,7 +5,11 @@ import { clientHeaders } from '../data/remote/headers'
 import { apiBaseUrl } from '../data/remote/session'
 
 /**
- * 匹配分析的传输层。
+ * 评估报告的传输层。
+ *
+ * 接口是 `POST /v1/assessments`：一次请求产出一份「简历 × 岗位」的报告，
+ * 分数只是其中一个字段，后面还会长出 AI 概括标题之类的东西。所以这里
+ * 用 `assess` 而不是 `score`——加字段时不必先想「这还算不算打分」。
  *
  * 与简历上传分开写：那个是 multipart、错误码围绕文件；这里是 JSON、
  * 错误码围绕「模型没答好 / 额度用完」。共用的只有请求头，已经抽到
@@ -15,7 +19,7 @@ import { apiBaseUrl } from '../data/remote/session'
  * 「没算成」的几种原因——额度用完和网络抖动在界面上是完全不同的两件事。
  */
 
-/** 模型要跑完一轮多维度分析，给足 90 秒；超时就当失败，不重试 */
+/** 模型要跑完一轮多维度评估，给足 90 秒；超时就当失败，不重试 */
 const TIMEOUT_MS = 90_000
 
 export type MatchFailure =
@@ -73,8 +77,13 @@ export type ServerDimension = {
   comment: string
 }
 
-/** 服务端 `AnalyzeResult` 的客户端视图，只声明用得上的字段 */
-export type ServerMatchResult = {
+/**
+ * 服务端 `AssessResult` 的客户端视图，只声明用得上的字段。
+ *
+ * 这里刻意不把服务端返回的类型整体引过来：服务端会不断给报告加字段，
+ * 客户端只挑自己已经消费的那几个，多出来的不影响也不报错。
+ */
+export type AssessmentReport = {
   /** 维度加权后的总分，服务端算的，不是模型自报的数字 */
   score: number
   verdict: Verdict
@@ -93,7 +102,7 @@ export type ServerMatchResult = {
   resumeSource: { mode: 'digest' | 'text'; chars: number; factCount?: number }
 }
 
-export type MatchRequest = {
+export type AssessRequest = {
   resume: {
     /** 服务端已抽取入库的简历；给了它就走结构化摘要，省 token */
     documentId?: string
@@ -116,14 +125,14 @@ export type MatchRequest = {
   thresholds: { auto: number; reject: number }
 }
 
-export async function analyze(request: MatchRequest): Promise<ServerMatchResult> {
+export async function assess(request: AssessRequest): Promise<AssessmentReport> {
   const token = await ensureAccessToken()
   if (!token) throw new MatchApiError('unauthenticated')
 
   const handle = localHandle()
   let res: Response
   try {
-    res = await fetch(`${apiBaseUrl(handle)}/match/analyze`, {
+    res = await fetch(`${apiBaseUrl(handle)}/assessments`, {
       method: 'POST',
       headers: { ...clientHeaders(token), 'Content-Type': 'application/json' },
       body: JSON.stringify(request),
@@ -149,5 +158,5 @@ export async function analyze(request: MatchRequest): Promise<ServerMatchResult>
     )
   }
 
-  return (await res.json()) as ServerMatchResult
+  return (await res.json()) as AssessmentReport
 }
