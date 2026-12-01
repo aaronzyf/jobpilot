@@ -51,7 +51,11 @@ const ROLE_FAMILIES: RoleFamily[] = [
   {
     id: 'design',
     aliases: ['产品设计', 'ui 设计', 'ux', '设计', 'design'],
-    keywords: ['design engineer', '设计工程师', '设计师', 'design systems', '设计系统']
+    // 顺序有意义：抓取时取本族第一个词下推，第一个必须是中文渠道真能搜到东西的写法。
+    // 之前把 `design engineer` 放第一位，结果中文简历的方向被折成英文词，
+    // 拿去搜基本零命中。
+    // 单字「设计」仍刻意不进关键词：会命中「架构设计」「系统设计」这类岗位。
+    keywords: ['设计师', 'designer', '设计工程师', 'design engineer', 'design systems', '设计系统']
   },
   {
     id: 'architect',
@@ -143,8 +147,7 @@ export function extractResumeRoles(intent: string | null | undefined): JobRole[]
 }
 
 /** 取最靠前出现的族；同位置取更长的别名，避免「前端」吃掉「前端架构」这类更具体的写法 */
-function matchFamily(segment: string): RoleFamily | null {
-  const hay = normalize(segment)
+function matchFamily(segment: string): RoleFamily | null {  const hay = normalize(segment)
   let best: { family: RoleFamily; at: number; len: number } | null = null
   for (const family of ROLE_FAMILIES) {
     for (const alias of family.aliases) {
@@ -156,6 +159,17 @@ function matchFamily(segment: string): RoleFamily | null {
     }
   }
   return best?.family ?? null
+}
+
+/**
+ * 判断一个词属于哪个方向族。
+ *
+ * 抓取词表用它做同义折叠：模型的标题词里经常同时给出「前端」与「Frontend」，
+ * 那是同一批岗位，搜两遍只是把同样的结果抓两次。只暴露族 id，
+ * 族的内部结构（aliases / keywords）不外卖。
+ */
+export function roleFamilyIdOf(word: string): string | null {
+  return matchFamily(word)?.id ?? null
 }
 
 /**
