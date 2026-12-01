@@ -70,7 +70,13 @@ function paintChrome(win: BrowserWindow): void {
   }
 }
 
-function createWindow(): BrowserWindow {
+/**
+ * 创建主界面窗口。
+ *
+ * `secondary` 用于再开一个同样的窗口：这类窗口不接管 `mainWin`，
+ * 否则关掉它之后 `activate` 会把已经销毁的引用当成主窗口。
+ */
+function createWindow(options: { secondary?: boolean } = {}): BrowserWindow {
   const tone = nativeTheme.shouldUseDarkColors ? 'dark' : 'light'
 
   const win = new BrowserWindow({
@@ -117,7 +123,13 @@ function createWindow(): BrowserWindow {
       ...(captureMode ? { query: { capture: '1' } } : {})
     })
   }
-  win.once('ready-to-show', () => showMainWindow())
+  win.once('ready-to-show', () => {
+    if (options.secondary) {
+      if (!captureMode) win.show()
+    } else {
+      showMainWindow()
+    }
+  })
   return win
 }
 
@@ -353,6 +365,23 @@ void app.whenReady().then(() => {
 
   // 默认直接进主界面，登录浮层只在引导 / 设置里选「内置」时按需打开
   mainWin = createWindow()
+
+  /**
+   * 开发期的测试面板。
+   *
+   * 只在 `__TESTLAB__` 为真时动态加载：为 false 时 Rollup 会把这一整块连同
+   * 对 `testlab/` 的引用一起消除，正式包里不存在这个窗口、这些通道和这些按钮。
+   */
+  if (__TESTLAB__) {
+    void import('./testlab').then((m) =>
+      m.setupTestLab({
+        openSqlLog: createSqlLogWindow,
+        openWindow: () => {
+          createWindow({ secondary: true })
+        }
+      })
+    )
+  }
 
   // 静默续期不阻塞首屏：界面先用本地快照渲染「已登录」，令牌在后台换新
   const restored = account.restore()
