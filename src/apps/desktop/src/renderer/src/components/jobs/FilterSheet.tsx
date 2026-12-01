@@ -25,6 +25,13 @@ export interface Filters {
   sourceIds: string[]
   /** 岗位方向：来自简历提取结果，空表示不限 */
   roleIds: string[]
+  /**
+   * 相关度口径。
+   *
+   * `resume` 是默认值：池子由多个求职者共享，默认全量会让每个人先看到一堆
+   * 与自己无关的岗位。`all` 留给「我就想翻一遍全池」。
+   */
+  scope: 'resume' | 'all'
 }
 
 export const defaultFilters: Filters = {
@@ -37,7 +44,8 @@ export const defaultFilters: Filters = {
   excludeOutsource: true,
   visa: false,
   sourceIds: [],
-  roleIds: []
+  roleIds: [],
+  scope: 'resume'
 }
 
 export function activeFilterCount(f: Filters): number {

@@ -308,6 +308,14 @@ export interface JobViewFilter {
   auto?: number
   reject?: number
   verdict?: Verdict | 'all'
+  /**
+   * 相关度口径。缺省 `resume`：只保留被当前求职者的词抓过、
+   * 或没有检索溯源但标题/标签对得上的岗位。
+   *
+   * `all` 是给「我确实想看看全池」用的，不是默认值——池子是多人共用的，
+   * 默认全量会让每个人每天都先看到一堆别人的岗位。
+   */
+  scope?: 'resume' | 'all'
 }
 
 /**
@@ -357,6 +365,14 @@ export interface ViewSnapshot {
   metrics: MetricsView
   /** 岗位方向筛选项：从当前求职者简历的求职意向里提取，带命中数 */
   jobRoles?: JobRoleOption[]
+  /**
+   * 岗位池的相关度过滤是否真的生效。
+   *
+   * 单独回传而不是让界面自己猜：简历里一个搜索词都没抽出来时，过滤层会
+   * 主动放行全部岗位（否则池子直接空掉），但界面上「只看相关」是打开的，
+   * 用户会以为自己看到的是筛过的结果。把实际情况说清楚比保持沉默好。
+   */
+  jobScope?: { applied: boolean; words: number }
   /** 列表页筛选命中的主键，页面据此收窄行；全量数组留给标签计数 */
   filterIds?: string[]
 }

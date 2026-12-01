@@ -57,6 +57,7 @@ export function Jobs() {
     toast,
     jobs,
     jobRoles,
+    jobScope,
     sources,
     savedIds,
     toggleSaved,
@@ -103,6 +104,7 @@ export function Jobs() {
         visa: filters.visa,
         sourceIds: filters.sourceIds,
         roleIds: filters.roleIds,
+        scope: filters.scope,
         candidateId,
         auto: candidate.thresholds.auto,
         reject: candidate.thresholds.reject
@@ -467,6 +469,27 @@ export function Jobs() {
                 hint={t('jobs.filterRoleFromResume')}
               />
               <span className="mx-0.5 h-3 w-px shrink-0 bg-line-strong" />
+              {/* 相关度口径：池子是多人共用的，这两种看法必须一眼可辨 */}
+              <div
+                className="flex shrink-0 items-center rounded border border-line-strong p-0.5"
+                title={jobScope?.applied ? t('jobs.scopeHint') : t('jobs.scopeUnavailable')}
+              >
+                {(['resume', 'all'] as const).map((value) => (
+                  <button
+                    key={value}
+                    onClick={() => setFilters((f) => ({ ...f, scope: value }))}
+                    className={cn(
+                      'h-5 rounded px-1.5 text-[10.5px] transition-colors',
+                      filters.scope === value
+                        ? 'bg-surface-3 text-fg'
+                        : 'text-fg-subtle hover:text-fg-muted'
+                    )}
+                  >
+                    {value === 'resume' ? t('jobs.scopeResume') : t('jobs.scopeAll')}
+                  </button>
+                ))}
+              </div>
+              <span className="mx-0.5 h-3 w-px shrink-0 bg-line-strong" />
               <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden">
                 {chips.map((c) => (
                   <span
@@ -481,7 +504,9 @@ export function Jobs() {
                 ))}
                 {chips.length === 0 && !facetActive ? (
                   <span className="truncate text-[10.5px] text-fg-subtle">
-                    {t('jobs.emptyFilterNote')}
+                    {filters.scope === 'resume' && jobScope && !jobScope.applied
+                      ? t('jobs.scopeUnavailable')
+                      : t('jobs.emptyFilterNote')}
                   </span>
                 ) : null}
               </div>

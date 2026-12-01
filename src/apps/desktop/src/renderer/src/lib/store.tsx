@@ -122,6 +122,8 @@ interface AppState {
   jobs: JobView[]
   /** 岗位方向筛选项：从当前求职者简历的求职意向提取，带命中数 */
   jobRoles: JobRoleOption[]
+  /** 岗位池相关度过滤的实际生效情况；未生效说明简历里没抽出可用搜索词 */
+  jobScope: { applied: boolean; words: number } | null
   candidates: CandidateView[]
   applications: AppSnapshot['applications']
   sources: AppSnapshot['sources']
@@ -599,6 +601,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       openSettingsSection,
       jobs: snapshotView.jobs,
       jobRoles: snapshotView.jobRoles ?? [],
+      jobScope: snapshotView.jobScope ?? null,
       candidates: snapshotSidebar.candidates,
       applications: snapshotView.applications,
       sources: snapshotSidebar.sources,

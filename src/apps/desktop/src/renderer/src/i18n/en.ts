@@ -552,6 +552,12 @@ export const en: Dict = {
     filterRoleAll: 'All roles',
     filterRoleEmpty: 'No role found in this resume yet',
     filterRoleFromResume: 'Roles are read from the resume intent — one resume can map to several',
+    scopeResume: 'Relevant',
+    scopeAll: 'All',
+    scopeHint:
+      "Relevant = fetched by this resume's search words; channels without search history fall back to title and tag matching",
+    scopeUnavailable:
+      'This resume has no usable search words yet, so relevance filtering is off · upload and analyze a resume first',
     sortScore: 'Best match',
     sortNewest: 'Newest',
     sortLabel: 'Sort',
@@ -564,7 +570,7 @@ export const en: Dict = {
     columnsTitle: 'Columns',
     batchApply: 'Apply to all',
     ignore: 'Ignore',
-    emptyFilterNote: 'No filters set · the pool is shared, switching candidate only re-scores',
+    emptyFilterNote: 'No filters set · showing jobs related to this resume; switch to All for the shared pool',
     emptyTitle: 'No jobs match these filters',
     emptyHint: 'Try relaxing the filters or switching tabs. Rejected jobs are never deleted — they come back when you adjust thresholds.',
     footerCount: '{n} job{p} · scored against {name}',

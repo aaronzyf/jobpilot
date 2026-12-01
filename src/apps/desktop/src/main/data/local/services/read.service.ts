@@ -13,6 +13,7 @@ import type {
   ViewSnapshot
 } from '@core'
 import { extractResumeRoles, roleKeywordGroups } from '@core'
+import { wordsForCandidate } from '../../../keywords/service'
 import type { DatabaseHandle } from '../index'
 import {
   EMPTY_METRICS,
@@ -208,7 +209,17 @@ export function readView(handle: DatabaseHandle, query: ViewQuery): ViewSnapshot
       const names = new Map(sources.map((s) => [s.id, s.name]))
       const candidateId = query.candidateId ?? query.jobs?.candidateId ?? ''
       const roles = candidateRoles(handle, candidateId)
-      const base = { ...query.jobs, candidateId: query.candidateId ?? query.jobs?.candidateId }
+      /**
+       * 相关度过滤放在这一层而不是渲染层：词的来源是「所有求职者的分析结果」，
+       * 渲染层没有这份数据，也不该为了筛列表把整份简历拖过去。
+       */
+      const scopeWords =
+        (query.jobs?.scope ?? 'resume') === 'all' ? [] : wordsForCandidate(handle, candidateId)
+      const base = {
+        ...query.jobs,
+        candidateId: query.candidateId ?? query.jobs?.candidateId,
+        ...(scopeWords.length ? { scopeWords } : {})
+      }
       // 方向 id → 关键词组；解析不到就退化成「不按方向筛」
       const roleKeywords = roleKeywordGroups(roles, query.jobs?.roleIds)
       // 分档在页面上是内存过滤，但方向命中数要跟当前分档一致，这里补上
@@ -223,6 +234,10 @@ export function readView(handle: DatabaseHandle, query: ViewQuery): ViewSnapshot
           toJobAnalysisMap(listJobAnalyses(handle))
         ),
         jobRoles: roleOptions(handle, { ...base, verdict: tab }, roles),
+        jobScope: {
+          applied: scopeWords.length > 0,
+          words: scopeWords.length
+        },
         // 保存视图命中数按全量岗位算，不随列表筛选变化
         savedViews: toSavedViewViews(listSavedViews(handle), allJobs)
       }
