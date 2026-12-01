@@ -415,14 +415,17 @@ export type AuthStatus = {
   plan: string
 }
 
-/** 额度与费率快照，来自 `GET /me/quota` */
+/**
+ * 额度与费率快照，来自 `GET /me/quota`。
+ *
+ * 余额制：`grantedTokens` 是累计获得（初始额度 + 充值），
+ * `remainingTokens` 是当前余额。没有周期、没有重置，扣到 0 即停。
+ */
 export type AuthQuota = {
   plan: string
-  includedTokens: number
+  grantedTokens: number
   usedTokens: number
   remainingTokens: number
-  /** 本周期结束时间，ISO 8601 */
-  periodEnd: string
   dailyUsed: number
   dailyLimit: number
   rates: Array<{ model: string; inputCentsPerMTok: number; outputCentsPerMTok: number }>

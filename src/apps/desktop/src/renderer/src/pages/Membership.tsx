@@ -5,7 +5,7 @@ import { PersonAvatar } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Card, SectionTitle } from '@/components/ui/card'
 import { useI18n, type TKey } from '@/i18n'
-import { dayLabel, tokenLabel } from '@/lib/meta'
+import { tokenLabel } from '@/lib/meta'
 import { useApp } from '@/lib/store'
 import { ipc } from '@/services/ipc'
 import { cn } from '@/lib/utils'
@@ -42,9 +42,10 @@ export function Membership() {
 
   const account = auth.account
   const nickname = auth.displayName || account || t('membership.accountFallback')
-  const total = quota?.includedTokens ?? 0
+  const total = quota?.grantedTokens ?? 0
   const used = quota?.usedTokens ?? 0
   const pct = total > 0 ? Math.min(100, Math.max(0, Math.round((used / total) * 100))) : 0
+  const exhausted = quota !== null && quota.remainingTokens <= 0
   const planName = quota
     ? quota.plan === 'free'
       ? t('membership.planFree')
@@ -107,8 +108,8 @@ export function Membership() {
           <Card className="px-4 py-3.5">
             <div className="flex items-baseline justify-between gap-2">
               <span className="text-[12px] font-medium text-fg">{t('membership.quotaCard')}</span>
-              <span className="text-[10.5px] tabular-nums text-fg-subtle">
-                {quota ? t('membership.quotaReset', { date: dayLabel(lang, quota.periodEnd) }) : ''}
+              <span className="text-[10.5px] text-fg-subtle">
+                {quota ? t('membership.quotaNoReset') : ''}
               </span>
             </div>
 
@@ -122,14 +123,19 @@ export function Membership() {
                 </div>
                 <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-4">
                   <div
-                    className={cn('h-full rounded-full', pct >= 90 ? 'bg-warning' : 'bg-accent')}
+                    className={cn(
+                      'h-full rounded-full',
+                      exhausted ? 'bg-danger' : pct >= 90 ? 'bg-warning' : 'bg-accent'
+                    )}
                     style={{ width: `${pct}%` }}
                   />
                 </div>
                 <div className="mt-3 flex items-center justify-between gap-2 border-t border-line pt-2.5 text-[10.5px]">
                   <span className="text-fg-subtle">{t('membership.quotaRemaining')}</span>
-                  <span className="tabular-nums text-fg-muted">
-                    {tokenLabel(lang, quota.remainingTokens)} token
+                  <span className={cn('tabular-nums', exhausted ? 'text-danger' : 'text-fg-muted')}>
+                    {exhausted
+                      ? t('account.quotaExhausted')
+                      : `${tokenLabel(lang, quota.remainingTokens)} token`}
                   </span>
                 </div>
                 <div className="mt-1.5 flex items-center justify-between gap-2 text-[10.5px]">

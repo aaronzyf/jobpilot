@@ -55,9 +55,7 @@ type TokensView = {
 
 type QuotaView = {
   plan: string
-  periodStart: string
-  periodEnd: string
-  includedTokens: number
+  grantedTokens: number
   usedTokens: number
   reservedTokens: number
   remainingTokens: number
@@ -225,14 +223,13 @@ export async function quota(): Promise<AuthQuota | null> {
   if (!token) return null
   try {
     const view = await request<QuotaView>('GET', '/me/quota', undefined, { token })
-    // 套餐可能随周期变化，顺手同步到本地快照，顶栏不必再请求一次
+    // 账户类型可能变，顺手同步到本地快照，顶栏不必再请求一次
     patchSession({ plan: view.plan })
     return {
       plan: view.plan,
-      includedTokens: view.includedTokens,
+      grantedTokens: view.grantedTokens,
       usedTokens: view.usedTokens,
       remainingTokens: view.remainingTokens,
-      periodEnd: view.periodEnd,
       dailyUsed: view.dailyRequests.used,
       dailyLimit: view.dailyRequests.limit,
       rates: view.rates

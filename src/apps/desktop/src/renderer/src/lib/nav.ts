@@ -18,7 +18,7 @@ export type NavKey =
   | 'interviews'
   | 'candidates'
   | 'settings'
-  // 用户中心与订阅页只从顶栏账号菜单进入，不在侧栏、命令面板与快捷键序列里
+  // 用户中心与额度页只从顶栏账号菜单进入，不在侧栏、命令面板与快捷键序列里
   | 'account'
   | 'membership'
 

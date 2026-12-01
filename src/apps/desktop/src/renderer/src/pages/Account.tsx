@@ -17,7 +17,7 @@ import { Card, CardHeader } from '@/components/ui/card'
 import { Field, Input } from '@/components/ui/form'
 import { useI18n } from '@/i18n'
 import { authErrorKey } from '@/lib/authErrors'
-import { dayLabel, relativeLabel, tokenLabel, dateLineLabel } from '@/lib/meta'
+import { relativeLabel, tokenLabel, dateLineLabel } from '@/lib/meta'
 import { useApp } from '@/lib/store'
 import { ipc } from '@/services/ipc'
 import { cn } from '@/lib/utils'
@@ -54,7 +54,7 @@ function pastIso(iso: string): string {
  * 用户中心。
  *
  * 这一页管的是「这个账号是谁」：昵称、邮箱与验证状态、登录设备、注销。
- * 套餐与单价属于订阅，不放在这里——那是另一个问题，混在一起会让
+ * 余额与单价属于额度页，不放在这里——那是另一个问题，混在一起会让
  * 想改昵称的人先撞上一屏计费信息。
  *
  * 资料来自服务端，读不到就显示占位并给重试：不拿本地会话快照冒充实时资料，
@@ -122,9 +122,10 @@ export function Account() {
       ? t('membership.planFree')
       : quota.plan.toUpperCase()
     : t('membership.planFree')
-  const total = quota?.includedTokens ?? 0
+  const total = quota?.grantedTokens ?? 0
   const used = quota?.usedTokens ?? 0
   const pct = total > 0 ? Math.min(100, Math.max(0, Math.round((used / total) * 100))) : 0
+  const exhausted = quota !== null && quota.remainingTokens <= 0
 
   const providers = useMemo(
     () => (sessions ? [...sessions].sort((a, b) => Number(b.current) - Number(a.current)) : []),
@@ -635,13 +636,25 @@ export function Account() {
                   <span className="text-[10.5px] text-fg-subtle">
                     {t('userCenter.usageRemaining')}
                   </span>
-                  <span className="text-[13px] font-medium tabular-nums text-fg">
-                    {quota ? tokenLabel(lang, quota.remainingTokens) : '—'}
+                  <span
+                    className={cn(
+                      'text-[13px] font-medium tabular-nums',
+                      exhausted ? 'text-danger' : 'text-fg'
+                    )}
+                  >
+                    {quota
+                      ? exhausted
+                        ? t('account.quotaExhausted')
+                        : tokenLabel(lang, quota.remainingTokens)
+                      : '—'}
                   </span>
                 </div>
                 <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-4">
                   <div
-                    className={cn('h-full rounded-full', pct >= 90 ? 'bg-warning' : 'bg-accent')}
+                    className={cn(
+                      'h-full rounded-full',
+                      exhausted ? 'bg-danger' : pct >= 90 ? 'bg-warning' : 'bg-accent'
+                    )}
                     style={{ width: `${pct}%` }}
                   />
                 </div>
@@ -655,12 +668,6 @@ export function Account() {
                             limit: quota.dailyLimit
                           })
                         : '—'}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between gap-2 text-[10.5px]">
-                    <span className="text-fg-subtle">{t('userCenter.usageReset')}</span>
-                    <span className="tabular-nums text-fg-muted">
-                      {quota ? dayLabel(lang, quota.periodEnd) : '—'}
                     </span>
                   </div>
                 </div>
