@@ -1,6 +1,7 @@
 import type {
   AppSnapshot,
   ApplicationStatus,
+  CandidateDraft,
   CandidateProfilePatch,
   ConversationView,
   InterviewStatus,
@@ -78,6 +79,18 @@ export const dbService = {
     id: string,
     patch: CandidateProfilePatch
   ): Promise<LoadResult> => ipc.call('db:set-candidate-profile', { query, id, patch }),
+
+  /**
+   * 新建档案。
+   *
+   * 返回新 id 而不只是 LoadResult：调用方建完就要把简历上传入口对准这个人，
+   * 靠比对新旧候选人列表猜 id 在并发写时不可靠。校验不过主进程回 null。
+   */
+  createCandidate: (
+    query: ViewQuery,
+    draft: CandidateDraft
+  ): Promise<{ result: LoadResult; id: string } | null> =>
+    ipc.call('db:create-candidate', { query, draft }),
 
   reset: (query: ViewQuery): Promise<LoadResult> => ipc.call('db:reset', query),
 

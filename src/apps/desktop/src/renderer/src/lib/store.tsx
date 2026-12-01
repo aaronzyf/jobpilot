@@ -12,6 +12,7 @@ import type {
   AppSnapshot,
   AuthStatus,
   ApplicationStatus,
+  CandidateDraft,
   CandidateProfilePatch,
   InterviewStatus,
   JobView,
@@ -149,6 +150,8 @@ interface AppState {
   setCandidateEnabled: (id: string, enabled: boolean) => void
   /** 保存档案配置：资料、阈值与邮件设置 */
   saveCandidateProfile: (id: string, patch: CandidateProfilePatch) => void
+  /** 新建档案：成功返回新人 id（已自动切成当前档案），校验不过返回 null */
+  createCandidate: (draft: CandidateDraft) => Promise<string | null>
   /** 读简历预览：点开才查库，返回 null 表示这份简历还没解析 */
   loadResume: (candidateId: string) => Promise<ResumeView | null>
   /** 读本机缓存的结构化分析结果；没上传过返回 null */
@@ -424,6 +427,27 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [apply]
   )
 
+  /**
+   * 新建档案。
+   *
+   * 不用 apply：它只回写结果、不管新 id。这里要同时把查询条件里的 candidateId
+   * 换成新人，否则后续刷新还挂在旧档案上，新建完看不见新人的岗位。
+   */
+  const createCandidate = useCallback(async (draft: CandidateDraft) => {
+    try {
+      const created = await dbService.createCandidate(queryRef.current, draft)
+      if (!created) return null
+      setSidebar(created.result.sidebar)
+      setView(created.result.view)
+      revisionRef.current = created.result.sidebar.revision
+      setQuery((prev) => ({ ...prev, candidateId: created.id }))
+      return created.id
+    } catch (e) {
+      console.error('[candidate]', e)
+      return null
+    }
+  }, [])
+
   /** 简历预览按需读取：走统一数据服务，不直接碰 IPC */
   const loadResume = useCallback(
     (candidateId: string) => dbService.loadResume(candidateId),
@@ -621,6 +645,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       matchRuns,
       setCandidateEnabled,
       saveCandidateProfile,
+      createCandidate,
       loadResume,
       loadResumeAnalysis,
       analyzeResume,

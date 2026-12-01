@@ -1,5 +1,6 @@
 import type {
   ApplicationStatus,
+  CandidateDraft,
   CandidateProfilePatch,
   InterviewStatus,
   SourceConfigValues,
@@ -111,6 +112,28 @@ function endpointOf(value: unknown): { host: string; port: number } | null {
   const host = v.host.trim()
   if (!host) return null
   return { host, port: v.port }
+}
+
+/**
+ * 新建档案的输入校验。
+ *
+ * 姓名是唯一必填项：没有名字的档案在列表里就是一个空壳，连「切给谁」都说不清。
+ * 其余三项目前允许空串——用户可能先建人再补料，此时填个占位符反而更难改。
+ * 各字段都给长度上限，避免把整篇粘贴进来的文本存进列表页要显示的位置。
+ */
+function draftOf(value: unknown): CandidateDraft | null {
+  if (!value || typeof value !== 'object') return null
+  const d = value as Partial<CandidateDraft>
+  const text = (raw: unknown, max: number): string =>
+    typeof raw === 'string' ? raw.trim().slice(0, max) : ''
+  const name = text(d.name, 40)
+  if (!name) return null
+  return {
+    name,
+    headline: text(d.headline, 80),
+    location: text(d.location, 40),
+    note: text(d.note, 2000)
+  }
 }
 
 /**
@@ -235,6 +258,16 @@ export function registerDataChannels(): void {
     const patch = patchOf(payload.patch)
     if (!patch) return store().load(query)
     return store().setCandidateProfile({ query, id: payload.id, patch })
+  })
+
+  /**
+   * 新建档案。返回里多带一个 id，界面据此立刻把上传简历的配置弹窗对准新人；
+   * 校验不过回 null，界面提示「姓名必填」，不静默建一个空壳。
+   */
+  registerInvoke('db:create-candidate', (_e, payload) => {
+    const draft = draftOf(payload?.draft)
+    if (!draft) return null
+    return store().createCandidate({ query: queryOf(payload?.query), draft })
   })
 
   registerInvoke('db:reset', async (_e, payload) => {

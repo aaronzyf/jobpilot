@@ -15,6 +15,14 @@ export type InterviewAggregateRow = {
   durationMin: number
 }
 
+/** 插入一行新档案。默认值由服务层补齐，这里落 SQL 不做判断 */
+export function insertCandidate(
+  handle: DatabaseHandle,
+  row: typeof schema.candidates.$inferInsert
+): void {
+  handle.db.insert(schema.candidates).values(row).run()
+}
+
 /** 未归档的候选人，按创建时间升序 */
 export function listCandidates(handle: DatabaseHandle): CandidateRow[] {
   return handle.db

@@ -8,6 +8,7 @@ import type {
 } from '../domain/view'
 import type {
   ApplicationStatus,
+  CandidateDraft,
   CandidateProfilePatch,
   InterviewStatus,
   NormalizedJob,
@@ -153,6 +154,16 @@ export interface StoreWriter {
     id: string
     patch: CandidateProfilePatch
   }): Promise<LoadResult>
+  /**
+   * 新建档案并切成当前档案。
+   *
+   * 除 `LoadResult` 之外多回一个 id：调用方紧接着要打开这个人的简历上传入口，
+   * 靠「比对新旧 candidates 数组差集」猜新 id 在并发写场景下会猜错。
+   */
+  createCandidate(input: {
+    query: ViewQuery
+    draft: CandidateDraft
+  }): Promise<{ result: LoadResult; id: string }>
   setSourceConfig(input: {
     query: ViewQuery
     sourceId: string

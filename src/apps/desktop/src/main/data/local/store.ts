@@ -51,6 +51,7 @@ export function createLocalStore(handle: DatabaseHandle): StorePort {
       write.setCandidateEnabled(handle, query, id, enabled),
     setCandidateProfile: async ({ query, id, patch }) =>
       write.setCandidateProfile(handle, query, id, patch),
+    createCandidate: async ({ query, draft }) => write.createCandidate(handle, query, draft),
     setSourceConfig: async ({ query, sourceId, values }) =>
       write.setSourceConfig(handle, query, sourceId, values),
     setSourceEnabled: async ({ query, sourceId, enabled }) =>

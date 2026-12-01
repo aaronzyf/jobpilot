@@ -1,5 +1,6 @@
 import type {
   ApplicationStatus,
+  CandidateDraft,
   CandidateProfilePatch,
   InterviewStatus,
   LoadResult,
@@ -14,6 +15,7 @@ import {
   bumpRevision,
   clearBusinessTables,
   getSetting,
+  insertCandidate,
   markAllConversationsRead,
   markConversationRead,
   setBookmark,
@@ -126,6 +128,55 @@ export function setCandidateProfile(
   patch: CandidateProfilePatch
 ): LoadResult {
   return after(handle, query, () => updateCandidateProfile(handle, id, patch))
+}
+
+/** 新档案的阈值与每日上限：与演示档案同口径，进档案后都能改 */
+const NEW_CANDIDATE_DEFAULTS = { thresholdAuto: 85, thresholdReject: 40, dailyCap: 12 }
+
+/** 头像色相按姓名散列，同一个人每次建出来都是同一个颜色 */
+function hueOfName(name: string): number {
+  let h = 0
+  for (const ch of name) h = (h * 31 + (ch.codePointAt(0) ?? 0)) % 360
+  return h
+}
+
+/**
+ * 新建档案，并立刻切成当前档案。
+ *
+ * 建完就切是有意的：用户点「新建」是为了马上传简历，还让他再去点一次「切换」
+ * 等于把一步拆成三步。授权（SMTP/POP3）、语言、年限一律留空——这些要么等简历
+ * 分析结果，要么等用户进档案填，此刻编一个默认值只会变成假数据。
+ */
+export function createCandidate(
+  handle: DatabaseHandle,
+  query: ViewQuery,
+  draft: CandidateDraft
+): { result: LoadResult; id: string } {
+  const id = `c-${crypto.randomUUID().slice(0, 8)}`
+  const now = new Date()
+  insertCandidate(handle, {
+    id,
+    name: draft.name,
+    headline: draft.headline,
+    years: 0,
+    location: draft.location,
+    hue: hueOfName(draft.name),
+    email: '',
+    languages: [],
+    note: draft.note,
+    ...NEW_CANDIDATE_DEFAULTS,
+    // 还没有简历：文件名留空，界面据此显示「未上传」，而不是显示一个点开空白的链接
+    resumeFile: '',
+    resumeUpdatedAt: now,
+    resumePages: 0,
+    archived: false,
+    enabled: true,
+    createdAt: now,
+    updatedAt: now
+  })
+  setSetting(handle, 'active_candidate_id', id)
+  bumpRevision(handle)
+  return { result: readAfterWrite(handle, { ...query, candidateId: id }), id }
 }
 
 /**

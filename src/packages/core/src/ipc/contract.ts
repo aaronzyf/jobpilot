@@ -1,5 +1,6 @@
 import type {
   ApplicationStatus,
+  CandidateDraft,
   CandidateProfilePatch,
   InterviewStatus
 } from '../domain/types'
@@ -254,6 +255,16 @@ export interface InvokeContract {
   'db:set-candidate-profile': {
     req: { query: ViewQuery; id: string; patch: CandidateProfilePatch }
     res: LoadResult
+  }
+  /**
+   * 新建档案。
+   *
+   * res 里多带一个新 id：界面建完要把简历上传入口对准这个人，
+   * 只回 LoadResult 就得靠比对新旧列表猜 id。校验不过回 null。
+   */
+  'db:create-candidate': {
+    req: { query: ViewQuery; draft: CandidateDraft }
+    res: { result: LoadResult; id: string } | null
   }
   'db:reset': {
     req: ViewQuery

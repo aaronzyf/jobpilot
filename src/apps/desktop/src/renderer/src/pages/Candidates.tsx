@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   Check,
   FileText,
@@ -12,6 +12,7 @@ import {
   UserRound
 } from 'lucide-react'
 import { CandidateEditorDialog } from '@/components/candidates/CandidateEditorDialog'
+import { NewCandidateDialog } from '@/components/candidates/NewCandidateDialog'
 import { ResumeTrigger } from '@/components/candidates/ResumePreviewDialog'
 import { PersonAvatar } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
@@ -20,7 +21,6 @@ import { Card } from '@/components/ui/card'
 import { MenuItem, Popover } from '@/components/ui/overlay'
 import { useI18n } from '@/i18n'
 import { relativeLabel } from '@/lib/meta'
-import type { Candidate } from '@/lib/types'
 import { useApp } from '@/lib/store'
 import { cn } from '@/lib/utils'
 
@@ -36,7 +36,27 @@ function Stat({ label, value }: { label: string; value: number }) {
 export function Candidates() {
   const { candidate, setCandidateId, setCandidateEnabled, matchRuns, toast, candidates } = useApp()
   const { t, lang } = useI18n()
-  const [editing, setEditing] = useState<Candidate | null>(null)
+  /**
+   * 只存 id 不存对象。
+   *
+   * 存对象的话，弹窗开着时上传简历、后台匹配等写入刷新了 candidates，
+   * 弹窗手里还是那份旧快照：文件传完了界面上仍写着「还没有上传简历」，
+   * 除非关掉重开。按 id 现取，弹窗内容随数据一起更新。
+   */
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [creating, setCreating] = useState(false)
+  /** 刚建好的档案：等候选人列表刷新到位再打开它的配置弹窗 */
+  const [openingId, setOpeningId] = useState<string | null>(null)
+
+  const editing = editingId ? (candidates.find((c) => c.id === editingId) ?? null) : null
+
+  useEffect(() => {
+    if (!openingId) return
+    const fresh = candidates.find((c) => c.id === openingId)
+    if (!fresh) return
+    setEditingId(openingId)
+    setOpeningId(null)
+  }, [openingId, candidates])
 
   return (
     <div className="h-full overflow-y-auto [scrollbar-gutter:stable]">
@@ -55,7 +75,7 @@ export function Candidates() {
           variant="primary"
           size="sm"
           className="gap-1.5"
-          onClick={() => toast(t('candidates.toastNew'), 'default')}
+          onClick={() => setCreating(true)}
         >
           <Plus size={12.5} />
           {t('candidates.newCandidate')}
@@ -111,7 +131,7 @@ export function Candidates() {
                     </button>
                   )}
                 >
-                  <MenuItem onClick={() => setEditing(c)}>{t('candidates.editProfile')}</MenuItem>
+                  <MenuItem onClick={() => setEditingId(c.id)}>{t('candidates.editProfile')}</MenuItem>
                   {!isCurrent || !c.enabled ? (
                     <MenuItem onClick={toggleEnabled}>
                       {c.enabled ? t('candidates.disable') : t('candidates.enable')}
@@ -155,13 +175,23 @@ export function Candidates() {
               </div>
 
               <div className="mt-2.5 space-y-1.5">
-                <div className="flex items-center gap-1.5">
-                  <FileText size={11} className="shrink-0 text-danger/70" />
-                  <ResumeTrigger candidateId={c.id} fileName={c.resumeFile} />
-                  <span className="shrink-0 text-[9.5px] text-fg-subtle">
-                    {relativeLabel(lang, c.resumeUpdatedAt)}
-                  </span>
-                </div>
+                {/* 新建的档案还没有简历：显示占位而不是一个点开空白的链接 */}
+                {c.resumeFile ? (
+                  <div className="flex items-center gap-1.5">
+                    <FileText size={11} className="shrink-0 text-danger/70" />
+                    <ResumeTrigger candidateId={c.id} fileName={c.resumeFile} />
+                    <span className="shrink-0 text-[9.5px] text-fg-subtle">
+                      {relativeLabel(lang, c.resumeUpdatedAt)}
+                    </span>
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-1.5">
+                    <FileText size={11} className="shrink-0 text-fg-subtle" />
+                    <span className="min-w-0 flex-1 truncate text-[10.5px] text-warning">
+                      {t('candidates.resumeMissing')}
+                    </span>
+                  </div>
+                )}
                 <div className="flex items-center gap-1.5">
                   <Mail size={11} className="shrink-0 text-fg-subtle" />
                   <span className="min-w-0 flex-1 truncate text-[10.5px] text-fg-muted">
@@ -219,7 +249,7 @@ export function Candidates() {
                   {isCurrent ? <Check size={11} /> : <UserRound size={11} />}
                   {isCurrent ? t('candidates.inUse') : t('candidates.switchTo')}
                 </Button>
-                <Button variant="ghost" size="sm" className="gap-1.5" onClick={() => setEditing(c)}>
+                <Button variant="ghost" size="sm" className="gap-1.5" onClick={() => setEditingId(c.id)}>
                   <Pencil size={11} />
                   {t('common.edit')}
                 </Button>
@@ -249,7 +279,7 @@ export function Candidates() {
         })}
 
         <button
-          onClick={() => toast(t('candidates.toastNew'), 'default')}
+          onClick={() => setCreating(true)}
           className="flex min-h-[240px] flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-line-strong text-fg-subtle transition-colors hover:border-accent/40 hover:bg-accent/[0.03] hover:text-fg-muted"
         >
           <Plus size={18} />
@@ -265,12 +295,26 @@ export function Candidates() {
         </span>
       </div>
 
+      {creating ? (
+        <NewCandidateDialog
+          open
+          onClose={() => setCreating(false)}
+          onCreated={(id) => {
+            setCreating(false)
+            // 建完直接把他打开在「简历与诉求」：用户新建档案就是要传简历，
+            // 让他在列表里再找一次新卡片纯属多余动作
+            setOpeningId(id)
+          }}
+        />
+      ) : null}
+
       {editing ? (
         <CandidateEditorDialog
           key={editing.id}
           candidate={editing}
           open
-          onClose={() => setEditing(null)}
+          initialSection={editing.resumeFile ? undefined : 'resume'}
+          onClose={() => setEditingId(null)}
         />
       ) : null}
       </div>

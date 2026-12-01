@@ -87,6 +87,14 @@ export function createRemoteStore(client: ApiClient): StorePort {
     setCandidateProfile: ({ query, id, patch }) =>
       client.request('PUT', `/candidates/${encode(id)}/profile`, { query, patch }),
 
+    /**
+     * 云端模式暂不支持新建档案：服务端数据平面的候选人写入接口还没实现
+     * （V2 契约里的 `POST /candidates`）。与采集一样明确拒绝，不拼半截请求。
+     */
+    createCandidate: async () => {
+      throw new StoreError('rejected', '云端存储模式下暂不支持新建求职者')
+    },
+
     setSourceConfig: ({ query, sourceId, values }) =>
       client.request('PUT', `/sources/${encode(sourceId)}/config`, { query, values }),
 

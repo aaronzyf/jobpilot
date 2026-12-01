@@ -309,3 +309,17 @@ export interface CandidateProfilePatch {
   smtp: MailEndpoint | null
   pop3: Pop3Endpoint | null
 }
+
+/**
+ * 新建档案的最小输入。
+ *
+ * 只收用户此刻一定答得出来的四件事：姓名、期望职位、所在地、补充要求。
+ * 阈值、每日上限、发信配置与语言一律取默认值，等进了档案再改——新档案还没有
+ * 简历，年限与技能这些字段此刻问也答不准，先建成空壳比让人填一屏假数据好。
+ */
+export interface CandidateDraft {
+  name: string
+  headline: string
+  location: string
+  note: string
+}

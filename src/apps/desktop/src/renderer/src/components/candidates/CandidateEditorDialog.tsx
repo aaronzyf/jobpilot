@@ -250,25 +250,37 @@ export function CandidateEditorDialog({
                 <div className="mb-1.5 flex items-baseline justify-between gap-2">
                   <span className="text-[11.5px] text-fg-muted">{t('candidates.resumeFile')}</span>
                   <span className="text-right text-[10.5px] text-fg-subtle">
-                    {t('candidates.resumeMeta', {
-                      when: relativeLabel(lang, candidate.resumeUpdatedAt),
-                      projects: candidate.resumeFacts.projects,
-                      experiences: candidate.resumeFacts.experiences
-                    })}
+                    {candidate.resumeFile
+                      ? t('candidates.resumeMeta', {
+                          when: relativeLabel(lang, candidate.resumeUpdatedAt),
+                          projects: candidate.resumeFacts.projects,
+                          experiences: candidate.resumeFacts.experiences
+                        })
+                      : t('candidates.resumeMissing')}
                   </span>
                 </div>
                 <div className="flex items-center gap-2.5 rounded-md border border-dashed border-line-strong bg-surface-2/50 px-3 py-2.5">
-                  <FileText size={18} className="shrink-0 text-danger/70" />
-                  <div className="min-w-0 flex-1">
-                    <ResumeTrigger
-                      candidateId={candidate.id}
-                      fileName={candidate.resumeFile}
-                      className="text-[12px] text-fg"
-                    />
-                    <div className="text-[10.5px] text-fg-subtle">
-                      {t('candidates.resumePages', { n: candidate.resumePages })}
+                  <FileText
+                    size={18}
+                    className={cn('shrink-0', candidate.resumeFile ? 'text-danger/70' : 'text-fg-subtle')}
+                  />
+                  {/* 还没有简历时不显示文件名与页数：空链接点开是空弹窗，只会让人更困惑 */}
+                  {candidate.resumeFile ? (
+                    <div className="min-w-0 flex-1">
+                      <ResumeTrigger
+                        candidateId={candidate.id}
+                        fileName={candidate.resumeFile}
+                        className="text-[12px] text-fg"
+                      />
+                      <div className="text-[10.5px] text-fg-subtle">
+                        {t('candidates.resumePages', { n: candidate.resumePages })}
+                      </div>
                     </div>
-                  </div>
+                  ) : (
+                    <div className="min-w-0 flex-1 text-[10.5px] leading-relaxed text-fg-subtle">
+                      {t('candidates.resumeUploadHint')}
+                    </div>
+                  )}
                   <ResumeUploadButton
                     candidateId={candidate.id}
                     hasAnalysis={candidate.hasAnalysis}
