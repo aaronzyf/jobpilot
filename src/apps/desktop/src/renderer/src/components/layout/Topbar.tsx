@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { Bell, ChevronDown, ChevronRight, Crown, Database, Languages, LogOut, Plug, RefreshCw, RotateCw, Search, UserRound } from 'lucide-react'
+import { Bell, ChevronDown, ChevronRight, Crown, Database, Languages, Loader2, LogOut, Plug, RefreshCw, RotateCw, Search, UserRound } from 'lucide-react'
 import type { AuthQuota } from '@core'
 import { PersonAvatar } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
@@ -9,7 +9,7 @@ import { Kbd } from '@/components/ui/misc'
 import { MenuItem, Popover } from '@/components/ui/overlay'
 import { ThemeSwitch } from '@/components/layout/ThemeSwitch'
 import { LANGS, useI18n } from '@/i18n'
-import { tokenLabel } from '@/lib/meta'
+import { formatWait, tokenLabel } from '@/lib/meta'
 import { pageInfo } from '@/lib/nav'
 import { useApp } from '@/lib/store'
 import { ipc } from '@/services/ipc'
@@ -239,10 +239,62 @@ function AccountMenu() {
 }
 
 export function Topbar() {
-  const { page, go, setPaletteOpen, toast, refresh, openSettingsSection, pendingConfirm } = useApp()
+  const {
+    page,
+    go,
+    setPaletteOpen,
+    toast,
+    refresh,
+    openSettingsSection,
+    pendingConfirm,
+    refreshSource
+  } = useApp()
   const { t } = useI18n()
   const [syncGuide, setSyncGuide] = useState(false)
+  const [syncing, setSyncing] = useState(false)
   const info = pageInfo[page]
+
+  /**
+   * 同步：先去抓，再决定要不要引导。
+   *
+   * 这个按钮以前无条件弹「还没有可用的招聘渠道」，渠道接好了照样弹，于是顶栏
+   * 最显眼的入口变成了一段说明文字。现在顺序反过来：有可跑的渠道就直接跑一轮，
+   * 一个都没有（回包 outcomes 为空）才弹引导——那才是引导真正有意义的时刻。
+   */
+  const runSync = async () => {
+    if (syncing) return
+    setSyncing(true)
+    const result = await refreshSource()
+    setSyncing(false)
+
+    if (!result || result.outcomes.length === 0) {
+      setSyncGuide(true)
+      return
+    }
+
+    const skipped = result.outcomes.filter((o) => o.skipped)
+    const failed = result.outcomes.filter((o) => !o.ok && !o.skipped)
+    if (result.inserted + result.updated > 0) {
+      toast(
+        t('settings.sourceRefreshDone', { n: result.inserted, u: result.updated }),
+        'success'
+      )
+    } else if (skipped.length > 0) {
+      // 全都在冷却：说清楚还要等多久。一句「抓取失败」会让人反复点，反而拖长冷却
+      const waitMs = Math.max(...skipped.map((o) => o.retryAfterMs ?? 0))
+      const rateLimited = skipped.some((o) => o.reason === 'rate_limited')
+      toast(
+        t(rateLimited ? 'settings.sourceThrottledRateLimited' : 'settings.sourceThrottled', {
+          wait: formatWait(t, waitMs)
+        }),
+        'warning'
+      )
+    } else if (failed.length > 0) {
+      toast(t('settings.sourceRefreshFailed', { e: failed[0].error ?? '—' }), 'danger')
+    } else {
+      toast(t('settings.sourceRefreshEmpty'), 'default')
+    }
+  }
 
   return (
     <header className="drag win-inset flex h-11 shrink-0 items-center gap-3 border-b border-line px-5">
@@ -289,10 +341,15 @@ export function Topbar() {
           variant="outline"
           size="sm"
           className="gap-1.5"
-          onClick={() => setSyncGuide(true)}
+          disabled={syncing}
+          onClick={() => void runSync()}
         >
-          <RefreshCw size={12.5} strokeWidth={1.8} />
-          {t('topbar.sync')}
+          {syncing ? (
+            <Loader2 size={12.5} className="animate-spin" />
+          ) : (
+            <RefreshCw size={12.5} strokeWidth={1.8} />
+          )}
+          {t(syncing ? 'settings.sourceRefreshing' : 'topbar.sync')}
         </Button>
 
         <button
