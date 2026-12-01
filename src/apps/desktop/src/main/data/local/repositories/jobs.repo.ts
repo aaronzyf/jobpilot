@@ -107,6 +107,11 @@ export function listJobScores(handle: DatabaseHandle): JobScoreRow[] {
   return handle.db.select().from(schema.jobScores).all()
 }
 
+/** 单个岗位。后台任务（解析、投递）按 id 取，不经过页面筛选 */
+export function getJob(handle: DatabaseHandle, jobId: string): JobRow | null {
+  return handle.db.select().from(schema.jobs).where(eq(schema.jobs.id, jobId)).get() ?? null
+}
+
 /** 开放岗位，后台匹配按这份清单扫描 */
 export function listOpenJobs(handle: DatabaseHandle): JobRow[] {
   return handle.db

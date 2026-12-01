@@ -9,6 +9,7 @@ import type {
   ResumeAnalyzeOutcome,
   ResumeAnalyzePhase
 } from '../domain/resumeAnalysis'
+import type { JobAnalyzeEnqueueResult } from '../domain/jobAnalysis'
 import type { SourceConfigValues } from '../source/config'
 import type { StorageMode } from '../storage/port'
 import type { MigrationProgress, MigrationResult } from '../storage/migration'
@@ -190,6 +191,16 @@ export interface InvokeContract {
     res: ResumeAnalysis | null
   }
   /**
+   * 岗位解析入队。
+   *
+   * 只入队、不等待：解析一条要走模型或规则抽取，等它返回再让界面刷新，
+   * 就成了「批量跑完才更新」。状态变化经 `db:changed` 推送，界面自己重读。
+   */
+  'job:analyze': {
+    req: { jobIds: string[] }
+    res: JobAnalyzeEnqueueResult
+  }
+  /**
    * 单个会话与消息。
    *
    * 面试详情里切到「沟通记录」时才读：面试页的默认切片不带消息正文，
@@ -333,6 +344,15 @@ export interface EventContract {
    * 没有进度的话界面只能干转，用户不知道是在等他还是在等网络。
    */
   'resume:progress': { candidateId: string; phase: ResumeAnalyzePhase }
+  /**
+   * 业务数据变了。
+   *
+   * 只发版本号，不发数据本身：一条岗位解析完成和一次批量归档，对界面的含义
+   * 都是「你手上那份快照过期了」，让渲染层按自己的查询条件重读即可。
+   * 只带 revision 还能天然去重——本窗口自己发起的写操作已经拿到新快照，
+   * 收到不大于本地版本的事件就直接忽略。
+   */
+  'db:changed': { revision: number }
 }
 
 export type InvokeChannel = keyof InvokeContract

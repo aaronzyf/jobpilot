@@ -15,6 +15,7 @@ import type {
   Verdict
 } from './types'
 import type { JobRoleOption } from './jobRoles'
+import type { JobAnalysisView } from './jobAnalysis'
 
 /**
  * 读模型（read model）。
@@ -141,6 +142,13 @@ export interface JobView {
   companyMeta: { size: string; stage: string; industry: string; visa: boolean }
   applicants: number
   saved: boolean
+  /**
+   * 岗位解析状态与产出。
+   *
+   * `null` 表示还没解析过——与「解析中」区分开，界面上前者是「待解析」，
+   * 后者是转圈，把两种状态都塞进一个默认值会让用户以为任务已经跑过了。
+   */
+  analysis: JobAnalysisView | null
 }
 
 export interface ApplicationLogView {

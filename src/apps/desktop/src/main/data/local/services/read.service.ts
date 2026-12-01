@@ -22,6 +22,7 @@ import {
   toCandidateViews,
   toConversationViews,
   toInterviewViews,
+  toJobAnalysisMap,
   toJobViews,
   toLlmUsageViews,
   toMatchRunViews,
@@ -52,6 +53,7 @@ import {
   listInterviewers,
   listInterviews,
   listAnalyzedCandidateIds,
+  listJobAnalyses,
   listJobDiscovery,
   listJobScores,
   listLlmUsage,
@@ -85,7 +87,8 @@ function jobViews(handle: DatabaseHandle) {
     queryJobs(handle),
     listJobScores(handle),
     listBookmarks(handle),
-    names
+    names,
+    toJobAnalysisMap(listJobAnalyses(handle))
   )
 }
 
@@ -216,7 +219,8 @@ export function readView(handle: DatabaseHandle, query: ViewQuery): ViewSnapshot
           queryJobs(handle, { ...base, roleKeywords }),
           listJobScores(handle),
           listBookmarks(handle),
-          names
+          names,
+          toJobAnalysisMap(listJobAnalyses(handle))
         ),
         jobRoles: roleOptions(handle, { ...base, verdict: tab }, roles),
         // 保存视图命中数按全量岗位算，不随列表筛选变化

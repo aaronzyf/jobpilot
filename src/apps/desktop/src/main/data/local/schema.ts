@@ -17,7 +17,9 @@ import type {
   ResumeSkill,
   ResumeSkillGroup,
   SubmitChannel,
-  Verdict
+  Verdict,
+  JobAnalysisResult,
+  JobAnalysisStatus
 } from '@core'
 
 // 表结构即契约：列名 snake_case（给 SQL 看），TS 字段 camelCase（给代码看）。
@@ -285,6 +287,34 @@ export const jobScores = sqliteTable(
     primaryKey({ columns: [t.jobId, t.candidateId] }),
     index('idx_scores_candidate').on(t.candidateId)
   ]
+)
+
+/**
+ * 岗位解析（JD 结构化）的状态与产出。
+ *
+ * 与 `job_scores` 分开：分数是「某份简历 × 某个岗位」的相对判断，换人要重算；
+ * 解析是对岗位本身的一次性拆解，谁来看都一样。拆开后解析可以复用到匹配、
+ * 筛选、邮件主题规则等多处，不必每次都重新跑一遍模型。
+ *
+ * 没用上解析的岗位在这里没有行——「没有行」就是「还没解析」，
+ * 不再拿一个 idle 字符串占位，省掉一处可能与真实状态不一致的默认值。
+ */
+export const jobAnalyses = sqliteTable(
+  'job_analyses',
+  {
+    jobId: text('job_id')
+      .primaryKey()
+      .references(() => jobs.id, { onDelete: 'cascade' }),
+    status: text('status').$type<JobAnalysisStatus>().notNull(),
+    /** 产出引擎；换实现后可据此判断要不要重跑 */
+    engine: text('engine').notNull().default(''),
+    result: text('result', { mode: 'json' }).$type<JobAnalysisResult | null>(),
+    error: text('error'),
+    queuedAt: integer('queued_at', { mode: 'timestamp_ms' }).notNull(),
+    startedAt: integer('started_at', { mode: 'timestamp_ms' }),
+    finishedAt: integer('finished_at', { mode: 'timestamp_ms' })
+  },
+  (t) => [index('idx_job_analyses_status').on(t.status)]
 )
 
 /**

@@ -89,6 +89,7 @@ export function clearBusinessTables(handle: DatabaseHandle): void {
     'application_logs',
     'applications',
     'job_bookmarks',
+    'job_analyses',
     'job_scores',
     'match_runs',
     'jobs',

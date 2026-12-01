@@ -4,6 +4,7 @@ import pop3MailConfig0002 from '../../../../drizzle/0002_pop3_mail_config.sql?ra
 import resumeDocuments0003 from '../../../../drizzle/0003_resume_documents.sql?raw'
 import resumeAnalyses0004 from '../../../../drizzle/0004_resume_analyses.sql?raw'
 import v2exIngest0005 from '../../../../drizzle/0005_v2ex_ingest.sql?raw'
+import jobAnalyses0006 from '../../../../drizzle/0006_job_analyses.sql?raw'
 
 /**
  * 迁移清单。
@@ -18,5 +19,6 @@ export const migrations: { id: string; sql: string }[] = [
   { id: '0002_pop3_mail_config', sql: pop3MailConfig0002 },
   { id: '0003_resume_documents', sql: resumeDocuments0003 },
   { id: '0004_resume_analyses', sql: resumeAnalyses0004 },
-  { id: '0005_v2ex_ingest', sql: v2exIngest0005 }
+  { id: '0005_v2ex_ingest', sql: v2exIngest0005 },
+  { id: '0006_job_analyses', sql: jobAnalyses0006 }
 ]

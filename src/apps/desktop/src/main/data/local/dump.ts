@@ -20,6 +20,7 @@ export const MIGRATION_TABLES = [
   'resume_analyses',
   'sources',
   'jobs',
+  'job_analyses',
   'job_scores',
   'match_runs',
   'job_bookmarks',

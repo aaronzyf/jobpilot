@@ -1,4 +1,4 @@
-import type { JobMatchView, JobView, SavedViewView } from '@core'
+import type { JobAnalysisView, JobMatchView, JobView, SavedViewView } from '@core'
 import type { BookmarkRow, JobRow, JobScoreRow, SavedViewRow } from '../repositories/jobs.repo'
 import { isoOf } from './common'
 
@@ -12,6 +12,7 @@ export function toJobViews(
   scores: JobScoreRow[],
   bookmarks: BookmarkRow[],
   sourceName: Map<string, string>,
+  analyses: Map<string, JobAnalysisView> = new Map(),
   now = Date.now()
 ): JobView[] {
   const byJob = new Map<string, Record<string, JobMatchView>>()
@@ -64,7 +65,8 @@ export function toJobViews(
       visa: j.companyVisa
     },
     applicants: j.applicants,
-    saved: saved.has(j.id)
+    saved: saved.has(j.id),
+    analysis: analyses.get(j.id) ?? null
   }))
 }
 
