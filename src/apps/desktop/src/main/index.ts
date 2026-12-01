@@ -13,7 +13,7 @@ import { emit, registerInvoke, registerSend } from './ipc'
 import { backupDatabase, openDataDir, saveText } from './files'
 import { recoverJobAnalyses } from './jobs/analyzer'
 import { startMatching, stopMatching } from './matching/engine'
-import { syncSources } from './sources/sync'
+import { recoverInterruptedSources, syncSources } from './sources/sync'
 
 const isMac = process.platform === 'darwin'
 
@@ -355,7 +355,11 @@ void app.whenReady().then(() => {
   // 数据库先就绪：窗口一打开就要渲染数据，晚于 createWindow 会闪一帧空列表
   initStore()
   // 渠道注册表镜像进库：新渠道随代码上线后不必再改种子数据
-  if (store().mode === 'local') syncSources(localHandle())
+  if (store().mode === 'local') {
+    syncSources(localHandle())
+    // 上次进程崩在抓取中途会留下 state=running，界面据此会一直显示「抓取中」
+    recoverInterruptedSources(localHandle())
+  }
   // 账号模块要读写会话（在本地库里），必须等库就绪；续期回调也在这里挂上
   account.initAccount()
   registerIpc()

@@ -30,6 +30,21 @@ const PACING_MS = 600
 
 const queue = createTaskQueue(1)
 
+/**
+ * 入队并吞掉 rejection。
+ *
+ * p-queue 会把任务抛出的错误转成 `add()` 返回的 promise 拒绝；调用方一律是
+ * 火后不管（`void add(...)`），不接住就变成 unhandled rejection——主进程在
+ * Node 默认策略下会因此直接退出，等于自己给自己制造一次崩溃。
+ * 任务内部已经逐条落库并有 try/catch，这里的兜底只针对落库本身失败这类
+ * 意外，记日志即可，不必让整个应用陪葬。
+ */
+function submit(task: () => Promise<void>): void {
+  void queue.add(task).catch((error) => {
+    console.error('[job-analysis] 队列任务异常', error)
+  })
+}
+
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 /** 落一次状态：写库 + 自增版本号（由 bumpRevision 顺带广播） */
@@ -116,13 +131,20 @@ export function enqueueJobAnalyses(jobIds: string[]): JobAnalyzeEnqueueResult {
     // 先落「排队」再进队：界面立刻能看到状态，而不是点完毫无反应
     writeStatus(handle, jobId, { status: 'queued', queuedAt: new Date() })
     queued += 1
-    void queue.add(() => runOne(jobId))
+    submit(() => runOne(jobId))
   }
 
   return { queued, skipped }
 }
 
-/** 进程重启后的恢复：上次排队与执行中的都重新排，执行中的先改回排队 */
+/**
+ * 进程重启后的恢复：上次排队与执行中的都重新排，执行中的先改回排队。
+ *
+ * 顺带清掉上一次的错误信息与耗时：这两项描述的是「上一次尝试」，而接下来的
+ * 一次还没开始。留着的话，一条重新排队的岗位会带着上次的失败原因和完成时间，
+ * 界面在 queued 状态下读到它们只会让人以为已经跑过了。
+ * 成功结果（result）保留——万一这一轮又失败，旧结果还不至于被清空。
+ */
 export function recoverJobAnalyses(): void {
   if (store().mode !== 'local') return
   const handle = localHandle()
@@ -133,10 +155,11 @@ export function recoverJobAnalyses(): void {
     upsertJobAnalysis(handle, {
       ...row,
       status: 'queued',
+      error: null,
       startedAt: null,
       finishedAt: null
     })
-    void queue.add(() => runOne(row.jobId))
+    submit(() => runOne(row.jobId))
   }
   bumpRevision(handle)
   console.log(`[job-analysis] resumed ${pending.length} interrupted task(s)`)

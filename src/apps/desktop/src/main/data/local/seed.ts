@@ -170,7 +170,9 @@ export function seedIfEmpty(handle: DatabaseHandle): boolean {
       lastRunAt: t.minutesAgo(38),
       nextRunAt: new Date(base + 82 * MIN),
       foundCount: 22,
-      state: 'running' as const,
+      // 不写 running：那是「此刻正在抓」的瞬时态，启动时会被复位函数清掉，
+      // 种子写它只会在首次启动后留下一个自相矛盾的演示数据
+      state: 'ok' as const,
       auth: 'cookie' as const,
       account: 'aaron.zyf@gmail.com',
       capabilities: ['列表', '详情', '外部链接'],

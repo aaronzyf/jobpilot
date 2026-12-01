@@ -34,6 +34,33 @@ export function setSourceRuntime(
 }
 
 /**
+ * 清掉「正在抓取」的残留，返回被清掉的渠道 id。
+ *
+ * `running` 是进程内的互斥锁投到表上的影子：真正防并发的是 collector 里那个
+ * 内存 Set，进程一死就空了，但表里的 running 会一直留到下次抓取改写它。
+ * 不清的话，界面会在每次启动后都宣称「渠道正在抓取」，而实际上什么都没跑。
+ *
+ * 归为 `ok` 而不是 `error`：崩溃不是「试过并且失败」，这一轮根本没有结论；
+ * 而 lastRunAt 在失败与中断时都不前移，「上次成功」的时间戳会如实告诉用户
+ * 数据有多旧——把状态标成 error 反而是在没有错误信息的情况下报红。
+ */
+export function resetRunningSources(handle: DatabaseHandle): string[] {
+  const rows = handle.db
+    .select({ id: schema.sources.id })
+    .from(schema.sources)
+    .where(eq(schema.sources.state, 'running'))
+    .all()
+  if (rows.length === 0) return []
+
+  handle.db
+    .update(schema.sources)
+    .set({ state: 'ok' })
+    .where(eq(schema.sources.state, 'running'))
+    .run()
+  return rows.map((row) => row.id)
+}
+
+/**
  * 写渠道的运行态：上次运行时间、下次计划、游标、已发现数。
  *
  * 与 setSourceRuntime 分开：那两个字段（enabled / interval）是用户设置的，

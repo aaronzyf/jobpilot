@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { builtinSources, type JobSource } from '@core'
 import type { DatabaseHandle } from '../data/local'
-import { listSources } from '../data/local/repositories'
+import { listSources, resetRunningSources } from '../data/local/repositories'
 import { schema } from '../data/local'
 
 /**
@@ -79,4 +79,20 @@ export function syncSources(handle: DatabaseHandle): void {
         .run()
     })
   })()
+}
+
+/**
+ * 启动时收拾上一次运行留下的抓取状态。
+ *
+ * 与 syncSources 分开：那个是「代码 → 表」的镜像对齐，这个是运行态清理，
+ * 混在一起会让「改了一个适配器名字」和「上次进程崩在抓取中途」两条路径
+ * 挤进同一个函数，日后想单独关掉其中一个都做不到。
+ *
+ * 抓取这一轮本身没有断点——只落后于整轮成功，所以中断的这轮会整轮重来
+ * （见 collector 的注释），这里能收拾的只有「界面以为它还在跑」这件事。
+ */
+export function recoverInterruptedSources(handle: DatabaseHandle): void {
+  const ids = resetRunningSources(handle)
+  if (ids.length === 0) return
+  console.log(`[sources] 上次抓取被中断，已复位状态：${ids.join(', ')}`)
 }
