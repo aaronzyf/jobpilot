@@ -438,17 +438,17 @@ export function Interviews() {
                 </div>
 
                 {/* 详情区切换：原来「打开岗位」「查看沟通」两个跳转按钮合并到这里，点了就地换内容 */}
-                <Segmented<DetailPane>
-                  fill
-                  value={detail}
-                  onChange={setDetail}
-                  className="h-7 max-w-[420px]"
-                  options={[
-                    { value: 'interview', label: t('interviews.paneInterview') },
-                    { value: 'chat', label: t('interviews.paneChat') },
-                    { value: 'job', label: t('interviews.paneJob') }
-                  ]}
-                />
+                <div className="flex justify-end">
+                  <Segmented<DetailPane>
+                    value={detail}
+                    onChange={setDetail}
+                    options={[
+                      { value: 'interview', label: t('interviews.paneInterview') },
+                      { value: 'chat', label: t('interviews.paneChat') },
+                      { value: 'job', label: t('interviews.paneJob') }
+                    ]}
+                  />
+                </div>
               </div>
 
               {detail === 'interview' ? (

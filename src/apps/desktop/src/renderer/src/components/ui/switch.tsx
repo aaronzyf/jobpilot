@@ -87,7 +87,7 @@ export function Segmented<T extends string>({
   return (
     <div
       className={cn(
-        'inline-flex shrink-0 items-center gap-0.5 rounded-md bg-surface-2 p-0.5',
+        'inline-flex shrink-0 items-center rounded-lg border border-line/70 bg-surface-2/80 p-[2px] shadow-[inset_0_1px_1px_rgba(0,0,0,0.04)]',
         fill && 'flex w-full',
         className
       )}
@@ -97,11 +97,11 @@ export function Segmented<T extends string>({
           key={o.value}
           onClick={() => onChange(o.value)}
           className={cn(
-            'flex h-6 items-center gap-1.5 whitespace-nowrap rounded px-2 text-[11.5px] transition-colors',
-            fill ? 'flex-1 justify-center' : 'shrink-0',
+            'flex h-6 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-2.5 text-[11.5px] font-medium transition-all duration-150',
+            fill ? 'flex-1' : 'shrink-0',
             value === o.value
-              ? 'bg-surface-4 text-fg shadow-[0_1px_2px_rgba(0,0,0,0.25)]'
-              : 'text-fg-muted hover:text-fg'
+              ? 'bg-surface text-fg shadow-[0_1px_2px_rgba(0,0,0,0.12)] ring-1 ring-line/70'
+              : 'text-fg-muted hover:bg-surface-3/60 hover:text-fg'
           )}
         >
           {o.label}
