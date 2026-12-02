@@ -1,4 +1,5 @@
 import { StoreError } from '@core'
+import { fetchWithProxy } from '../../network/proxy'
 
 /**
  * 云端接口的最小客户端。
@@ -73,7 +74,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     if (body !== undefined) headers['Content-Type'] = 'application/json'
 
     try {
-      return await fetch(`${base}${path}`, {
+      return await fetchWithProxy('service', `${base}${path}`, {
         method,
         headers,
         body: body === undefined ? undefined : JSON.stringify(body),

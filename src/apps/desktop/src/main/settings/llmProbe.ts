@@ -2,6 +2,7 @@ import { safeStorage } from 'electron'
 import type { LlmProbeResult } from '@core'
 import { localHandle } from '../data'
 import { getSetting, LLM_SETTINGS_KEY } from '../data/local/repositories'
+import { fetchWithProxy } from '../network/proxy'
 
 /**
  * 模型接口试连。
@@ -70,7 +71,7 @@ export async function probeLlm(input: {
 
   const started = Date.now()
   try {
-    const res = await fetch(endpoint, {
+    const res = await fetchWithProxy('model', endpoint, {
       method: 'GET',
       headers,
       signal: AbortSignal.timeout(TIMEOUT_MS)

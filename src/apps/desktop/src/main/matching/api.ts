@@ -3,6 +3,7 @@ import { ensureAccessToken } from '../account/tokens'
 import { localHandle } from '../data'
 import { clientHeaders } from '../data/remote/headers'
 import { apiBaseUrl } from '../data/remote/session'
+import { fetchWithProxy } from '../network/proxy'
 
 /**
  * 评估报告的传输层。
@@ -138,7 +139,7 @@ export async function assess(request: AssessRequest): Promise<AssessmentReport> 
   const handle = localHandle()
   let res: Response
   try {
-    res = await fetch(`${apiBaseUrl(handle)}/assessments`, {
+    res = await fetchWithProxy('service', `${apiBaseUrl(handle)}/assessments`, {
       method: 'POST',
       headers: { ...clientHeaders(token), 'Content-Type': 'application/json' },
       body: JSON.stringify(request),

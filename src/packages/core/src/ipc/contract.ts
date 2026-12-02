@@ -10,6 +10,12 @@ import type {
   ResumeAnalyzeOutcome,
   ResumeAnalyzePhase
 } from '../domain/resumeAnalysis'
+import type {
+  ProxyConfigInput,
+  ProxyProbeResult,
+  ProxySettings,
+  ProxySettingsPatch
+} from '../domain/proxy'
 import type { JobAnalyzeEnqueueResult } from '../domain/jobAnalysis'
 import type { SourceConfigValues } from '../source/config'
 import type { StorageMode } from '../storage/port'
@@ -151,6 +157,20 @@ export interface InvokeContract {
   'app:info': {
     req: void
     res: AppInfo
+  }
+  /** 网络代理：设备级配置，密码只以「设过没有」回给界面 */
+  'settings:get-proxies': {
+    req: void
+    res: ProxySettings
+  }
+  'settings:set-proxies': {
+    req: ProxySettingsPatch
+    res: ProxySettings
+  }
+  /** 逐条测连通性：未保存的表单也能测，密码为空时沿用已存的那条 */
+  'settings:test-proxy': {
+    req: ProxyConfigInput
+    res: ProxyProbeResult
   }
   /**
    * 导出文本文件（CSV / JSON / .ics）。

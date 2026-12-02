@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import {
   Cpu,
   Database,
+  Globe,
   Info,
   RefreshCw,
   Languages,
@@ -21,6 +22,7 @@ import { GuideDialog } from '@/components/ui/guide'
 import { Switch } from '@/components/ui/switch'
 import { ThemeChoices } from '@/components/layout/ThemeSwitch'
 import { ModelSettings } from '@/components/settings/ModelSettings'
+import { NetworkSettings } from '@/components/settings/NetworkSettings'
 import { SourceSettings } from '@/components/settings/SourceSettings'
 import { StorageSettings } from '@/components/settings/StorageSettings'
 import { Block, Row } from '@/components/settings/layout'
@@ -40,7 +42,7 @@ import { cn } from '@/lib/utils'
 import { ipc } from '@/services/ipc'
 import type { AppInfo } from '@core'
 
-type Section = 'model' | 'sources' | 'delivery' | 'mail' | 'appearance' | 'data' | 'about'
+type Section = 'model' | 'sources' | 'network' | 'delivery' | 'mail' | 'appearance' | 'data' | 'about'
 
 const scaleLabelKey = (scale: FontScale): TKey =>
   `settings.displayScale${
@@ -50,6 +52,7 @@ const scaleLabelKey = (scale: FontScale): TKey =>
 const nav: { key: Section; labelKey: TKey; icon: typeof Cpu }[] = [
   { key: 'model', labelKey: 'settings.navModel', icon: Cpu },
   { key: 'sources', labelKey: 'settings.navSources', icon: Plug },
+  { key: 'network', labelKey: 'settings.navNetwork', icon: Globe },
   { key: 'delivery', labelKey: 'settings.navDelivery', icon: Send },
   { key: 'mail', labelKey: 'settings.navMail', icon: Mail },
   { key: 'appearance', labelKey: 'settings.navAppearance', icon: Palette },
@@ -228,6 +231,8 @@ export function Settings() {
               onInitialSourceHandled={() => setSourceIntent(null)}
             />
           ) : null}
+
+          {section === 'network' ? <NetworkSettings /> : null}
 
           {section === 'delivery' ? (
             <div className="space-y-2.5">

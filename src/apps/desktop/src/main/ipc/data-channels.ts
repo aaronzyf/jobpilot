@@ -3,14 +3,20 @@ import type {
   CandidateDraft,
   CandidateProfilePatch,
   InterviewStatus,
+  ProxyConfigInput,
+  ProxyPurpose,
+  ProxySettingsPatch,
   SourceConfigValues,
   ViewKey,
   ViewQuery
 } from '@core'
+import { PROXY_PURPOSES } from '@core'
 import { enqueueJobAnalyses } from '../jobs/analyzer'
 import { requestMatching } from '../matching/engine'
 import { getLlmSettings, setLlmSettings } from '../settings/llm'
 import { probeLlm } from '../settings/llmProbe'
+import { getProxySettings, setProxySettings } from '../settings/proxy'
+import { probeProxy } from '../network/proxy'
 import { sourceOf } from '@core'
 import { store } from '../data'
 import { collectSource } from '../sources/collector'
@@ -153,7 +159,72 @@ function configValuesOf(value: unknown): SourceConfigValues | null {
   return out
 }
 
+/** IPC 传来的代理配置是未知形状：字段逐个验，缺字段就整份拒绝 */
+function proxyInputOf(value: unknown): ProxyConfigInput | null {
+  if (!value || typeof value !== 'object') return null
+  const p = value as Record<string, unknown>
+  if (
+    typeof p.id !== 'string' ||
+    !p.id.trim() ||
+    typeof p.name !== 'string' ||
+    typeof p.url !== 'string' ||
+    typeof p.username !== 'string'
+  )
+    return null
+  if (p.password != null && typeof p.password !== 'string') return null
+  return {
+    id: p.id,
+    name: p.name,
+    url: p.url,
+    username: p.username,
+    ...(typeof p.password === 'string' ? { password: p.password } : {})
+  }
+}
+
+function proxyPatchOf(value: unknown): ProxySettingsPatch | null {
+  if (!value || typeof value !== 'object') return null
+  const p = value as Record<string, unknown>
+  if (!Array.isArray(p.proxies) || !p.assignments || typeof p.assignments !== 'object') return null
+  const proxies: ProxyConfigInput[] = []
+  for (const item of p.proxies) {
+    const proxy = proxyInputOf(item)
+    if (!proxy) return null
+    proxies.push(proxy)
+  }
+  const assignments = {} as Record<ProxyPurpose, string | null>
+  for (const purpose of PROXY_PURPOSES) {
+    const id = (p.assignments as Record<string, unknown>)[purpose]
+    if (id != null && typeof id !== 'string') return null
+    assignments[purpose] = typeof id === 'string' && id ? id : null
+  }
+  return { proxies, assignments }
+}
+
 export function registerDataChannels(): void {
+  registerInvoke('settings:get-proxies', () => getProxySettings())
+
+  registerInvoke('settings:set-proxies', (_e, payload) => {
+    const patch = proxyPatchOf(payload)
+    return patch ? setProxySettings(patch) : getProxySettings()
+  })
+
+  registerInvoke('settings:test-proxy', async (_e, payload) => {
+    const input = proxyInputOf(payload)
+    if (!input) {
+      return { ok: false, status: 0, latencyMs: 0, message: '代理配置不完整' }
+    }
+    try {
+      return await probeProxy(input)
+    } catch (error) {
+      return {
+        ok: false,
+        status: 0,
+        latencyMs: 0,
+        message: error instanceof Error ? error.message : String(error)
+      }
+    }
+  })
+
   registerInvoke('settings:get-llm', () => getLlmSettings())
 
   registerInvoke('settings:set-llm', (_e, payload) => {

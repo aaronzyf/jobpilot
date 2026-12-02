@@ -12,13 +12,16 @@
 import { assertSourceContract, type JobSource } from './types'
 import { createDejobSource } from './dejob'
 import { createV2exSource } from './v2ex'
+import type { HttpGet } from './v2ex/feed'
 
-let cached: JobSource[] | null = null
+/** 按注入的 HTTP 实现分别缓存：默认一份，代理入口再一份，都不重复构造 */
+const cached = new Map<HttpGet | undefined, JobSource[]>()
 
-export function builtinSources(): JobSource[] {
-  if (cached) return cached
+export function builtinSources(fetchImpl?: HttpGet): JobSource[] {
+  const hit = cached.get(fetchImpl)
+  if (hit) return hit
 
-  const sources = [createV2exSource(), createDejobSource()]
+  const sources = [createV2exSource({ fetchImpl }), createDejobSource({ fetchImpl })]
   for (const source of sources) {
     assertSourceContract(source)
   }
@@ -30,10 +33,10 @@ export function builtinSources(): JobSource[] {
     seen.add(source.meta.id)
   }
 
-  cached = sources
-  return cached
+  cached.set(fetchImpl, sources)
+  return sources
 }
 
-export function sourceOf(id: string): JobSource | undefined {
-  return builtinSources().find((s) => s.meta.id === id)
+export function sourceOf(id: string, fetchImpl?: HttpGet): JobSource | undefined {
+  return builtinSources(fetchImpl).find((s) => s.meta.id === id)
 }

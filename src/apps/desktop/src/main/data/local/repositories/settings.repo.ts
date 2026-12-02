@@ -5,6 +5,9 @@ import { notifyRevision } from '../../revision'
 
 export const LLM_SETTINGS_KEY = 'llm_settings'
 
+/** 网络代理配置：设备级偏好，与 LLM 配置一样不随存储模式切换上云 */
+export const PROXY_SETTINGS_KEY = 'proxy_settings'
+
 /**
  * 登录令牌的本地落点。
  *

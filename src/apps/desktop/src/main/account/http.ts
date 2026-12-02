@@ -2,6 +2,7 @@ import { app } from 'electron'
 import type { AuthErrorCode, AuthField } from '@core'
 import { localHandle } from '../data'
 import { apiBaseUrl, deviceId } from '../data/remote/session'
+import { fetchWithProxy } from '../network/proxy'
 
 /**
  * 账号接口的传输层。
@@ -108,7 +109,7 @@ export async function request<T>(
 
   let res: Response
   try {
-    res = await fetch(`${base}${path}`, {
+    res = await fetchWithProxy('service', `${base}${path}`, {
       method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),

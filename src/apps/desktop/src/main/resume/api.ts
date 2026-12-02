@@ -3,6 +3,7 @@ import { ensureAccessToken } from '../account/tokens'
 import { localHandle } from '../data'
 import { clientHeaders } from '../data/remote/headers'
 import { apiBaseUrl } from '../data/remote/session'
+import { fetchWithProxy } from '../network/proxy'
 
 /**
  * 简历接口的传输层。
@@ -112,7 +113,7 @@ export async function analyze(
 
   let res: Response
   try {
-    res = await fetch(`${apiBaseUrl(localHandle())}/resume/analyze`, {
+    res = await fetchWithProxy('service', `${apiBaseUrl(localHandle())}/resume/analyze`, {
       method: 'POST',
       headers: clientHeaders(token),
       body: form,
@@ -141,11 +142,15 @@ export async function detail(documentId: string): Promise<ServerResumePayload> {
 
   let res: Response
   try {
-    res = await fetch(`${apiBaseUrl(localHandle())}/resume/${encodeURIComponent(documentId)}`, {
-      method: 'GET',
-      headers: clientHeaders(token),
-      signal: AbortSignal.timeout(READ_TIMEOUT_MS)
-    })
+    res = await fetchWithProxy(
+      'service',
+      `${apiBaseUrl(localHandle())}/resume/${encodeURIComponent(documentId)}`,
+      {
+        method: 'GET',
+        headers: clientHeaders(token),
+        signal: AbortSignal.timeout(READ_TIMEOUT_MS)
+      }
+    )
   } catch {
     throw new ResumeApiError('offline')
   }

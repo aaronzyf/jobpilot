@@ -16,6 +16,7 @@ import {
   readSourceThrottle
 } from '../data/local/services/ingest.service'
 import { planWords } from '../keywords/service'
+import { crawlFetch } from '../network/proxy'
 
 /**
  * 渠道采集器。
@@ -91,7 +92,7 @@ export async function collectSource(sourceId: string): Promise<CollectOutcome> {
     return { ...empty, ok: false, error: '这个渠道正在抓取，请稍候' }
   }
 
-  const source = sourceOf(sourceId)
+  const source = sourceOf(sourceId, crawlFetch)
   if (!source) return { ...empty, ok: false, error: `未注册的渠道：${sourceId}` }
   if (!source.list) return { ...empty, ok: false, error: '这个渠道不支持列表抓取' }
   if (store().mode !== 'local') {
