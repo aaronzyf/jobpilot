@@ -20,7 +20,7 @@ import {
 } from '@/lib/meta'
 import { useApp } from '@/lib/store'
 import { cn } from '@/lib/utils'
-import type { Interview, Verdict } from '@core'
+import type { Interview, JobView, Verdict } from '@core'
 
 interface FunnelStep {
   labelKey: TKey
@@ -91,6 +91,12 @@ export function Dashboard() {
   )
 
   const scoreOf = (jobId: string) => jobs.find((j) => j.id === jobId)?.matches[candidate.id]?.score ?? 50
+  // 评估过的岗位用 AI 概括标题，和岗位列表保持一致；没评估过的仍显示渠道原标题。
+  const titleOf = (job: JobView) => job.matches[candidate.id]?.displayTitle || job.title
+  const titleTipOf = (job: JobView) => {
+    const title = titleOf(job)
+    return title === job.title ? title : `${title}\n原标题：${job.title}`
+  }
   const tierOf = (score: number): Verdict =>
     score >= candidate.thresholds.auto
       ? 'auto'
@@ -462,9 +468,10 @@ export function Dashboard() {
                     <div className="min-w-0 flex-1">
                       <button
                         onClick={() => go('jobs', job.id)}
+                        title={titleTipOf(job)}
                         className="block max-w-full truncate text-left text-[12px] text-fg hover:text-accent-strong"
                       >
-                        {job.title}
+                        {titleOf(job)}
                       </button>
                       <div className="mt-0.5 truncate text-[10.5px] text-fg-subtle">
                         {job.company} · {job.city} · {job.salaryText}
@@ -794,9 +801,14 @@ export function Dashboard() {
                 hue={jobOf(nextUp.jobId)?.hue ?? 220}
                 size={18}
               />
-              <span className="min-w-0 flex-1 truncate text-[11px] text-fg">
-                {jobOf(nextUp.jobId)?.title}
-              </span>
+              {(() => {
+                const job = jobOf(nextUp.jobId)
+                return (
+                  <span title={job ? titleTipOf(job) : undefined} className="min-w-0 flex-1 truncate text-[11px] text-fg">
+                    {job ? titleOf(job) : ''}
+                  </span>
+                )
+              })()}
               <span className="tnum hidden shrink-0 whitespace-nowrap text-[10px] text-fg-muted sm:inline">
                 {clockLabel(lang, nextUp.startsAt)}
               </span>
@@ -826,33 +838,42 @@ export function Dashboard() {
             }
           />
           <div className="divide-y divide-line">
-            {topJobs.map(({ job, score }) => (
-              <button
-                key={job.id}
-                onClick={() => go('jobs', job.id)}
-                className="flex w-full items-center gap-3 px-4 py-2 text-left transition-colors hover:bg-surface-2"
-              >
-                <Mark text={job.company} hue={job.hue} size={24} />
-                <div className="min-w-0 flex-1">
-                  <div className="truncate text-[12px] text-fg">{job.title}</div>
-                  <div className="truncate text-[10.5px] text-fg-subtle">
-                    {job.company} · {job.city} · {job.salaryText}
-                  </div>
-                </div>
-                <div className="flex w-16 items-center gap-1.5">
-                  <div className="h-1 flex-1 overflow-hidden rounded-full bg-surface-3">
+            {topJobs.map(({ job, score }) => {
+              const shownTitle = titleOf(job)
+              return (
+                <button
+                  key={job.id}
+                  onClick={() => go('jobs', job.id)}
+                  className="flex w-full items-center gap-3 px-4 py-2 text-left transition-colors hover:bg-surface-2"
+                >
+                  <Mark text={job.company} hue={job.hue} size={24} />
+                  <div className="min-w-0 flex-1">
+                    {/* 长标题折成两行后省略，完整原文仍可从 title 提示里看 */}
                     <div
-                      className={cn('h-full rounded-full', scoreBarClass(score, candidate.thresholds))}
-                      style={{ width: `${score}%` }}
-                    />
+                      title={titleTipOf(job)}
+                      className="line-clamp-2 break-words text-[12px] leading-[1.35] text-fg"
+                    >
+                      {shownTitle}
+                    </div>
+                    <div className="truncate text-[10.5px] text-fg-subtle">
+                      {job.company} · {job.city} · {job.salaryText}
+                    </div>
                   </div>
-                  <span className="tnum text-[11px] text-fg-muted">{score}</span>
-                </div>
-                <Badge tone={verdictMeta[tierOf(score)].tone}>
-                  {t(verdictMeta[tierOf(score)].labelKey)}
-                </Badge>
-              </button>
-            ))}
+                  <div className="flex w-16 shrink-0 items-center gap-1.5">
+                    <div className="h-1 flex-1 overflow-hidden rounded-full bg-surface-3">
+                      <div
+                        className={cn('h-full rounded-full', scoreBarClass(score, candidate.thresholds))}
+                        style={{ width: `${score}%` }}
+                      />
+                    </div>
+                    <span className="tnum text-[11px] text-fg-muted">{score}</span>
+                  </div>
+                  <Badge tone={verdictMeta[tierOf(score)].tone}>
+                    {t(verdictMeta[tierOf(score)].labelKey)}
+                  </Badge>
+                </button>
+              )
+            })}
           </div>
         </Card>
 
