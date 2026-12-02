@@ -1,3 +1,4 @@
+import { BrowserWindow } from 'electron'
 import type {
   ApplicationStatus,
   CandidateDraft,
@@ -21,7 +22,7 @@ import { sourceOf } from '@core'
 import { store } from '../data'
 import { collectSource } from '../sources/collector'
 import { connectSource, connectionStatus, disconnectSource } from '../sources/connections'
-import { registerInvoke } from './registry'
+import { emit, registerInvoke } from './registry'
 
 /**
  * 数据通道注册。
@@ -251,7 +252,13 @@ export function registerDataChannels(): void {
     if (!payload || (payload.mode !== 'built-in' && payload.mode !== 'custom'))
       return getLlmSettings()
     if (!Array.isArray(payload.customConfigs)) return getLlmSettings()
-    return setLlmSettings(payload)
+    const next = setLlmSettings(payload)
+    // 顶栏的模型指示器与设置页共用同一份配置，保存后立刻推过去；
+    // 不推的话用户改完配置要重开应用才看得到顶栏变化。
+    for (const win of BrowserWindow.getAllWindows()) {
+      emit(win.webContents, 'llm:changed', next)
+    }
+    return next
   })
 
   registerInvoke('settings:test-llm', (_e, payload) => {

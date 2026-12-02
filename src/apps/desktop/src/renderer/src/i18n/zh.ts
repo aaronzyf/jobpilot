@@ -317,7 +317,12 @@ export const zh = {
     testLab: '打开调试面板',
     reload: '重新读取本页',
     toastReload: '已重新读取当前页面',
-    language: '界面语言'
+    language: '界面语言',
+    customModelTitle: '当前使用自带模型',
+    customModelFallback: '未命名配置',
+    customModelBadge: '自带接口',
+    customModelNoEndpoint: '尚未填写接口地址',
+    editCustomModel: '修改模型配置'
   },
 
   theme: {

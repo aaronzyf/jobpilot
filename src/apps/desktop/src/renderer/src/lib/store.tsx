@@ -17,6 +17,7 @@ import type {
   InterviewStatus,
   JobView,
   JobRoleOption,
+  LlmSettings,
   CandidateView,
   ConversationView,
   LoadResult,
@@ -104,6 +105,8 @@ interface AppState {
 
   /** 内置服务登录态，登录浮层结束后由主进程事件同步 */
   auth: AuthStatus
+  /** 模型配置：顶栏据此决定显示账号面板还是自带模型指示器 */
+  llmSettings: LlmSettings
   page: NavKey
   go: (page: NavKey, jobId?: string, convId?: string) => void
   focusJobId: string | null
@@ -217,6 +220,13 @@ const EMPTY_AUTH: AuthStatus = {
   plan: 'free'
 }
 
+/** 首帧按内置服务渲染；读到设备上的真实配置后会立刻替换 */
+const EMPTY_LLM_SETTINGS: LlmSettings = {
+  mode: 'built-in',
+  activeCustomId: null,
+  customConfigs: []
+}
+
 /** 筛选条件没变就不重复发 IPC，避免输入框每次渲染都触发查询 */
 const sameQuery = (a: ViewQuery, b: ViewQuery): boolean =>
   a.page === b.page &&
@@ -232,6 +242,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [view, setView] = useState<ViewSnapshot | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [auth, setAuth] = useState<AuthStatus>(EMPTY_AUTH)
+  const [llmSettings, setLlmSettings] = useState<LlmSettings>(EMPTY_LLM_SETTINGS)
   const [page, setPage] = useState<NavKey>('dashboard')
   const [query, setQuery] = useState<ViewQuery>({ page: 'dashboard' })
   /** 同页重复进入或手动刷新时，靠它强制再读一次 */
@@ -297,6 +308,27 @@ export function AppProvider({ children }: { children: ReactNode }) {
     // 两者都只需重读一次本地快照，具体是什么状态由主进程说了算
     const offDone = ipc.on('auth:done', reload)
     const offChanged = ipc.on('auth:changed', setAuth)
+    return () => {
+      offDone()
+      offChanged()
+    }
+  }, [])
+
+  /**
+   * 模型配置决定顶栏显示哪一种入口：内置服务看账号与额度，自带接口看配置名。
+   * 只在启动时读一次，之后由主进程在保存时推 `llm:changed`；登录选完内置也会
+   * 顺带改模式，所以这里也跟一次 `auth:done` 重读。
+   */
+  useEffect(() => {
+    const reload = () => {
+      void ipc
+        .call('settings:get-llm')
+        .then(setLlmSettings)
+        .catch(() => setLlmSettings(EMPTY_LLM_SETTINGS))
+    }
+    reload()
+    const offDone = ipc.on('auth:done', reload)
+    const offChanged = ipc.on('llm:changed', setLlmSettings)
     return () => {
       offDone()
       offChanged()
@@ -611,6 +643,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       ready: sidebar !== null && view !== null,
       error,
       auth,
+      llmSettings,
       page,
       go,
       focusJobId,
@@ -676,6 +709,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     view,
     error,
     auth,
+    llmSettings,
     matchRuns,
     page,
     go,

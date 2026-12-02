@@ -28,10 +28,12 @@ type ToastTone = 'default' | 'success' | 'warning'
 export interface ModelSettingsProps {
   /** 首次引导选了自带接口：跳到设置页后预选该模式并展开配置卡片 */
   initialMode?: LlmMode
+  /** 顶栏「修改配置」直达：把指定配置填进下方表单，省去用户再找一遍 */
+  initialConfigId?: string
 }
 
 /** 只保留真正需要文案的地方；占位式说明一律不写进界面 */
-export function ModelSettings({ initialMode }: ModelSettingsProps) {
+export function ModelSettings({ initialMode, initialConfigId }: ModelSettingsProps) {
   const { toast, llmUsage, auth } = useApp()
   const { t } = useI18n()
   const [settings, setSettings] = useState<LlmSettings>(EMPTY_SETTINGS)
@@ -140,6 +142,17 @@ export function ModelSettings({ initialMode }: ModelSettingsProps) {
     if (!loaded || !initialMode || settings.mode === initialMode) return
     void persist(patchWith({ mode: initialMode }))
   }, [loaded, initialMode, settings.mode]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  /** 顶栏带来的配置 id：等模式切换和配置读取都落地后再填表单，避免被后续读取覆盖 */
+  useEffect(() => {
+    if (!loaded || !initialConfigId) return
+    const target = settings.customConfigs.find((c) => c.id === initialConfigId)
+    if (!target) return
+    setEditingId(target.id)
+    setName(target.name)
+    setBaseUrl(target.baseUrl)
+    setApiKey('')
+  }, [loaded, initialConfigId, settings.customConfigs])
 
   const chooseMode = (mode: LlmMode) => {
     // 内置服务需要先登录；未登录时只弹登录浮层，不改动当前选择

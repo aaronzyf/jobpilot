@@ -79,15 +79,19 @@ export function Settings() {
   const [section, setSection] = useState<Section>('model')
   const [sourceGuide, setSourceGuide] = useState(false)
   const [llmIntent, setLlmIntent] = useState<'built-in' | 'custom' | null>(null)
+  /** 顶栏「修改配置」带来的自带接口 id：进设置页后直接填进表单 */
+  const [llmConfigIntent, setLlmConfigIntent] = useState<string | null>(null)
   /** 侧栏点具体渠道时带来的 id：切到渠道分组后由 SourceSettings 自动展开对应表单 */
   const [sourceIntent, setSourceIntent] = useState<string | null>(null)
 
   /** 引导弹窗与侧栏渠道的直达：切到目标分组后立即消费意图，避免下次进设置又跳过去 */
   useEffect(() => {
     if (!focusSettingsSection) return
-    const [target, mode] = focusSettingsSection.split(':')
+    const [target, mode, extra] = focusSettingsSection.split(':')
     if (nav.some((n) => n.key === target)) setSection(target as Section)
     if (target === 'model' && (mode === 'built-in' || mode === 'custom')) setLlmIntent(mode)
+    if (target === 'model' && mode === 'custom' && extra) setLlmConfigIntent(extra)
+    else setLlmConfigIntent(null)
     if (target === 'sources' && mode) setSourceIntent(mode)
     clearSettingsSection()
   }, [focusSettingsSection, clearSettingsSection])
@@ -221,7 +225,10 @@ export function Settings() {
           )}
         >
           {section === 'model' ? (
-            <ModelSettings initialMode={llmIntent ?? undefined} />
+            <ModelSettings
+              initialMode={llmIntent ?? undefined}
+              initialConfigId={llmConfigIntent ?? undefined}
+            />
           ) : null}
 
           {section === 'sources' ? (

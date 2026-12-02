@@ -392,6 +392,8 @@ export interface EventContract {
   'match:run': { at: number; runs: Record<string, MatchRunView> }
   /** 认证结束：built-in 表示已登录可完成引导；custom 表示切到自带接口配置 */
   'auth:done': { mode: LlmMode; account: string }
+  /** 模型配置已保存：顶栏据此刷新「内置 / 自带接口」指示器 */
+  'llm:changed': LlmSettings
   /**
    * 登录态变化（目前只有登出会用）。
    *

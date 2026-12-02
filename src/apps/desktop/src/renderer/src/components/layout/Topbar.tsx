@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { Bell, Bug, ChevronDown, ChevronRight, Crown, Languages, Loader2, LogOut, Plug, RefreshCw, RotateCw, Search, UserRound } from 'lucide-react'
+import { Bell, Bug, ChevronDown, ChevronRight, Cpu, Crown, Languages, Loader2, LogOut, Pencil, Plug, RefreshCw, RotateCw, Search, UserRound } from 'lucide-react'
 import type { AuthQuota } from '@core'
 import { PersonAvatar } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
@@ -43,6 +43,90 @@ export function LanguageSwitch() {
           {item.label}
         </MenuItem>
       ))}
+    </Popover>
+  )
+}
+
+/**
+ * 自带接口模式的顶栏入口。
+ *
+ * 这个模式不消费内置额度，账号面板放在这里只会误导；改成显示当前生效的
+ * 配置名，悬停直接去设置页改那份配置。已登录时保留用户中心入口，
+ * 否则切到自带接口后就没地方看账号和退出了。
+ */
+function CustomModelMenu() {
+  const { llmSettings, openSettingsSection, auth, go } = useApp()
+  const { t } = useI18n()
+
+  if (llmSettings.mode !== 'custom') return null
+
+  const active =
+    llmSettings.customConfigs.find((c) => c.id === llmSettings.activeCustomId) ??
+    llmSettings.customConfigs[0]
+  const name = active?.name || t('topbar.customModelFallback')
+  const title = `${t('topbar.customModelTitle')} · ${name}`
+  const editConfig = () =>
+    openSettingsSection(active ? `model:custom:${active.id}` : 'model:custom')
+
+  return (
+    <Popover
+      className="w-[248px]"
+      portal
+      mode="hover"
+      closeOnItemClick
+      trigger={({ toggle, open }) => (
+        <button
+          data-llm-menu
+          onClick={toggle}
+          title={title}
+          aria-label={title}
+          className={cn(
+            'flex h-7 max-w-[196px] items-center gap-1.5 rounded-md border bg-surface-2 pl-2 pr-2 transition-colors hover:border-accent/40',
+            open ? 'border-accent/50 bg-accent/[0.06]' : 'border-line'
+          )}
+        >
+          <Cpu size={13} strokeWidth={1.8} className="shrink-0 text-accent-strong" />
+          <span className="max-w-[132px] truncate text-[11px] font-medium text-fg">{name}</span>
+        </button>
+      )}
+    >
+      <div className="flex items-center gap-2.5 px-2.5 py-2">
+        <Cpu size={16} strokeWidth={1.7} className="shrink-0 text-accent-strong" />
+        <div className="min-w-0 flex-1">
+          <div className="truncate text-[11.5px] font-medium text-fg">{name}</div>
+          <div className="mt-0.5 truncate font-mono text-[9.5px] text-fg-subtle">
+            {active?.baseUrl || t('topbar.customModelNoEndpoint')}
+          </div>
+        </div>
+        <span className="shrink-0 text-[10px] text-fg-subtle">
+          {t('topbar.customModelBadge')}
+        </span>
+      </div>
+
+      <div className="mx-2.5 h-px bg-line" />
+
+      <button
+        data-edit-llm
+        onClick={editConfig}
+        className="mt-1 flex w-full items-center gap-2 px-2.5 py-1.5 text-left text-[11.5px] text-fg-muted transition-colors hover:bg-surface-3 hover:text-fg"
+      >
+        <Pencil size={13.5} strokeWidth={1.8} className="shrink-0 text-fg-subtle" />
+        <span className="min-w-0 flex-1 truncate">{t('topbar.editCustomModel')}</span>
+        <ChevronRight size={12} strokeWidth={1.8} className="shrink-0 text-fg-subtle" />
+      </button>
+      {auth.signedIn ? (
+        <button
+          onClick={() => go('account')}
+          className="mb-1 flex w-full items-center gap-2 px-2.5 py-1.5 text-left text-[11.5px] text-fg-muted transition-colors hover:bg-surface-3 hover:text-fg"
+        >
+          <UserRound size={13.5} strokeWidth={1.8} className="shrink-0 text-fg-subtle" />
+          <span className="min-w-0 flex-1 truncate">{t('account.userCenter')}</span>
+          <span className="shrink-0 text-[10px] text-fg-subtle">
+            {t('account.userCenterHint')}
+          </span>
+          <ChevronRight size={12} strokeWidth={1.8} className="shrink-0 text-fg-subtle" />
+        </button>
+      ) : null}
     </Popover>
   )
 }
@@ -254,7 +338,8 @@ export function Topbar() {
     refresh,
     openSettingsSection,
     pendingConfirm,
-    refreshSource
+    refreshSource,
+    llmSettings
   } = useApp()
   const { t } = useI18n()
   const [syncGuide, setSyncGuide] = useState(false)
@@ -389,7 +474,7 @@ export function Topbar() {
         <ThemeSwitch />
         <LanguageSwitch />
         <span className="mx-0.5 h-4 w-px bg-line" />
-        <AccountMenu />
+        {llmSettings.mode === 'custom' ? <CustomModelMenu /> : <AccountMenu />}
       </div>
 
       <GuideDialog

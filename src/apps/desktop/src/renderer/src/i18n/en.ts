@@ -320,7 +320,12 @@ export const en: Dict = {
     testLab: 'Open debug panel',
     reload: 'Reload this page',
     toastReload: 'Current page reloaded',
-    language: 'Language'
+    language: 'Language',
+    customModelTitle: 'Using custom model',
+    customModelFallback: 'Unnamed config',
+    customModelBadge: 'Custom endpoint',
+    customModelNoEndpoint: 'No endpoint configured yet',
+    editCustomModel: 'Edit model configuration'
   },
 
   theme: {
