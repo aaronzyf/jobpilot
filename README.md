@@ -96,3 +96,5 @@ USDT address — TRON (TRC20) only, a transfer on any other network cannot be re
 ```
 TTAKbHrPGPXXab8rUZL1HsGp5noxvs4zb6
 ```
+
+[![Hits](https://hits.sh/github.com/aaronzyf/jobpilot.svg?style=flat-square)](https://hits.sh/github.com/aaronzyf/jobpilot/)
