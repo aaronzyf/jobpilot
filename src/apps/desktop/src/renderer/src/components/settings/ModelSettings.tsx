@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { Check, Plus, Trash2 } from 'lucide-react'
+import { useCallback, useEffect, useState } from 'react'
+import { Check, Plus, RefreshCw, Trash2 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -23,6 +23,22 @@ const BUILT_IN_PRICING = [
   { model: 'gpt-5.2', input: '10', output: '30' }
 ]
 
+/** 内置服务的可选项：价格表之外还有本地模型，不跟着计费表走 */
+const BUILT_IN_MODELS = [...BUILT_IN_PRICING.map((p) => p.model), 'qwen3:14b']
+
+const SCENES = [
+  ['settings.sceneJd', 'deepseek-chat'],
+  ['settings.sceneMatch', 'deepseek-chat'],
+  ['settings.sceneLetter', 'claude-sonnet-4.6'],
+  ['settings.sceneField', 'deepseek-chat']
+] as const
+
+type SceneKey = (typeof SCENES)[number][0]
+
+const DEFAULT_SCENE_MODELS: Record<SceneKey, string> = Object.fromEntries(
+  SCENES
+) as Record<SceneKey, string>
+
 type ToastTone = 'default' | 'success' | 'warning'
 
 export interface ModelSettingsProps {
@@ -44,6 +60,16 @@ export function ModelSettings({ initialMode, initialConfigId }: ModelSettingsPro
   const [apiKey, setApiKey] = useState('')
   const [saving, setSaving] = useState(false)
   const [testing, setTesting] = useState(false)
+  /** 分场景下拉：内置模式用固定清单，自带接口模式换成远端 /models */
+  const [sceneModels, setSceneModels] = useState<Record<SceneKey, string>>(DEFAULT_SCENE_MODELS)
+  const [remoteModels, setRemoteModels] = useState<string[]>([])
+  const [modelLoad, setModelLoad] = useState<'idle' | 'loading' | 'ok' | 'error'>('idle')
+  const [modelError, setModelError] = useState('')
+
+  /** 下拉里的远端模型取自「当前生效」的那份自带配置，不是正在编辑的那份 */
+  const activeConfig =
+    settings.customConfigs.find((c) => c.id === settings.activeCustomId) ??
+    settings.customConfigs[0]
 
   useEffect(() => {
     void ipc
@@ -99,6 +125,75 @@ export function ModelSettings({ initialMode, initialConfigId }: ModelSettingsPro
   )
 
   const notify = (text: string, tone: ToastTone = 'default') => toast(text, tone)
+
+  /**
+   * 读自带接口的 /models。Key 只在主进程解密，渲染层拿不到；
+   * 试连保存成功后也走这里，保证下拉里的模型名和当前接口对得上。
+   */
+  const loadRemoteModels = useCallback(
+    async (config?: LlmCustomConfig) => {
+      if (!config?.baseUrl) {
+        setRemoteModels([])
+        setModelLoad('error')
+        setModelError(t('settings.sceneModelsNoConfig'))
+        return
+      }
+      setModelLoad('loading')
+      const result = await ipc
+        .call('settings:list-llm-models', { configId: config.id })
+        .catch(() => ({
+          ok: false as const,
+          code: 'network' as const,
+          models: [],
+          status: 0,
+          endpoint: '',
+          message: t('settings.sceneModelsFailed')
+        }))
+      if (!result.ok) {
+        setRemoteModels([])
+        setModelLoad('error')
+        setModelError(
+          result.message
+            ? `${t('settings.sceneModelsFailed')}：${result.message}`
+            : t('settings.sceneModelsFailed')
+        )
+        return
+      }
+      setRemoteModels(result.models)
+      setModelLoad('ok')
+      setModelError('')
+    },
+    [t]
+  )
+
+  useEffect(() => {
+    if (!loaded || settings.mode !== 'custom') {
+      setModelLoad('idle')
+      setRemoteModels([])
+      return
+    }
+    void loadRemoteModels(activeConfig)
+  }, [loaded, settings.mode, activeConfig?.id, activeConfig?.baseUrl, loadRemoteModels])
+
+  /** 内置服务的模型名是固定的；切回来时把下拉复位，免得留着远端专有名字 */
+  useEffect(() => {
+    if (settings.mode === 'built-in') setSceneModels(DEFAULT_SCENE_MODELS)
+  }, [settings.mode])
+
+  /** 远端清单换了以后，原来选中的内置模型名多半不存在，逐个落到第一个可用项 */
+  useEffect(() => {
+    if (settings.mode !== 'custom' || remoteModels.length === 0) return
+    setSceneModels((prev) => {
+      const next = { ...prev }
+      let changed = false
+      for (const [key] of SCENES) {
+        if (remoteModels.includes(next[key])) continue
+        next[key] = remoteModels[0]
+        changed = true
+      }
+      return changed ? next : prev
+    })
+  }, [settings.mode, remoteModels])
 
   /** 统一走契约入口：本地先更新，落库失败时提示并回滚到读到的值 */
   const persist = async (patch: LlmSettingsPatch, okText?: string): Promise<boolean> => {
@@ -212,6 +307,13 @@ export function ModelSettings({ initialMode, initialConfigId }: ModelSettingsPro
     if (!saved) return
     setEditingId(id)
     setApiKey('')
+    // 地址或 Key 变了都要重读：旧清单里的模型名可能已经不存在
+    void loadRemoteModels({
+      id,
+      name: trimmedName,
+      baseUrl: trimmedUrl,
+      hasKey: Boolean(apiKey.trim()) || Boolean(existing?.hasKey)
+    })
   }
 
   const remove = (id: string) => {
@@ -252,6 +354,12 @@ export function ModelSettings({ initialMode, initialConfigId }: ModelSettingsPro
       })
       if (result.ok) {
         notify(t('settings.llmCheckOk', { ms: result.latencyMs }), 'success')
+        // 试连用的是表单里的地址/Key（可能还没保存），顺手把它的模型清单给下拉用
+        if (result.models?.length) {
+          setRemoteModels(result.models)
+          setModelLoad('ok')
+          setModelError('')
+        }
         return
       }
       if (result.code === 'auth') {
@@ -498,29 +606,73 @@ export function ModelSettings({ initialMode, initialConfigId }: ModelSettingsPro
       </Card>
 
       <Card>
-        <div className="px-4 pb-2.5 pt-3 text-[12.5px] font-medium">{t('settings.sceneTitle')}</div>
+        <div className="flex items-center justify-between gap-3 px-4 pb-2 pt-3">
+          <div className="flex items-center gap-2">
+            <span className="text-[12.5px] font-medium">{t('settings.sceneTitle')}</span>
+            {settings.mode === 'custom' ? (
+              <span className="text-[10px] text-fg-subtle">{t('settings.sceneModelsSource')}</span>
+            ) : null}
+          </div>
+          {settings.mode === 'custom' ? (
+            <Button
+              variant="ghost"
+              size="xs"
+              disabled={modelLoad === 'loading'}
+              onClick={() => void loadRemoteModels(activeConfig)}
+              className="gap-1"
+            >
+              <RefreshCw size={11} className={modelLoad === 'loading' ? 'animate-spin' : ''} />
+              {t(modelLoad === 'loading' ? 'settings.sceneModelsLoading' : 'settings.sceneModelsRetry')}
+            </Button>
+          ) : null}
+        </div>
+        {settings.mode === 'custom' && modelLoad === 'error' ? (
+          <div className="px-4 pb-2 text-[10px] text-danger" title={modelError}>
+            {modelError}
+          </div>
+        ) : null}
         <div className="divide-y divide-line border-t border-line">
-          {(
-            [
-              ['settings.sceneJd', 'deepseek-chat'],
-              ['settings.sceneMatch', 'deepseek-chat'],
-              ['settings.sceneLetter', 'claude-sonnet-4.6'],
-              ['settings.sceneField', 'deepseek-chat']
-            ] as const
-          ).map(([label, model]) => (
-            <div key={label} className="flex items-center gap-3 px-4 py-2.5">
-              <span className="text-[11.5px] text-fg">{t(label)}</span>
-              <div className="ml-auto w-[168px]">
-                <Select defaultValue={model} className="h-7 text-[11px]">
-                  <option value="deepseek-chat">deepseek-chat</option>
-                  <option value="deepseek-reasoner">deepseek-reasoner</option>
-                  <option value="claude-sonnet-4.6">claude-sonnet-4.6</option>
-                  <option value="gpt-5.2">gpt-5.2</option>
-                  <option value="qwen3:14b">{t('settings.localModel', { v: 'qwen3:14b' })}</option>
-                </Select>
+          {SCENES.map(([label]) => {
+            const options = settings.mode === 'custom' ? remoteModels : BUILT_IN_MODELS
+            const value = sceneModels[label] ?? options[0] ?? ''
+            return (
+              <div key={label} className="flex items-center gap-3 px-4 py-2.5">
+                <span className="text-[11.5px] text-fg">{t(label)}</span>
+                <div className="ml-auto w-[168px]">
+                  <Select
+                    value={value}
+                    title={value}
+                    disabled={
+                      settings.mode === 'custom' &&
+                      (modelLoad === 'loading' || options.length === 0)
+                    }
+                    onChange={(e) =>
+                      setSceneModels((prev) => ({ ...prev, [label]: e.target.value }))
+                    }
+                    className="h-7 text-[11px]"
+                  >
+                    {options.length ? (
+                      options.map((model) => (
+                        <option key={model} value={model}>
+                          {settings.mode === 'built-in' && model === 'qwen3:14b'
+                            ? t('settings.localModel', { v: model })
+                            : model}
+                        </option>
+                      ))
+                    ) : (
+                      <option value="">
+                        {t(
+                          modelLoad === 'loading'
+                            ? 'settings.sceneModelsLoading'
+                            : 'settings.sceneModelsEmpty'
+                        )}
+                      </option>
+                    )}
+                  </Select>
+                </div>
               </div>
-            </div>
-          ))}
+            )
+          })}
         </div>
       </Card>
 

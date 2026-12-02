@@ -1169,6 +1169,12 @@ export const zh = {
     sceneField: '字段语义推断',
     sceneFieldNote: '兜底 · 字典命中时不调用',
     localModel: '{v}（本地）',
+    sceneModelsSource: '来自当前自带接口的 /models',
+    sceneModelsLoading: '正在读取模型列表',
+    sceneModelsRetry: '重新读取',
+    sceneModelsEmpty: '暂无可用模型',
+    sceneModelsFailed: '模型列表读取失败',
+    sceneModelsNoConfig: '请先保存并启用一个自带接口配置',
 
     usageTitle: '本月用量',
     usageDesc: '按调用场景拆分，方便判断钱花在哪',

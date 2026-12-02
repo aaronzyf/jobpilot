@@ -1173,6 +1173,12 @@ export const en: Dict = {
     sceneField: 'Field inference',
     sceneFieldNote: 'Fallback · skipped on dictionary hit',
     localModel: '{v} (local)',
+    sceneModelsSource: 'From the active custom endpoint /models',
+    sceneModelsLoading: 'Loading models',
+    sceneModelsRetry: 'Reload',
+    sceneModelsEmpty: 'No models available',
+    sceneModelsFailed: 'Failed to load models',
+    sceneModelsNoConfig: 'Save and enable a custom endpoint first',
 
     usageTitle: 'Usage this month',
     usageDesc: 'Split by task so you can see where the money goes',
