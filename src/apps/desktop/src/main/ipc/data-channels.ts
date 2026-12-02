@@ -15,7 +15,7 @@ import { PROXY_PURPOSES } from '@core'
 import { enqueueJobAnalyses } from '../jobs/analyzer'
 import { requestMatching } from '../matching/engine'
 import { getLlmSettings, setLlmSettings } from '../settings/llm'
-import { probeLlm } from '../settings/llmProbe'
+import { listModels, probeLlm } from '../settings/llmProbe'
 import { getProxySettings, setProxySettings } from '../settings/proxy'
 import { probeProxy } from '../network/proxy'
 import { sourceOf } from '@core'
@@ -271,6 +271,14 @@ export function registerDataChannels(): void {
       configId: typeof payload.configId === 'string' ? payload.configId : undefined
     })
   })
+
+  registerInvoke('settings:list-llm-models', (_e, payload) =>
+    listModels({
+      configId: typeof payload?.configId === 'string' ? payload.configId : undefined,
+      baseUrl: typeof payload?.baseUrl === 'string' ? payload.baseUrl : undefined,
+      apiKey: typeof payload?.apiKey === 'string' ? payload.apiKey : undefined
+    })
+  )
 
   registerInvoke('db:snapshot', () => store().snapshot())
 

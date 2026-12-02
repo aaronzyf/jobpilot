@@ -158,6 +158,11 @@ export interface InvokeContract {
     req: { baseUrl: string; apiKey?: string; configId?: string }
     res: LlmProbeResult
   }
+  /** 分场景下拉用：读取自带接口实际提供的模型名，Key 只在主进程解密 */
+  'settings:list-llm-models': {
+    req: { configId?: string; baseUrl?: string; apiKey?: string }
+    res: LlmModelsResult
+  }
   'app:info': {
     req: void
     res: AppInfo
@@ -617,6 +622,18 @@ export type LlmProbeResult = {
   /** 命中的接口路径，便于用户确认打到了哪里 */
   endpoint: string
   /** 失败时的原始说明，截断到一行 */
+  message?: string
+  /** 成功时顺带回传的模型名，省得界面为下拉再打一次 /models */
+  models?: string[]
+}
+
+/** 自带接口的模型清单。失败也带原因，界面据此给出「重试」而不是空下拉 */
+export type LlmModelsResult = {
+  ok: boolean
+  code: LlmProbeResult['code']
+  models: string[]
+  status: number
+  endpoint: string
   message?: string
 }
 

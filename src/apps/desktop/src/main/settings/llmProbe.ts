@@ -1,5 +1,5 @@
 import { safeStorage } from 'electron'
-import type { LlmProbeResult } from '@core'
+import { parseLlmModelIds, type LlmModelsResult, type LlmProbeResult } from '@core'
 import { localHandle } from '../data'
 import { getSetting, LLM_SETTINGS_KEY } from '../data/local/repositories'
 import { fetchWithProxy } from '../network/proxy'
@@ -21,12 +21,16 @@ import { fetchWithProxy } from '../network/proxy'
 
 const TIMEOUT_MS = 8000
 
-type StoredConfig = { id: string; apiKeyEnc?: string }
+type StoredConfig = { id: string; baseUrl?: string; apiKeyEnc?: string }
+
+function storedConfig(configId: string): StoredConfig | undefined {
+  const stored = getSetting<{ customConfigs?: StoredConfig[] }>(localHandle(), LLM_SETTINGS_KEY)
+  return stored?.customConfigs?.find((c) => c.id === configId)
+}
 
 /** 从已存配置里取回 Key：用户不改 Key 直接点测试时用得到 */
 function storedKey(configId: string): string | undefined {
-  const stored = getSetting<{ customConfigs?: StoredConfig[] }>(localHandle(), LLM_SETTINGS_KEY)
-  const enc = stored?.customConfigs?.find((c) => c.id === configId)?.apiKeyEnc
+  const enc = storedConfig(configId)?.apiKeyEnc
   if (!enc || !safeStorage.isEncryptionAvailable()) return undefined
   try {
     return safeStorage.decryptString(Buffer.from(enc, 'base64'))
@@ -57,26 +61,61 @@ function classify(status: number): LlmProbeResult['code'] {
   return 'error'
 }
 
-export async function probeLlm(input: {
-  baseUrl: string
+type ModelInput = { baseUrl: string; apiKey?: string; configId?: string }
+
+function endpointOf(input: ModelInput): string {
+  return `${input.baseUrl.trim().replace(/\/+$/, '')}/models`
+}
+
+/**
+ * 下拉只带 configId 过来，地址要按 id 回库取；表单试连则直接带地址和 Key。
+ * 不在这里补齐的话，只传 id 会把 `/models` 当完整 URL，报 ERR_INVALID_URL。
+ */
+function resolveInput(input: {
+  baseUrl?: string
   apiKey?: string
   configId?: string
-}): Promise<LlmProbeResult> {
-  const base = input.baseUrl.trim().replace(/\/+$/, '')
-  const endpoint = `${base}/models`
-  const key = input.apiKey?.trim() || (input.configId ? storedKey(input.configId) : undefined)
+}): ModelInput {
+  const stored = input.configId ? storedConfig(input.configId) : undefined
+  return {
+    baseUrl: (input.baseUrl ?? stored?.baseUrl ?? '').trim(),
+    apiKey: input.apiKey?.trim() || (input.configId ? storedKey(input.configId) : undefined),
+    configId: input.configId
+  }
+}
 
+async function requestModels(input: ModelInput) {
+  const endpoint = endpointOf(input)
+  const key = input.apiKey?.trim() || (input.configId ? storedKey(input.configId) : undefined)
   const headers: Record<string, string> = { accept: 'application/json' }
   if (key) headers.authorization = `Bearer ${key}`
 
+  const res = await fetchWithProxy('model', endpoint, {
+    method: 'GET',
+    headers,
+    signal: AbortSignal.timeout(TIMEOUT_MS)
+  })
+  // 模型清单可能很长，错误说明只取前 2000 字；解析时用完整正文
+  const body = await res.text()
+  return { res, endpoint, body }
+}
+
+function networkMessage(err: unknown): string {
+  const cause = (err as { cause?: { code?: string } }).cause?.code
+  return (
+    cause ??
+    (err instanceof Error
+      ? err.name === 'TimeoutError'
+        ? `超过 ${TIMEOUT_MS / 1000} 秒没有响应`
+        : err.message
+      : '未知错误')
+  )
+}
+
+export async function probeLlm(input: ModelInput): Promise<LlmProbeResult> {
   const started = Date.now()
   try {
-    const res = await fetchWithProxy('model', endpoint, {
-      method: 'GET',
-      headers,
-      signal: AbortSignal.timeout(TIMEOUT_MS)
-    })
-    const body = (await res.text()).slice(0, 2000)
+    const { res, endpoint, body } = await requestModels(input)
     const code = classify(res.status)
     return {
       ok: code === 'ok',
@@ -84,24 +123,55 @@ export async function probeLlm(input: {
       status: res.status,
       latencyMs: Date.now() - started,
       endpoint,
-      message: code === 'ok' ? undefined : describe(res.status, body)
+      message: code === 'ok' ? undefined : describe(res.status, body.slice(0, 2000)),
+      ...(code === 'ok' ? { models: parseLlmModelIds(body) } : {})
     }
   } catch (err) {
-    const cause = (err as { cause?: { code?: string } }).cause?.code
-    const message =
-      cause ??
-      (err instanceof Error
-        ? err.name === 'TimeoutError'
-          ? `超过 ${TIMEOUT_MS / 1000} 秒没有响应`
-          : err.message
-        : '未知错误')
     return {
       ok: false,
       code: 'network',
       status: 0,
       latencyMs: Date.now() - started,
-      endpoint,
-      message
+      endpoint: endpointOf(input),
+      message: networkMessage(err)
     }
+  }
+}
+
+/** 分场景下拉专用：只取模型名，不把探测耗时和状态码塞进界面 */
+export async function listModels(input: {
+  configId?: string
+  baseUrl?: string
+  apiKey?: string
+}): Promise<LlmModelsResult> {
+  const resolved = resolveInput(input)
+  const endpoint = endpointOf(resolved)
+  try {
+    const { res, body } = await requestModels(resolved)
+    const code = classify(res.status)
+    if (code !== 'ok') {
+      return {
+        ok: false,
+        code,
+        models: [],
+        status: res.status,
+        endpoint,
+        message: describe(res.status, body.slice(0, 2000))
+      }
+    }
+    const models = parseLlmModelIds(body)
+    if (!models.length) {
+      return {
+        ok: false,
+        code: 'error',
+        models: [],
+        status: res.status,
+        endpoint,
+        message: '接口未返回模型清单'
+      }
+    }
+    return { ok: true, code: 'ok', models, status: res.status, endpoint }
+  } catch (err) {
+    return { ok: false, code: 'network', models: [], status: 0, endpoint, message: networkMessage(err) }
   }
 }
