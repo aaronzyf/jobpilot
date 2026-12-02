@@ -354,7 +354,7 @@ export function Sidebar() {
             return (
             <button
               key={s.id}
-              onClick={() => openSettingsSection('sources')}
+              onClick={() => openSettingsSection(`sources:${s.id}`)}
               title={s.name}
               className={cn(
                 'group relative flex h-7 w-full items-center overflow-hidden rounded px-1 text-[11px] transition-colors',

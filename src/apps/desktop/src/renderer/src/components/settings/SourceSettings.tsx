@@ -84,7 +84,16 @@ const EASE = 'duration-300 ease-[cubic-bezier(.22,.61,.36,1)]'
 /** 关闭时表单淡出的时长，之后才放开左列宽度 */
 const LEAVE_MS = 120
 
-export function SourceSettings({ onAddSource }: { onAddSource: () => void }) {
+export function SourceSettings({
+  onAddSource,
+  initialSourceId,
+  onInitialSourceHandled
+}: {
+  onAddSource: () => void
+  /** 侧栏点具体渠道进来时，自动展开该渠道的配置表单 */
+  initialSourceId?: string
+  onInitialSourceHandled?: () => void
+}) {
   const { sources, toast, loadSourceConfig, saveSourceConfig, setSourceEnabled, refreshSource } =
     useApp()
   const { t, lang } = useI18n()
@@ -365,6 +374,23 @@ export function SourceSettings({ onAddSource }: { onAddSource: () => void }) {
     }
     void openForm(id)
   }
+
+  /**
+   * 从侧栏渠道按钮进来时自动展开对应配置。
+   *
+   * 走 activate 而不是直接 openForm：用户可能正停在设置页改另一个渠道，
+   * 这时点侧栏切换也要受脏数据拦截，不能静默丢掉没保存的修改。
+   * id 必须真实存在（可能已失效），且展开后立即通知上层消费意图——
+   * 否则每次重渲染都会把用户刚关掉的表单重新打开。
+   */
+  useEffect(() => {
+    if (!initialSourceId) return
+    if (sources.some((s) => s.id === initialSourceId)) activate(initialSourceId)
+    onInitialSourceHandled?.()
+    // activate 每次渲染都是新函数，但意图只在 initialSourceId 出现时消费一次，
+    // 把它排除在依赖外是刻意的，否则 dirty 变化就会重新触发展开。
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialSourceId, sources, onInitialSourceHandled])
 
   return (
     <div ref={wrapRef} className="mx-auto flex w-full max-w-[880px] items-start">

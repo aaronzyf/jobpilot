@@ -76,13 +76,16 @@ export function Settings() {
   const [section, setSection] = useState<Section>('model')
   const [sourceGuide, setSourceGuide] = useState(false)
   const [llmIntent, setLlmIntent] = useState<'built-in' | 'custom' | null>(null)
+  /** 侧栏点具体渠道时带来的 id：切到渠道分组后由 SourceSettings 自动展开对应表单 */
+  const [sourceIntent, setSourceIntent] = useState<string | null>(null)
 
-  /** 引导弹窗的直达按钮：切到目标分组后立即消费意图，避免下次进设置又跳过去 */
+  /** 引导弹窗与侧栏渠道的直达：切到目标分组后立即消费意图，避免下次进设置又跳过去 */
   useEffect(() => {
     if (!focusSettingsSection) return
     const [target, mode] = focusSettingsSection.split(':')
     if (nav.some((n) => n.key === target)) setSection(target as Section)
     if (target === 'model' && (mode === 'built-in' || mode === 'custom')) setLlmIntent(mode)
+    if (target === 'sources' && mode) setSourceIntent(mode)
     clearSettingsSection()
   }, [focusSettingsSection, clearSettingsSection])
   const [autoSend, setAutoSend] = useState(false)
@@ -219,7 +222,11 @@ export function Settings() {
           ) : null}
 
           {section === 'sources' ? (
-            <SourceSettings onAddSource={() => setSourceGuide(true)} />
+            <SourceSettings
+              onAddSource={() => setSourceGuide(true)}
+              initialSourceId={sourceIntent ?? undefined}
+              onInitialSourceHandled={() => setSourceIntent(null)}
+            />
           ) : null}
 
           {section === 'delivery' ? (
