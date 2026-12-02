@@ -7,9 +7,9 @@
 <p align="center"><a href="README.md">English</a> ｜ <b>简体中文</b></p>
 
 <p align="center">
-  <a href="https://github.com/aaronzyf/jobpilot/stargazers"><img src="https://img.shields.io/github/stars/aaronzyf/jobpilot?style=flat-square" alt="Stars"></a>
-  <a href="https://github.com/aaronzyf/jobpilot/commits/main"><img src="https://img.shields.io/github/last-commit/aaronzyf/jobpilot?style=flat-square" alt="Last commit"></a>
-  <a href="https://github.com/aaronzyf/jobpilot/commits/main"><img src="https://img.shields.io/github/commit-activity/m/aaronzyf/jobpilot?style=flat-square" alt="Commit activity"></a>
+  <a href="https://github.com/aaronzyf/jobpilot/stargazers"><img src="https://img.shields.io/github/stars/aaronzyf/jobpilot?style=flat" alt="Stars"></a>
+  <a href="https://github.com/aaronzyf/jobpilot/commits/main"><img src="https://img.shields.io/github/last-commit/aaronzyf/jobpilot?style=flat" alt="Last commit"></a>
+  <a href="https://github.com/aaronzyf/jobpilot/commits/main"><img src="https://img.shields.io/github/commit-activity/m/aaronzyf/jobpilot?style=flat" alt="Commit activity"></a>
   <a href="https://hits.sh/github.com/aaronzyf/jobpilot/"><img src="https://hits.sh/github.com/aaronzyf/jobpilot.svg?view=today-total" alt="Hits"></a>
 </p>
 
