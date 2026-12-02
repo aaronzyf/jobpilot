@@ -1,12 +1,13 @@
 {
   "name": "@jobpilot/desktop",
+  "productName": "jobpilot",
   "version": "0.1.0",
   "private": true,
   "description": "jobpilot 桌面端",
   "main": "./out/main/index.js",
   "scripts": {
-    "dev": "electron-vite dev",
-    "preview": "electron-vite preview",
+    "dev": "node scripts/patch-electron-name.cjs && electron-vite dev",
+    "preview": "node scripts/patch-electron-name.cjs && electron-vite preview",
     "build": "electron-vite build",
     "typecheck": "tsc -p tsconfig.node.json --noEmit && tsc -p tsconfig.web.json --noEmit",
     "db:generate": "drizzle-kit generate",
