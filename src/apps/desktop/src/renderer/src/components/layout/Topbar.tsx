@@ -61,6 +61,8 @@ function AccountMenu() {
   const { t, lang } = useI18n()
   const [quota, setQuota] = useState<AuthQuota | null>(null)
   const [loading, setLoading] = useState(false)
+  /** 读不到时保留失败原因，但界面只显示占位符；详情放在 title 里 */
+  const [failed, setFailed] = useState(false)
   /** 上次请求额度的时间：悬停会反复触发，60 秒内复用同一个结果 */
   const askedAt = useRef(0)
 
@@ -74,8 +76,10 @@ function AccountMenu() {
     if (Date.now() - askedAt.current < 60_000) return
     askedAt.current = Date.now()
     setLoading(true)
+    setFailed(false)
     const next = await ipc.call('auth:quota').catch(() => null)
     setQuota(next)
+    setFailed(next === null)
     setLoading(false)
   }
 
@@ -181,12 +185,15 @@ function AccountMenu() {
           />
         </div>
         <div className="mt-1 flex items-center justify-between gap-2 text-[10px]">
-          <span className="truncate text-fg-subtle">
+          <span
+            className="truncate text-fg-subtle"
+            title={failed && !loading ? t('account.quotaEmpty') : undefined}
+          >
             {quota
               ? t('account.quotaOf', { n: tokenLabel(lang, total) })
               : loading
                 ? t('account.quotaLoading')
-                : t('account.quotaEmpty')}
+                : '—'}
           </span>
           <span className="shrink-0 tabular-nums text-fg-subtle">
             {quota ? t('account.quotaUsed', { pct }) : ''}
