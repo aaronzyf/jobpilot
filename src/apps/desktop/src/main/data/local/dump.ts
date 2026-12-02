@@ -1,5 +1,10 @@
 import type { DatabaseHandle } from './index'
-import { AUTH_SESSION_KEY, clearBusinessTables, LLM_SETTINGS_KEY } from './repositories'
+import {
+  AUTH_SESSION_KEY,
+  clearBusinessTables,
+  LLM_SETTINGS_KEY,
+  SOURCE_CREDENTIAL_KEY_PREFIX
+} from './repositories'
 
 /**
  * 整库搬运。
@@ -59,8 +64,10 @@ export function countTable(handle: DatabaseHandle, table: MigrationTable): numbe
   if (table === 'settings') {
     const marks = DEVICE_SETTING_KEYS.map(() => '?').join(', ')
     const row = handle.sqlite
-      .prepare(`select count(*) as n from settings where key not in (${marks})`)
-      .get(...DEVICE_SETTING_KEYS) as { n: number }
+      .prepare(
+        `select count(*) as n from settings where key not in (${marks}) and key not like ?`
+      )
+      .get(...DEVICE_SETTING_KEYS, `${SOURCE_CREDENTIAL_KEY_PREFIX}%`) as { n: number }
     return row?.n ?? 0
   }
   const row = handle.sqlite.prepare(`select count(*) as n from ${table}`).get() as { n: number }
@@ -76,11 +83,12 @@ export function exportTable(
 ): Row[] {
   if (table === 'settings') {
     const marks = DEVICE_SETTING_KEYS.map(() => '?').join(', ')
-    const base = `select * from settings where key not in (${marks}) order by key`
-    if (limit < 0) return handle.sqlite.prepare(base).all(...DEVICE_SETTING_KEYS) as Row[]
+    const base = `select * from settings where key not in (${marks}) and key not like ? order by key`
+    const params = [...DEVICE_SETTING_KEYS, `${SOURCE_CREDENTIAL_KEY_PREFIX}%`]
+    if (limit < 0) return handle.sqlite.prepare(base).all(...params) as Row[]
     return handle.sqlite
       .prepare(`${base} limit ? offset ?`)
-      .all(...DEVICE_SETTING_KEYS, limit, offset) as Row[]
+      .all(...params, limit, offset) as Row[]
   }
   if (limit < 0) return handle.sqlite.prepare(`select * from ${table}`).all() as Row[]
   return handle.sqlite
@@ -107,8 +115,8 @@ export function replaceAllTables(
 ): void {
   const marks = DEVICE_SETTING_KEYS.map(() => '?').join(', ')
   const deviceRows = handle.sqlite
-    .prepare(`select * from settings where key in (${marks})`)
-    .all(...DEVICE_SETTING_KEYS) as Row[]
+    .prepare(`select * from settings where key in (${marks}) or key like ?`)
+    .all(...DEVICE_SETTING_KEYS, `${SOURCE_CREDENTIAL_KEY_PREFIX}%`) as Row[]
 
   handle.sqlite.transaction(() => {
     clearBusinessTables(handle)

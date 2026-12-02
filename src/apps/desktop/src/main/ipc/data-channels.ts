@@ -20,6 +20,7 @@ import { probeProxy } from '../network/proxy'
 import { sourceOf } from '@core'
 import { store } from '../data'
 import { collectSource } from '../sources/collector'
+import { connectSource, connectionStatus, disconnectSource } from '../sources/connections'
 import { registerInvoke } from './registry'
 
 /**
@@ -224,6 +225,25 @@ export function registerDataChannels(): void {
       }
     }
   })
+
+  registerInvoke('source:connection-status', (_e, payload) =>
+    connectionStatus(typeof payload?.sourceId === 'string' ? payload.sourceId : '')
+  )
+
+  registerInvoke('source:connect', async (_e, payload) => {
+    if (
+      !payload ||
+      typeof payload.sourceId !== 'string' ||
+      typeof payload.code !== 'string'
+    ) {
+      return { ok: false, code: 'invalid_code', status: connectionStatus('') }
+    }
+    return connectSource(payload.sourceId, payload.code)
+  })
+
+  registerInvoke('source:disconnect', (_e, payload) =>
+    disconnectSource(typeof payload?.sourceId === 'string' ? payload.sourceId : '')
+  )
 
   registerInvoke('settings:get-llm', () => getLlmSettings())
 

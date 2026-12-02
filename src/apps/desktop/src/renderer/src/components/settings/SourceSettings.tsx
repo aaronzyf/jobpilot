@@ -4,6 +4,8 @@ import { Plug, RefreshCw, RotateCcw } from 'lucide-react'
 import type {
   SourceConfigField,
   SourceConfigValues,
+  SourceConnectCode,
+  SourceConnectionStatus,
   SourceText,
   SourceView
 } from '@core'
@@ -23,6 +25,7 @@ import {
   sourceStateMeta
 } from '@/lib/meta'
 import { useApp } from '@/lib/store'
+import { ipc } from '@/services/ipc'
 import { cn } from '@/lib/utils'
 
 /** 表单字段：把渠道声明与基础配置抹平成同一种渲染输入 */
@@ -68,13 +71,28 @@ function toFormField(field: SourceConfigField, lang: Lang): FormField {
   }
 }
 
-const INTERVALS = [15, 30, 60, 120, 360] as const
+const INTERVALS = [15, 30, 60, 120, 360, 720] as const
 const INTERVAL_KEYS: Record<number, TKey> = {
   15: 'settings.every15',
   30: 'settings.every30',
   60: 'settings.every1h',
   120: 'settings.every2h',
-  360: 'settings.every6h'
+  360: 'settings.every6h',
+  720: 'settings.every12h'
+}
+
+/** 连接失败的可预期分支：站点状态码翻译成用户能照着做的提示 */
+const CONNECT_KEYS: Record<SourceConnectCode, TKey> = {
+  ok: 'settings.sourceConnectOk',
+  unsupported: 'settings.sourceConnectUnsupported',
+  invalid_code: 'settings.sourceConnectInvalid',
+  pending: 'settings.sourceConnectPending',
+  denied: 'settings.sourceConnectDenied',
+  expired: 'settings.sourceConnectExpired',
+  consumed: 'settings.sourceConnectConsumed',
+  not_found: 'settings.sourceConnectNotFound',
+  rate_limited: 'settings.sourceConnectRateLimited',
+  network: 'settings.sourceConnectNetwork'
 }
 
 /** 打开表单后左列收窄到的宽度（不含右侧 16px 间距） */
@@ -107,6 +125,11 @@ export function SourceSettings({
   /** 抓取中：按钮禁用并转圈。采集可能跑十几秒，没有反馈会被当成没点上 */
   const [refreshing, setRefreshing] = useState(false)
   const [refreshNote, setRefreshNote] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null)
+  /** 外部连接：只保存「连没连」的读模型，令牌始终留在主进程 */
+  const [connection, setConnection] = useState<SourceConnectionStatus | null>(null)
+  const [connectCode, setConnectCode] = useState('')
+  const [connecting, setConnecting] = useState(false)
+  const [connectNote, setConnectNote] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null)
 
   /** 容器实际可用宽度：百分比与固定宽之间无法过渡，量成像素才能animate */
   const wrapRef = useRef<HTMLDivElement>(null)
@@ -186,6 +209,9 @@ export function SourceSettings({
       setOpenId(id)
       setLoading(true)
       setValues({})
+      setConnectCode('')
+      setConnectNote(null)
+      setConnection(null)
       const loaded = await loadSourceConfig(id).catch(() => ({}))
       setStored(loaded)
       setValues(loaded)
@@ -202,6 +228,9 @@ export function SourceSettings({
       setLeaving(false)
       setValues({})
       setStored({})
+      setConnection(null)
+      setConnectCode('')
+      setConnectNote(null)
     }, LEAVE_MS)
   }, [])
 
@@ -241,6 +270,52 @@ export function SourceSettings({
   }, [t, active?.intervalMin])
 
   const schema = openId ? sourceConfigSchemaOf(openId) : null
+  const connectionSchema = schema?.connection
+
+  /** 连接状态每次打开渠道都重读一次：令牌可能在别处被撤销 */
+  useEffect(() => {
+    if (!openId || !connectionSchema) return
+    let alive = true
+    ipc
+      .call('source:connection-status', { sourceId: openId })
+      .then((status) => {
+        if (alive) setConnection(status)
+      })
+      .catch(() => {
+        if (alive) setConnection(null)
+      })
+    return () => {
+      alive = false
+    }
+  }, [openId, connectionSchema])
+
+  const doConnect = useCallback(async () => {
+    if (!openId || connecting || !connectCode.trim()) return
+    setConnecting(true)
+    setConnectNote(null)
+    try {
+      const result = await ipc.call('source:connect', { sourceId: openId, code: connectCode })
+      setConnection(result.status)
+      setConnectNote({ tone: result.ok ? 'ok' : 'error', text: t(CONNECT_KEYS[result.code]) })
+      if (result.ok) {
+        setConnectCode('')
+        toast(t('settings.sourceConnectOk'), 'success')
+      }
+    } catch {
+      setConnectNote({ tone: 'error', text: t('settings.sourceConnectNetwork') })
+    } finally {
+      setConnecting(false)
+    }
+  }, [openId, connectCode, connecting, t, toast])
+
+  const doDisconnect = useCallback(async () => {
+    if (!openId) return
+    const status = await ipc.call('source:disconnect', { sourceId: openId })
+    setConnection(status)
+    setConnectCode('')
+    setConnectNote(null)
+  }, [openId])
+
   const customFields = useMemo<FormField[]>(
     () => (schema?.groups ?? []).flatMap((g) => g.fields.map((f) => toFormField(f, lang))),
     [schema, lang]
@@ -526,6 +601,80 @@ export function SourceSettings({
                   />
                 ))}
               </Section>
+
+              {connectionSchema ? (
+                <Section
+                  title={pick(connectionSchema.title, lang)}
+                  desc={pick(connectionSchema.desc, lang)}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <Badge tone={connection?.connected ? 'success' : 'neutral'} dot>
+                        {connection?.connected
+                          ? pick(connectionSchema.connected, lang)
+                          : pick(connectionSchema.disconnected, lang)}
+                      </Badge>
+                      {connection?.connected ? (
+                        <span className="truncate text-[10.5px] text-fg-subtle">
+                          {connection.detail}
+                        </span>
+                      ) : null}
+                    </div>
+                    {connection?.connected ? (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => void doDisconnect()}
+                      >
+                        {pick(connectionSchema.disconnect, lang)}
+                      </Button>
+                    ) : null}
+                  </div>
+
+                  {connection === null ? (
+                    <div className="text-[10.5px] text-fg-subtle">
+                      {t('settings.sourceConnectChecking')}
+                    </div>
+                  ) : null}
+
+                  {connection && !connection.connected ? (
+                    <>
+                      <Field
+                        label={pick(connectionSchema.codeLabel, lang)}
+                        hint={pick(connectionSchema.help, lang)}
+                      >
+                        <Input
+                          type="password"
+                          value={connectCode}
+                          placeholder={pick(connectionSchema.codePlaceholder, lang)}
+                          onChange={(e) => setConnectCode(e.target.value)}
+                          className="h-8 text-[11.5px]"
+                        />
+                      </Field>
+                      <div className="flex justify-end">
+                        <Button
+                          size="sm"
+                          onClick={() => void doConnect()}
+                          disabled={connecting || !connectCode.trim()}
+                        >
+                          {connecting ? t('settings.sourceSaving') : pick(connectionSchema.action, lang)}
+                        </Button>
+                      </div>
+                    </>
+                  ) : null}
+
+                  {connectNote ? (
+                    <div
+                      className={cn(
+                        'text-[10.5px] leading-relaxed',
+                        connectNote.tone === 'ok' ? 'text-success' : 'text-danger'
+                      )}
+                    >
+                      {connectNote.text}
+                    </div>
+                  ) : null}
+                </Section>
+              ) : null}
 
               <Section
                 title={schema ? pick(schema.title, lang) : t('settings.sourceCustomTitle')}

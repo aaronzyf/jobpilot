@@ -17,6 +17,7 @@ import {
 } from '../data/local/services/ingest.service'
 import { planWords } from '../keywords/service'
 import { crawlFetch } from '../network/proxy'
+import { clearConnectionOnAuthError, connectionCredentialsFor } from './connections'
 
 /**
  * 渠道采集器。
@@ -145,7 +146,12 @@ export async function collectSource(sourceId: string): Promise<CollectOutcome> {
 
     const config = await store().sourceConfig(sourceId)
     const channelCursor = await store().sourceCursor(sourceId)
-    const ctx = createContext(sourceId, config, controller.signal)
+    // 外部渠道令牌由安全存储注入，不写进普通配置、也不随数据迁移
+    const ctx = createContext(
+      sourceId,
+      { ...config, ...connectionCredentialsFor(sourceId) },
+      controller.signal
+    )
     const onlyWithContact = config.onlyWithContact === true || config.onlyWithContact === 'true'
 
     /**
@@ -240,6 +246,7 @@ export async function collectSource(sourceId: string): Promise<CollectOutcome> {
      * - 说不清原因的（超时、解析错、断网）→ 本地指数退避，避免一直打。
      * 两种都要落库：只放内存的话，重启应用就能绕过冷却，等于没有冷却。
      */
+    clearConnectionOnAuthError(sourceId, error)
     const message = messageOf(error)
     const next = failureThrottle(Date.now(), throttleBefore, policy, retryAfterOf(error))
     markSourceFailed(handle, sourceId, next)

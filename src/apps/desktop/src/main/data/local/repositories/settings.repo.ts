@@ -18,6 +18,16 @@ export const PROXY_SETTINGS_KEY = 'proxy_settings'
 export const AUTH_SESSION_KEY = 'auth_session'
 
 /**
+ * 外部渠道签发的令牌按渠道分键存放。
+ *
+ * 与登录令牌同一安全等级：加密后落盘、不参与数据迁移、不回传渲染层。
+ * 用前缀而不是固定键，是为了加新渠道时不必再改迁移排除清单。
+ */
+export const SOURCE_CREDENTIAL_KEY_PREFIX = 'source_credential:'
+export const sourceCredentialKey = (sourceId: string): string =>
+  `${SOURCE_CREDENTIAL_KEY_PREFIX}${sourceId}`
+
+/**
  * settings 仓储：键值配置与两个常驻计数。
  *
  * 只碰 SQL，不认识读模型；调用方（service 层）决定这些数字拼进哪一份快照。

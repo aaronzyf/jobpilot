@@ -28,9 +28,10 @@ function capabilityLabels(source: JobSource): string[] {
 }
 
 /** 登录方式落到表里的三档：界面按它决定显示「未连接 / 已登录」还是隐藏 */
-function authKind(source: JobSource): 'password' | 'cookie' | 'none' {
+function authKind(source: JobSource): 'password' | 'cookie' | 'connection' | 'none' {
   if (source.auth.kind === 'credentials') return 'password'
   if (source.auth.kind === 'qrcode' || source.auth.kind === 'browser-manual') return 'cookie'
+  if (source.auth.kind === 'external-connection') return 'connection'
   return 'none'
 }
 

@@ -168,7 +168,10 @@ export const sources = sqliteTable('sources', {
   nextRunAt: integer('next_run_at', { mode: 'timestamp_ms' }),
   foundCount: integer('found_count').notNull().default(0),
   state: text('state').$type<'ok' | 'running' | 'error' | 'paused'>().notNull().default('ok'),
-  auth: text('auth').$type<'password' | 'cookie' | 'none'>().notNull().default('none'),
+  auth: text('auth')
+    .$type<'password' | 'cookie' | 'connection' | 'none'>()
+    .notNull()
+    .default('none'),
   account: text('account').notNull().default(''),
   /** 能力声明。列表/详情/投递方式由适配器上报，UI 只读 */
   capabilities: text('capabilities', { mode: 'json' }).$type<string[]>().notNull(),
