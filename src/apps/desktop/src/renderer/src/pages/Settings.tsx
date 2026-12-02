@@ -200,7 +200,16 @@ export function Settings() {
             <button
               key={n.key}
               data-section={n.key}
-              onClick={() => setSection(n.key)}
+              onClick={() => {
+                setSection(n.key)
+                // 意图是一次性的：离开分组就丢掉，回来时不再重放；
+                // 否则顶栏「修改配置」进过模型页后，每次切回来都会被拉回自带接口
+                if (n.key !== 'model') {
+                  setLlmIntent(null)
+                  setLlmConfigIntent(null)
+                }
+                if (n.key !== 'sources') setSourceIntent(null)
+              }}
               className={cn(
                 'flex h-7 w-full items-center gap-2 rounded-md px-2 text-[12px] transition-colors',
                 active ? 'bg-surface-3 text-fg' : 'text-fg-muted hover:bg-surface-2 hover:text-fg'

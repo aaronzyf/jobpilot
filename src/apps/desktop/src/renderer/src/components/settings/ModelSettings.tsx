@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Check, Plus, RefreshCw, Trash2 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -195,6 +195,16 @@ export function ModelSettings({ initialMode, initialConfigId }: ModelSettingsPro
     })
   }, [settings.mode, remoteModels])
 
+  /**
+   * 引导/顶栏带来的模式意图只能消费一次。
+   *
+   * 早先这里依赖 settings.mode：用户手动从自带接口切回星穹引擎时，effect 发现
+   * 模式与 initialMode 不符，立刻又写回 custom，表现为「闪一下弹回去」。
+   * 记住已经应用过的意图值，同一个意图不重复写；用户之后的手动切换不再被回滚。
+   * 意图本身变了（重新引导 / 顶栏改选）才再应用一次。
+   */
+  const appliedInitialMode = useRef<LlmMode | null>(null)
+
   /** 统一走契约入口：本地先更新，落库失败时提示并回滚到读到的值 */
   const persist = async (patch: LlmSettingsPatch, okText?: string): Promise<boolean> => {
     const previous = settings
@@ -232,11 +242,13 @@ export function ModelSettings({ initialMode, initialConfigId }: ModelSettingsPro
     ...next
   })
 
-  /** 引导选完并跳到设置页后再切换模式，避免与首次读取竞态 */
+  /** 引导选完并跳到设置页后再切换模式，避免与首次读取竞态；只消费一次 */
   useEffect(() => {
-    if (!loaded || !initialMode || settings.mode === initialMode) return
+    if (!loaded || !initialMode || appliedInitialMode.current === initialMode) return
+    appliedInitialMode.current = initialMode
+    if (settings.mode === initialMode) return
     void persist(patchWith({ mode: initialMode }))
-  }, [loaded, initialMode, settings.mode]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [loaded, initialMode]) // eslint-disable-line react-hooks/exhaustive-deps
 
   /** 顶栏带来的配置 id：等模式切换和配置读取都落地后再填表单，避免被后续读取覆盖 */
   useEffect(() => {
