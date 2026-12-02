@@ -68,6 +68,23 @@ type AuthResult = {
   quota: QuotaView
 }
 
+/**
+ * 只读接口的失败要降级成 null，但不能无声无息：以前这里整段吞掉，
+ * 用户只看到「额度读不到」，连是没令牌还是服务端 401 都判断不了。
+ * 只打错误码与状态码，不碰令牌与响应正文。
+ */
+function logReadFailure(scope: string, err: unknown): void {
+  const detail = err instanceof AccountError ? `${err.code} (${err.status})` : String(err)
+  console.warn(`[account] ${scope}: ${detail}`)
+}
+
+/** 会话被判失效时通知主窗口刷新登录态，由 main/index 注入，避免反向依赖 */
+let sessionInvalidated: (() => void) | null = null
+
+export function setSessionInvalidatedHandler(fn: () => void): void {
+  sessionInvalidated = fn
+}
+
 /** 服务端要求 device 随请求走，用于会话绑定与按设备限流 */
 function devicePayload(): { id: string; name: string; platform: string } {
   return {
@@ -193,8 +210,11 @@ async function refreshAccess(): Promise<string | null> {
     }
     return tokens.accessToken
   } catch (err) {
+    logReadFailure('refresh', err)
     if (err instanceof AccountError && (err.code !== 'offline' && err.code !== 'server')) {
       clearSession()
+      // 不清掉界面上的「已登录」，用户会一直对着一个永远读不到额度的头像
+      sessionInvalidated?.()
     }
     return null
   }
@@ -214,7 +234,10 @@ export async function logout(): Promise<AuthStatus> {
 export async function quota(): Promise<AuthQuota | null> {
   if (!hasSession()) return null
   const token = await ensureAccessToken()
-  if (!token) return null
+  if (!token) {
+    console.warn('[account] quota: 没有可用 access token')
+    return null
+  }
   try {
     const view = await request<QuotaView>('GET', '/me/quota', undefined, { token })
     // 账户类型可能变，顺手同步到本地快照，顶栏不必再请求一次
@@ -228,7 +251,8 @@ export async function quota(): Promise<AuthQuota | null> {
       dailyLimit: view.dailyRequests.limit,
       rates: view.rates
     }
-  } catch {
+  } catch (err) {
+    logReadFailure('quota', err)
     return null
   }
 }
@@ -262,12 +286,16 @@ function syncSession(user: UserView): void {
  */
 export async function me(): Promise<AccountDetail | null> {
   const access = await token()
-  if (!access) return null
+  if (!access) {
+    console.warn('[account] me: 没有可用 access token')
+    return null
+  }
   try {
     const view = await request<MeView>('GET', '/me', undefined, { token: access })
     syncSession(view.user)
     return { ...view.user, email: view.user.email ?? '', session: view.session }
-  } catch {
+  } catch (err) {
+    logReadFailure('me', err)
     return null
   }
 }

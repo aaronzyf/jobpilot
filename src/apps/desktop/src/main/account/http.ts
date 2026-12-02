@@ -57,6 +57,10 @@ function normalizeCode(raw: string | undefined, status: number): AuthErrorCode {
     case 'resend_too_soon':
     case 'email_missing':
       return raw
+    /** 刷新令牌失效或被判重放：登录态已不可恢复，必须清会话而不是反复重试 */
+    case 'invalid_refresh':
+    case 'refresh_reused':
+      return 'invalid_credentials'
     default:
       if (status === 426) return 'version_too_low'
       if (status === 429) return 'rate_limited'

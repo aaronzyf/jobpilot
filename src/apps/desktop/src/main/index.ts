@@ -23,6 +23,23 @@ app.setName('jobpilot')
 /** 截图脚本用：离屏渲染、不弹窗，否则无头环境里抓不到画面 */
 const captureMode = process.env.JOBPILOT_CAPTURE === '1'
 
+/**
+ * 正常应用只允许一个实例。
+ *
+ * refresh token 是一次性的：两个进程同时拿同一枚去续期，后到的会被服务端
+ * 判成重放并撤销整个令牌族（连 token_version 一起自增）。截图脚本是
+ * captureMode，允许并存，但真实窗口必须挡住第二次启动，否则一次误开
+ * 就会把用户踢下线。
+ */
+const hasSingleInstanceLock = captureMode || app.requestSingleInstanceLock()
+if (!hasSingleInstanceLock) {
+  app.quit()
+} else {
+  app.on('second-instance', () => {
+    if (mainWin && !mainWin.isDestroyed()) showMainWindow()
+  })
+}
+
 type ThemeMode = 'system' | 'light' | 'dark'
 
 /** 窗口底色须与渲染层的 --bg 对齐，否则窗口拉伸时会露出不匹配的边 */
@@ -362,6 +379,8 @@ void app.whenReady().then(() => {
   }
   // 账号模块要读写会话（在本地库里），必须等库就绪；续期回调也在这里挂上
   account.initAccount()
+  // 续期发现凭证重放会清会话，界面必须同步退回未登录，不能停在旧头像上
+  account.setSessionInvalidatedHandler(broadcastAuth)
   registerIpc()
   startMatching()
   // 上次运行留下的排队 / 执行中任务，重启后接着跑，避免界面停在「解析中」
