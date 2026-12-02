@@ -6,6 +6,13 @@
 
 <p align="center"><a href="README.md">English</a> ｜ <b>简体中文</b></p>
 
+<p align="center">
+  <a href="https://github.com/aaronzyf/jobpilot/stargazers"><img src="https://img.shields.io/github/stars/aaronzyf/jobpilot?style=flat-square" alt="Stars"></a>
+  <a href="https://github.com/aaronzyf/jobpilot/commits/main"><img src="https://img.shields.io/github/last-commit/aaronzyf/jobpilot?style=flat-square" alt="Last commit"></a>
+  <a href="https://github.com/aaronzyf/jobpilot/commits/main"><img src="https://img.shields.io/github/commit-activity/m/aaronzyf/jobpilot?style=flat-square" alt="Commit activity"></a>
+  <a href="https://hits.sh/github.com/aaronzyf/jobpilot/"><img src="https://hits.sh/github.com/aaronzyf/jobpilot.svg?view=today-total&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDI0IDEwMjQiIHdpZHRoPSIxMDI0IiBoZWlnaHQ9IjEwMjQiPgogIDxyZWN0IHg9IjAiIHk9IjAiIHdpZHRoPSIxMDI0IiBoZWlnaHQ9IjEwMjQiIHJ4PSIyMzIiIGZpbGw9IiM3MTMzZWEiLz4KICA8IS0tIOaPj%2Bi%2BueeahOe6uOmjnuacuu%2B8jOWwluerr%2BacneWPs%2BS4iu%2B8m%2BS4i%2BaWueS4gOmBk%2Ba1hee0q%2BW8p%2Be6v%2BihqOekuui1t%2Bmjnui9qOi%2FuSAtLT4KICA8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgyMzggMjc2KSBzY2FsZSgyMS42KSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmZmZmIgogICAgIHN0cm9rZS13aWR0aD0iMS42IiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiPgogICAgPHBhdGggZD0iTTIyIDIgTDE1IDIyIEwxMSAxMyBMMiA5IFoiLz4KICAgIDxwYXRoIGQ9Ik0yMiAyIEwxMSAxMyIvPgogIDwvZz4KICA8cGF0aCBkPSJNMzE0IDgzMCBRNTExIDk1OCA3MDggODMwIiBmaWxsPSJub25lIiBzdHJva2U9IiNiYzliZmYiCiAgICAgICAgc3Ryb2tlLXdpZHRoPSIzMCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8%2BCjwvc3ZnPgo%3D)" alt="Hits"></a>
+</p>
+
 求职助手桌面应用：把岗位发现、匹配评分、投递记录、沟通往来和面试邀约集中在一处管理。
 
 无需账号、无需订阅：自己配置模型接口，数据只留在本机。
@@ -96,3 +103,4 @@ USDT 钱包地址 —— 仅限 TRON（TRC20），选错网络会直接丢失：
 ```
 TTAKbHrPGPXXab8rUZL1HsGp5noxvs4zb6
 ```
+
