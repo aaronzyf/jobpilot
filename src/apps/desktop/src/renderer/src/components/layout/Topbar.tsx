@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { Bell, ChevronDown, ChevronRight, Crown, Database, Languages, Loader2, LogOut, Plug, RefreshCw, RotateCw, Search, UserRound } from 'lucide-react'
+import { Bell, Bug, ChevronDown, ChevronRight, Crown, Languages, Loader2, LogOut, Plug, RefreshCw, RotateCw, Search, UserRound } from 'lucide-react'
 import type { AuthQuota } from '@core'
 import { PersonAvatar } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
@@ -365,16 +365,16 @@ export function Topbar() {
           <RotateCw size={13.5} strokeWidth={1.7} />
         </button>
 
-        {/* SQL 日志是开发期调试工具，生产构建里连按钮都不输出 */}
-        {import.meta.env.DEV && (
+        {/* 调试面板不走生产包；SQL 日志已收进面板内，不再单列入口 */}
+        {__TESTLAB__ && (
           <button
-            onClick={() => ipc.emit('sql-log:open')}
-            title={t('topbar.sqlLog')}
-            aria-label={t('topbar.sqlLog')}
-            data-sql-log
+            onClick={() => ipc.emit('testlab:open')}
+            title={t('topbar.testLab')}
+            aria-label={t('topbar.testLab')}
+            data-testlab
             className="flex h-7 w-7 items-center justify-center rounded-md text-fg-muted transition-colors hover:bg-surface-3 hover:text-fg"
           >
-            <Database size={14} strokeWidth={1.7} />
+            <Bug size={14} strokeWidth={1.7} />
           </button>
         )}
 

@@ -317,7 +317,7 @@ export const en: Dict = {
     syncing: 'Syncing',
     pendingCount: '{n} to review',
     pendingNone: 'Nothing to review',
-    sqlLog: 'Open SQL log window',
+    testLab: 'Open debug panel',
     reload: 'Reload this page',
     toastReload: 'Current page reloaded',
     language: 'Language'

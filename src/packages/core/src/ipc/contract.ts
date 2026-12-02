@@ -332,6 +332,11 @@ export interface InvokeContract {
 export interface SendContract {
   'theme:set-mode': ThemeMode
   'sql-log:open': void
+  /**
+   * 打开调试面板。处理器只在带测试面板的构建里注册，正式包里顶栏也不渲染这个按钮；
+   * 通道放在契约里是为了让渲染层仍走统一的 IPC 入口，而不是在组件里裸发字符串。
+   */
+  'testlab:open': void
   /** 引导或设置里选择内置模型时，请求主进程打开登录浮层 */
   'auth:open': void
   /** 不登录、改用自带 Key：关掉浮层并切到自定义配置 */

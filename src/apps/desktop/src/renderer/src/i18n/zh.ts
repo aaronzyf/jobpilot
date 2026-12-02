@@ -314,7 +314,7 @@ export const zh = {
     syncing: '同步中',
     pendingCount: '待确认 {n} 条',
     pendingNone: '没有待确认的投递',
-    sqlLog: '打开 SQL 日志窗口',
+    testLab: '打开调试面板',
     reload: '重新读取本页',
     toastReload: '已重新读取当前页面',
     language: '界面语言'

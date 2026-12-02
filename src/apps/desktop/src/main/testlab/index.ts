@@ -93,6 +93,9 @@ export function setupTestLab(ctx: TestLabContext): void {
   if (registered) return
   registered = true
 
+  // 主窗口顶栏的入口：与快捷键走同一个 createPanel，已打开时只聚焦
+  ipcMain.on('testlab:open', () => createPanel())
+
   ipcMain.handle('testlab:state', () => readState())
   ipcMain.handle('testlab:run', async (_e, action: unknown) => {
     const id = typeof action === 'string' ? action : ''
