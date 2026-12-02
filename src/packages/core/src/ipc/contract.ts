@@ -17,6 +17,10 @@ import type {
   ProxySettingsPatch
 } from '../domain/proxy'
 import type { JobAnalyzeEnqueueResult } from '../domain/jobAnalysis'
+import type {
+  SourceConnectResult,
+  SourceConnectionStatus
+} from '../domain/sourceConnection'
 import type { SourceConfigValues } from '../source/config'
 import type { StorageMode } from '../storage/port'
 import type { MigrationProgress, MigrationResult } from '../storage/migration'
@@ -171,6 +175,23 @@ export interface InvokeContract {
   'settings:test-proxy': {
     req: ProxyConfigInput
     res: ProxyProbeResult
+  }
+
+  /**
+   * 外部渠道连接。连接码与令牌只在主进程出现，渲染层拿到的只有「连没连」。
+   * 新增渠道走同一组通道，不需要为每个站点再开一对 IPC。
+   */
+  'source:connection-status': {
+    req: { sourceId: string }
+    res: SourceConnectionStatus
+  }
+  'source:connect': {
+    req: { sourceId: string; code: string }
+    res: SourceConnectResult
+  }
+  'source:disconnect': {
+    req: { sourceId: string }
+    res: SourceConnectionStatus
   }
   /**
    * 导出文本文件（CSV / JSON / .ics）。

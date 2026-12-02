@@ -10,6 +10,7 @@
  */
 
 import { assertSourceContract, type JobSource } from './types'
+import { createAbetterpathSource } from './abetterpath'
 import { createDejobSource } from './dejob'
 import { createV2exSource } from './v2ex'
 import type { HttpGet } from './v2ex/feed'
@@ -21,7 +22,11 @@ export function builtinSources(fetchImpl?: HttpGet): JobSource[] {
   const hit = cached.get(fetchImpl)
   if (hit) return hit
 
-  const sources = [createV2exSource({ fetchImpl }), createDejobSource({ fetchImpl })]
+  const sources = [
+    createV2exSource({ fetchImpl }),
+    createDejobSource({ fetchImpl }),
+    createAbetterpathSource({ fetchImpl })
+  ]
   for (const source of sources) {
     assertSourceContract(source)
   }

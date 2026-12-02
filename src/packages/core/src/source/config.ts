@@ -68,6 +68,23 @@ export interface SourceNetworkPolicy {
   hint?: SourceText
 }
 
+/**
+ * 需要外部签发的连接令牌（而不是账号密码 / 浏览器会话）的渠道。
+ *
+ * 界面按这份声明渲染一个通用连接区：连接动作在主进程完成，令牌不回传渲染层。
+ */
+export interface SourceConnectionSchema {
+  title: SourceText
+  desc: SourceText
+  codeLabel: SourceText
+  codePlaceholder: SourceText
+  help: SourceText
+  action: SourceText
+  connected: SourceText
+  disconnected: SourceText
+  disconnect: SourceText
+}
+
 /** 渠道专属的配置声明 */
 export interface SourceConfigSchema {
   /** 渠道名之后的分组标题，例如「BOSS 直聘专属配置」 */
@@ -76,6 +93,8 @@ export interface SourceConfigSchema {
   groups: SourceConfigGroup[]
   /** 出网要求：声明了就在表单里多一块「网络访问」 */
   network?: SourceNetworkPolicy
+  /** 需要粘贴连接码 / 设备码的渠道 */
+  connection?: SourceConnectionSchema
 }
 
 /** 配置值的集合。只允许标量，便于存成 JSON 与跨 IPC */
@@ -370,6 +389,57 @@ export const SOURCE_CONFIG_SCHEMAS: Record<string, SourceConfigSchema> = {
         ]
       }
     ]
+  },
+
+  abetterpath: {
+    title: { zh: 'abetterpath 专属配置', en: 'abetterpath options' },
+    desc: {
+      zh: '官方 Agent 接口，岗位与公司字段都是结构化的。读取需要连接，免费账号每天 30 条。',
+      en: 'Official Agent API with structured job and company fields. Reading needs a connection; free accounts get 30 records a day.'
+    },
+    connection: {
+      title: { zh: '账号连接', en: 'Account connection' },
+      desc: {
+        zh: '在 abetterpath 账号页复制「我的连接码」（以 abpc_ 开头），粘贴后应用只换取一次令牌并加密保存在本机。',
+        en: 'Copy "my connect code" (starts with abpc_) from your abetterpath account page. The app exchanges it once for a token and stores it encrypted on this device.'
+      },
+      codeLabel: { zh: '连接码', en: 'Connect code' },
+      codePlaceholder: { zh: 'abpc_…', en: 'abpc_…' },
+      help: {
+        zh: '连接码 15 分钟内有效且只能用一次；令牌可在 abetterpath 账号页随时撤销。',
+        en: 'A connect code is valid for 15 minutes and can be used once; the token can be revoked any time from your abetterpath account.'
+      },
+      action: { zh: '连接', en: 'Connect' },
+      connected: { zh: '已连接', en: 'Connected' },
+      disconnected: { zh: '未连接', en: 'Not connected' },
+      disconnect: { zh: '断开连接', en: 'Disconnect' }
+    },
+    groups: [
+      {
+        fields: [
+          {
+            key: 'pageSize',
+            label: { zh: '每轮条数', en: 'Items per run' },
+            type: 'number',
+            fallback: 20,
+            min: 1,
+            max: 20,
+            unit: { zh: '条', en: 'items' },
+            help: {
+              zh: '免费账号每天 30 条，默认一轮 20 条；调大只会更快用完当天额度',
+              en: 'Free accounts get 30 records a day; 20 per run is already close to the daily cap'
+            }
+          }
+        ]
+      }
+    ],
+    network: {
+      proxyRecommended: true,
+      hint: {
+        zh: 'abetterpath 是海外站点，国内多数网络环境需要经由代理访问。',
+        en: 'abetterpath is hosted overseas; a proxy is usually needed from mainland China.'
+      }
+    }
   },
 
   dejob: {

@@ -107,10 +107,11 @@ export const sourceStateMeta: Record<SourceState, { labelKey: TKey; tone: Tone; 
   paused: { labelKey: 'meta.sourcePaused', tone: 'neutral', dot: 'bg-fg-subtle' }
 }
 
-export type AuthKind = 'password' | 'cookie' | 'none'
+export type AuthKind = 'password' | 'cookie' | 'connection' | 'none'
 export const authMeta: Record<AuthKind, TKey> = {
   password: 'meta.authPassword',
   cookie: 'meta.authCookie',
+  connection: 'meta.authConnection',
   none: 'meta.authNone'
 }
 

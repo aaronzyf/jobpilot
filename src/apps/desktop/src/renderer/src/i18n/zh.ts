@@ -417,6 +417,7 @@ export const zh = {
 
     authPassword: '账号密码',
     authCookie: '会话复用',
+    authConnection: 'Agent 连接',
     authNone: '无需登录',
 
     stageChatting: '沟通中',
@@ -1181,6 +1182,7 @@ export const zh = {
     every1h: '1 小时',
     every2h: '2 小时',
     every6h: '6 小时',
+    every12h: '12 小时',
     runSummary: '上次 {last} · 下次 {next} · 今日 {n} 个',
     relogin: '重新登录',
     config: '配置',
@@ -1228,8 +1230,18 @@ export const zh = {
     networkPasswordPlaceholder: '留空表示不修改',
     sourceSaveError: '配置保存失败，请重试',
     sourceRequired: '请填写：{v}',
-    sourceReloginNote:
-      '登录态已失效。渠道适配器接入后这里会直接发起重新登录，目前只有保存配置不会恢复登录态。',
+    sourceConnectOk: '连接成功。令牌已加密保存在本机。',
+    sourceConnectPending: '站点还没确认授权。请在 abetterpath 账号页批准后，再点一次连接。',
+    sourceConnectDenied: '这次连接被拒绝了。',
+    sourceConnectExpired: '连接码已过期（15 分钟），请重新复制一个。',
+    sourceConnectConsumed: '这个连接码已经用过一次，请重新复制一个。',
+    sourceConnectNotFound: '连接码不存在或已失效，请重新复制一个。',
+    sourceConnectInvalid: '连接码应以 abpc_ 开头。',
+    sourceConnectRateLimited: '尝试太频繁，请稍后再试。',
+    sourceConnectNetwork: '连接失败，请检查网络或代理设置后重试。',
+    sourceConnectUnsupported: '这个渠道还不支持连接码。',
+    sourceConnectChecking: '正在读取连接状态…',
+    sourceReloginNote: '登录态或外部连接已失效，请按本页提示重新登录或重新连接。',
     sourceFetchNote:
       '上一轮抓取没有成功。这个渠道不需要登录，常见原因是网络不通或站点限流；点「立即刷新」会给出具体原因。',
     sourceCoolingNote:

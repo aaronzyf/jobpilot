@@ -6,6 +6,7 @@ export * from './domain/jobRoles'
 export * from './domain/keywords'
 export * from './domain/matching'
 export * from './domain/proxy'
+export * from './domain/sourceConnection'
 export * from './source/types'
 export * from './source/throttle'
 export * from './source/config'
@@ -13,9 +14,11 @@ export * from './source/registry'
 export * from './source/v2ex/index'
 export * from './source/v2ex/parse'
 export * from './source/v2ex/text'
-// dejob 的 parse 不再整体导出：它有同名的 SalaryHint，与 v2ex/parse 撞车，
-// 需要时按路径直接引用
+// dejob / abetterpath 的 parse 不再整体导出：它们有同名的 SalaryHint / cityOf，
+// 与 v2ex/parse 撞车，需要时按路径直接引用
 export * from './source/dejob/index'
+export * from './source/abetterpath/api'
+export * from './source/abetterpath/index'
 export * from './storage/port'
 export * from './storage/migration'
 export * from './ipc'

@@ -83,6 +83,13 @@ export type AuthRequirement =
       /** 打开登录页，用户在窗口里自己登录，程序只等 cookie 落地 */
       openLogin(ctx: SourceContext): Promise<Session>
     }
+  | {
+      /**
+       * 站点签发的 Agent 连接（token），不是浏览器会话也不是账号密码。
+       * 连接动作由主进程完成，适配器只消费注入的 token；这里只作能力声明。
+       */
+      kind: 'external-connection'
+    }
 
 // ---------------------------------------------------------------- 能力接口
 

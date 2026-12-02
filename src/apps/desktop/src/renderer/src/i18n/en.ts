@@ -419,6 +419,7 @@ export const en: Dict = {
 
     authPassword: 'Password',
     authCookie: 'Session reuse',
+    authConnection: 'Agent connection',
     authNone: 'No sign-in',
 
     stageChatting: 'Chatting',
@@ -1185,6 +1186,7 @@ export const en: Dict = {
     every1h: '1 hour',
     every2h: '2 hours',
     every6h: '6 hours',
+    every12h: '12 hours',
     runSummary: 'Last {last} · next {next} · {n} today',
     relogin: 'Sign in again',
     config: 'Configure',
@@ -1232,8 +1234,18 @@ export const en: Dict = {
     networkPasswordPlaceholder: 'Leave empty to keep the saved one',
     sourceSaveError: 'Could not save the settings — please retry',
     sourceRequired: 'Fill in: {v}',
-    sourceReloginNote:
-      'The session has expired. Once the adapter lands this form will start a fresh sign-in; saving settings alone will not restore it.',
+    sourceConnectOk: 'Connected. The token is encrypted and stored on this device.',
+    sourceConnectPending: 'Not approved yet. Approve it on your abetterpath account page, then click Connect again.',
+    sourceConnectDenied: 'This connection request was denied.',
+    sourceConnectExpired: 'The connect code expired after 15 minutes. Copy a new one.',
+    sourceConnectConsumed: 'This connect code was already used. Copy a new one.',
+    sourceConnectNotFound: 'Connect code not found or no longer valid. Copy a new one.',
+    sourceConnectInvalid: 'The connect code should start with abpc_.',
+    sourceConnectRateLimited: 'Too many attempts. Please try again shortly.',
+    sourceConnectNetwork: 'Could not connect. Check your network or proxy settings and retry.',
+    sourceConnectUnsupported: 'This source does not support connect codes yet.',
+    sourceConnectChecking: 'Checking connection…',
+    sourceReloginNote: 'The session or external connection has expired. Sign in or reconnect using the controls on this page.',
     sourceFetchNote:
       'The last fetch did not succeed. This channel needs no sign-in; the usual causes are network errors or site rate limits. Hit Refresh now to see the exact reason.',
     sourceCoolingNote:

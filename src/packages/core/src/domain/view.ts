@@ -197,7 +197,7 @@ export interface SourceView {
   nextRunAt: string | null
   found: number
   state: 'ok' | 'running' | 'error' | 'paused'
-  auth: 'password' | 'cookie' | 'none'
+  auth: 'password' | 'cookie' | 'connection' | 'none'
   account: string
   enabled: boolean
   capabilities: string[]
