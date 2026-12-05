@@ -7,6 +7,7 @@
 <p align="center"><b>English</b> ｜ <a href="README.zh-CN.md">简体中文</a></p>
 
 <p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/aaronzyf/jobpilot?style=flat" alt="License"></a>
   <a href="https://github.com/aaronzyf/jobpilot/stargazers"><img src="https://img.shields.io/github/stars/aaronzyf/jobpilot?style=flat" alt="Stars"></a>
   <a href="https://github.com/aaronzyf/jobpilot/commits/main"><img src="https://img.shields.io/github/last-commit/aaronzyf/jobpilot?style=flat" alt="Last commit"></a>
   <a href="https://github.com/aaronzyf/jobpilot/commits/main"><img src="https://img.shields.io/github/commit-activity/m/aaronzyf/jobpilot?style=flat" alt="Commit activity"></a>
