@@ -2,7 +2,7 @@
   "name": "jobpilot",
   "version": "0.1.0",
   "private": true,
-  "license": "MIT",
+  "license": "CC-BY-NC-SA-4.0",
   "packageManager": "pnpm@9.15.3",
   "scripts": {
     "dev": "pnpm --filter @jobpilot/desktop dev",
